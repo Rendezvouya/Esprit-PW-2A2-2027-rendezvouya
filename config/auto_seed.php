@@ -3,35 +3,46 @@
 declare(strict_types=1);
 
 /**
- * Auto-seeder exécuté au démarrage du conteneur Railway/Docker.
- * Si la table `users` n'existe pas encore dans la base MySQL cible,
- * importe automatiquement database.sql puis database_doctors_seed.sql.
+ * Auto-seeder exécuté au démarrage du conteneur Railway/Docker
+ * (utilisable aussi en local : php config/auto_seed.php).
+ *
+ * 1. Base vide                      -> importe database.sql puis database_doctors_seed.sql
+ * 2. Base existante sans `reviews`  -> importe seulement la partie [MODULES MED.TN] de database.sql
+ * 3. Base à jour                    -> ne fait rien
  */
 require_once __DIR__ . '/database.php';
 
+const MODULES_MARKER = '-- [MODULES MED.TN]';
+
 try {
     $pdo = Database::getConnexion();
-    $exists = $pdo->query("SHOW TABLES LIKE 'users'")->fetchColumn();
-    if ($exists) {
-        echo "[auto_seed] Tables already exist, skipping seed.\n";
+    $hasTable = static fn (string $table): bool => (bool) $pdo->query("SHOW TABLES LIKE '{$table}'")->fetchColumn();
+    $schema = (string) file_get_contents(__DIR__ . '/../database.sql');
+
+    if (!$hasTable('users')) {
+        echo "[auto_seed] Base vide : import du schéma complet et des médecins...\n";
+        $scripts = [$schema, (string) file_get_contents(__DIR__ . '/../database_doctors_seed.sql')];
+    } elseif (!$hasTable('reviews')) {
+        echo "[auto_seed] Base existante : ajout des modules Med.tn...\n";
+        $scripts = [(string) strstr($schema, MODULES_MARKER)];
+    } else {
+        echo "[auto_seed] Base déjà à jour.\n";
         exit(0);
     }
 
-    echo "[auto_seed] Fresh database detected — importing schema and 187 Tunisian doctors...\n";
+    // Autorise plusieurs requêtes SQL dans un seul exec()
     $pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, true);
-
-    foreach ([__DIR__ . '/../database.sql', __DIR__ . '/../database_doctors_seed.sql'] as $file) {
-        if (!is_file($file)) {
-            continue;
-        }
-        $sql = (string) file_get_contents($file);
-        // Supprimer CREATE DATABASE / USE pour importer directement dans la base Railway (ex: `railway`)
+    foreach ($scripts as $sql) {
+        // Supprimer CREATE DATABASE / USE pour importer dans la base Railway (ex: `railway`)
         $sql = preg_replace('/^\s*CREATE\s+DATABASE\b.*?;/ims', '', $sql) ?? $sql;
         $sql = preg_replace('/^\s*USE\s+`?[^`;\s]+`?\s*;/im', '', $sql) ?? $sql;
         $pdo->exec($sql);
-        echo "[auto_seed] Imported " . basename($file) . "\n";
     }
-    echo "[auto_seed] Seed complete!\n";
+
+    if (!$hasTable('reviews')) {
+        throw new RuntimeException('import incomplet, vérifiez database.sql');
+    }
+    echo "[auto_seed] Import terminé.\n";
 } catch (Throwable $e) {
-    fwrite(STDERR, "[auto_seed] Warning: " . $e->getMessage() . "\n");
+    fwrite(STDERR, '[auto_seed] Erreur : ' . $e->getMessage() . "\n");
 }

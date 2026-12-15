@@ -320,3 +320,278 @@ INSERT INTO `ai_consultations` (`user_id`, `age_group`, `symptoms`, `recommended
 (2, 'adult', 'Palpitations légères et fatigue à l effort', 'Cardiologie', 'Dr. Amira Khelifi', 'Bilan recommandé sous 48h', 'Une consultation en Cardiologie est recommandée pour réaliser un ECG et un bilan tensionnel.');
 
 COMMIT;
+
+-- ============================================================================
+-- [MODULES MED.TN] Questions, Établissements & Gardes, Médicaments, Avis & Favoris
+-- Cette partie peut être ré-importée seule sur une base existante :
+-- CREATE TABLE IF NOT EXISTS + INSERT IGNORE (voir config/auto_seed.php).
+-- ============================================================================
+START TRANSACTION;
+
+-- ----------------------------------------------------------------------------
+-- 7. QUESTIONS MEDICALES (questions 1 -- N question_answers N -- 1 users)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `questions` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `specialty` VARCHAR(100) NOT NULL,
+  `title` VARCHAR(180) NOT NULL,
+  `body` TEXT NOT NULL,
+  `medical_context` VARCHAR(500) NOT NULL DEFAULT '',
+  `is_anonymous` TINYINT(1) NOT NULL DEFAULT 0,
+  `status` ENUM('pending', 'published', 'answered', 'closed') NOT NULL DEFAULT 'pending',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_question_user` (`user_id`),
+  KEY `idx_question_specialty` (`specialty`, `status`),
+  CONSTRAINT `fk_question_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `question_answers` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `question_id` INT UNSIGNED NOT NULL,
+  `doctor_id` INT UNSIGNED NOT NULL,
+  `body` TEXT NOT NULL,
+  `status` ENUM('published', 'hidden') NOT NULL DEFAULT 'published',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_answer_question` (`question_id`),
+  KEY `idx_answer_doctor` (`doctor_id`),
+  CONSTRAINT `fk_answer_question` FOREIGN KEY (`question_id`) REFERENCES `questions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_answer_doctor` FOREIGN KEY (`doctor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 8. ETABLISSEMENTS & PLANNING DE GARDE (facilities 1 -- N pharmacy_duties)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `facilities` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `owner_id` INT UNSIGNED NULL DEFAULT NULL,
+  `type` ENUM('clinic', 'pharmacy', 'laboratory') NOT NULL,
+  `name` VARCHAR(150) NOT NULL,
+  `governorate` VARCHAR(60) NOT NULL,
+  `address` VARCHAR(255) NOT NULL,
+  `phone` VARCHAR(20) NOT NULL,
+  `latitude` DECIMAL(10,7) NULL DEFAULT NULL,
+  `longitude` DECIMAL(10,7) NULL DEFAULT NULL,
+  `opening_hours` VARCHAR(120) NOT NULL DEFAULT '',
+  `accepts_cnam` TINYINT(1) NOT NULL DEFAULT 0,
+  `open_24_7` TINYINT(1) NOT NULL DEFAULT 0,
+  `has_emergency` TINYINT(1) NOT NULL DEFAULT 0,
+  `description` VARCHAR(500) NOT NULL DEFAULT '',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_facility_type_gov` (`type`, `governorate`),
+  CONSTRAINT `fk_facility_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `pharmacy_duties` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `facility_id` INT UNSIGNED NOT NULL,
+  `duty_date` DATE NOT NULL,
+  `duty_type` ENUM('garde', 'nuit') NOT NULL,
+  `start_time` TIME NOT NULL,
+  `end_time` TIME NOT NULL,
+  `notes` VARCHAR(200) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_duty` (`facility_id`, `duty_date`, `duty_type`),
+  KEY `idx_duty_date` (`duty_date`, `duty_type`),
+  CONSTRAINT `fk_duty_facility` FOREIGN KEY (`facility_id`) REFERENCES `facilities` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 9. MEDICAMENTS (medication_categories 1 -- N medications)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `medication_categories` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(100) NOT NULL,
+  `description` VARCHAR(255) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_medcat_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `medications` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `category_id` INT UNSIGNED NOT NULL,
+  `created_by` INT UNSIGNED NULL DEFAULT NULL,
+  `name` VARCHAR(150) NOT NULL,
+  `active_ingredient` VARCHAR(150) NOT NULL,
+  `dosage` VARCHAR(60) NOT NULL,
+  `form` VARCHAR(60) NOT NULL,
+  `laboratory` VARCHAR(100) NOT NULL,
+  `cnam_covered` TINYINT(1) NOT NULL DEFAULT 0,
+  `needs_prescription` TINYINT(1) NOT NULL DEFAULT 1,
+  `indications` TEXT NOT NULL,
+  `contraindications` TEXT NOT NULL,
+  `side_effects` TEXT NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_medication` (`name`, `dosage`, `form`),
+  KEY `idx_medication_category` (`category_id`),
+  CONSTRAINT `fk_medication_category` FOREIGN KEY (`category_id`) REFERENCES `medication_categories` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_medication_author` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 10. AVIS VERIFIES, FAVORIS & SERVICES DU MEDECIN
+-- Un avis est lié à UN rendez-vous (UNIQUE) : impossible de noter deux fois.
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `reviews` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `appointment_id` INT UNSIGNED NOT NULL,
+  `rating` TINYINT UNSIGNED NOT NULL,
+  `comment` VARCHAR(1000) NOT NULL,
+  `status` ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_review_appointment` (`appointment_id`),
+  KEY `idx_review_status` (`status`),
+  CONSTRAINT `fk_review_appointment` FOREIGN KEY (`appointment_id`) REFERENCES `appointments` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `favorites` (
+  `user_id` INT UNSIGNED NOT NULL,
+  `doctor_id` INT UNSIGNED NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`user_id`, `doctor_id`),
+  KEY `idx_favorite_doctor` (`doctor_id`),
+  CONSTRAINT `fk_favorite_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_favorite_doctor` FOREIGN KEY (`doctor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `doctor_services` (
+  `doctor_id` INT UNSIGNED NOT NULL,
+  `teleconsultation` TINYINT(1) NOT NULL DEFAULT 0,
+  `home_visit` TINYINT(1) NOT NULL DEFAULT 0,
+  `open_24_7` TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`doctor_id`),
+  CONSTRAINT `fk_services_doctor` FOREIGN KEY (`doctor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- DONNEES DE DEMONSTRATION DES MODULES MED.TN (établissements et avis fictifs)
+-- ----------------------------------------------------------------------------
+-- Patients auteurs des avis : mot de passe '*' = connexion impossible.
+INSERT IGNORE INTO `users` (`id`, `username`, `email`, `password`, `role`, `full_name`, `phone`, `governorate`) VALUES
+(501, 'demo_rania', 'demo.rania@rendezvouya.tn', '*', 'user', 'Rania Ferjani', '20111222', 'Tunis'),
+(502, 'demo_bilel', 'demo.bilel@rendezvouya.tn', '*', 'user', 'Bilel Chebbi', '20333444', 'Sousse'),
+(503, 'demo_emna', 'demo.emna@rendezvouya.tn', '*', 'user', 'Emna Louati', '20555666', 'Sfax');
+
+INSERT IGNORE INTO `questions` (`id`, `user_id`, `specialty`, `title`, `body`, `medical_context`, `is_anonymous`, `status`, `created_at`) VALUES
+(1, 2, 'Cardiologie', 'Palpitations après le café : faut-il s''inquiéter ?', 'Depuis quelques semaines, je ressens des palpitations pendant dix minutes environ après mon deuxième café. Pas de douleur dans la poitrine. Est-ce que je dois consulter ?', '34 ans, asthme léger, non-fumeur', 0, 'answered', DATE_SUB(NOW(), INTERVAL 9 DAY)),
+(2, 501, 'Pédiatrie', 'Fièvre à 38,5 °C après un vaccin chez un bébé de 4 mois', 'Mon bébé a été vacciné hier et sa température est de 38,5 °C ce matin. Il boit normalement et reste éveillé. Combien de temps attendre avant de voir le pédiatre ?', 'Bébé de 4 mois, 6,8 kg, aucun traitement', 1, 'answered', DATE_SUB(NOW(), INTERVAL 7 DAY)),
+(3, 503, 'Dermatologie', 'Un grain de beauté a changé de couleur', 'Un grain de beauté dans mon dos est devenu plus foncé sur un côté en trois mois. Il ne me fait pas mal. Quel examen est nécessaire ?', '41 ans, peau claire', 1, 'answered', DATE_SUB(NOW(), INTERVAL 5 DAY)),
+(4, 502, 'Médecine Générale', 'Tension à 14/9 au réveil : est-ce trop ?', 'Mon tensiomètre affiche 14/9 presque tous les matins depuis dix jours. Je n''ai pas de traitement. Dois-je commencer un régime ou voir un médecin ?', '52 ans, père hypertendu', 0, 'answered', DATE_SUB(NOW(), INTERVAL 4 DAY)),
+(5, 501, 'Gynécologie', 'Quand faire la première échographie de grossesse ?', 'Je viens d''avoir un test positif, avec quatre semaines de retard. À quel moment dois-je prendre rendez-vous pour la première échographie ?', '', 1, 'published', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+(6, 502, 'Ophtalmologie', 'Yeux secs devant l''écran', 'Je travaille huit heures par jour sur ordinateur et mes yeux brûlent le soir. Les larmes artificielles sont-elles sans risque tous les jours ?', 'Porteur de lunettes', 0, 'published', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+(7, 2, 'ORL', 'Bourdonnement dans une oreille depuis un concert', 'J''entends un sifflement dans l''oreille droite depuis un concert il y a trois jours. Est-ce que cela disparaît seul ?', '', 1, 'pending', NOW());
+
+INSERT IGNORE INTO `question_answers` (`id`, `question_id`, `doctor_id`, `body`, `status`, `created_at`) VALUES
+(1, 1, 4, 'Des palpitations brèves après la caféine sont fréquentes et souvent bénignes. Réduisez à un café par jour pendant deux semaines. Si elles persistent, un ECG et un Holter permettent de vérifier le rythme. Consultez en urgence (SAMU 190) en cas de malaise, de douleur thoracique ou d''essoufflement.', 'published', DATE_SUB(NOW(), INTERVAL 8 DAY)),
+(2, 2, 6, 'Une fièvre modérée dans les 48 heures après un vaccin est une réaction courante. Découvrez légèrement votre bébé et proposez-lui à boire souvent. À cet âge, consultez sans attendre si la fièvre dépasse 39 °C, dure plus de 48 heures, ou si votre bébé boit moins ou devient somnolent.', 'published', DATE_SUB(NOW(), INTERVAL 6 DAY)),
+(3, 3, 5, 'Un grain de beauté qui change de couleur ou de forme doit être examiné rapidement. La dermatoscopie est indolore et dure quelques minutes ; selon le résultat, une exérèse avec analyse peut être proposée. Prenez rendez-vous dans les prochains jours.', 'published', DATE_SUB(NOW(), INTERVAL 4 DAY)),
+(4, 4, 9, 'Des valeurs répétées à 14/9 à domicile dépassent le seuil habituel (13,5/8,5). Prenez trois mesures matin et soir pendant trois jours, notez-les, et apportez ce relevé en consultation. Un bilan simple décidera s''il faut un traitement ou seulement des mesures d''hygiène de vie.', 'published', DATE_SUB(NOW(), INTERVAL 3 DAY)),
+(5, 4, 21, 'Je confirme : le relevé sur trois jours est la bonne méthode. En attendant, limitez le sel et le café, et marchez trente minutes par jour.', 'published', DATE_SUB(NOW(), INTERVAL 2 DAY));
+
+INSERT IGNORE INTO `facilities` (`id`, `owner_id`, `type`, `name`, `governorate`, `address`, `phone`, `latitude`, `longitude`, `opening_hours`, `accepts_cnam`, `open_24_7`, `has_emergency`, `description`) VALUES
+(1, 3, 'pharmacy', 'Pharmacie du Centre Urbain', 'Tunis', 'Avenue de la Terre, Centre Urbain Nord, Tunis', '71700101', 36.8468000, 10.1965000, 'Lun-Sam 08:00-19:30', 1, 0, 0, 'Pharmacie voisine de la clinique, préparations sur ordonnance.'),
+(2, NULL, 'pharmacy', 'Pharmacie Bab El Khadra', 'Tunis', 'Avenue de Madrid, Bab El Khadra, Tunis', '71700102', 36.8089000, 10.1812000, 'Lun-Sam 08:00-19:30', 1, 0, 0, ''),
+(3, NULL, 'pharmacy', 'Pharmacie Ennasr', 'Ariana', 'Avenue Hédi Nouira, Ennasr 2, Ariana', '71700103', 36.8621000, 10.1630000, 'Lun-Sam 08:00-20:00', 1, 0, 0, ''),
+(4, NULL, 'pharmacy', 'Pharmacie El Menzah 6', 'Ariana', 'Rue Abou Hamed El Ghazali, El Menzah 6, Ariana', '71700104', 36.8480000, 10.1667000, 'Lun-Sam 08:00-19:30', 0, 0, 0, ''),
+(5, NULL, 'pharmacy', 'Pharmacie Boujaffar', 'Sousse', 'Boulevard Hédi Chaker, Boujaffar, Sousse', '73700105', 35.8325000, 10.6400000, 'Lun-Sam 08:00-20:00', 1, 0, 0, ''),
+(6, NULL, 'pharmacy', 'Pharmacie Sahloul', 'Sousse', 'Avenue Yasser Arafat, Sahloul, Sousse', '73700106', 35.8346000, 10.5958000, 'Lun-Sam 08:00-19:30', 1, 0, 0, ''),
+(7, NULL, 'pharmacy', 'Pharmacie de la Médina', 'Sfax', 'Avenue Ali Belhouane, Sfax', '74700107', 34.7360000, 10.7620000, 'Lun-Sam 08:00-19:30', 1, 0, 0, ''),
+(8, NULL, 'pharmacy', 'Pharmacie Route de Gremda', 'Sfax', 'Route de Gremda Km 2, Sfax', '74700108', 34.7500000, 10.7490000, 'Lun-Sam 08:00-20:00', 1, 0, 0, ''),
+(9, NULL, 'pharmacy', 'Pharmacie du Ribat', 'Monastir', 'Avenue de l''Indépendance, Monastir', '73700109', 35.7672000, 10.8265000, 'Lun-Sam 08:00-19:30', 1, 0, 0, ''),
+(10, NULL, 'pharmacy', 'Pharmacie Skanes', 'Monastir', 'Route de la Corniche, Skanes, Monastir', '73700110', 35.7610000, 10.7770000, 'Lun-Sam 08:30-19:30', 0, 0, 0, ''),
+(11, NULL, 'pharmacy', 'Pharmacie du Cap Bon', 'Nabeul', 'Avenue Habib Thameur, Nabeul', '72700111', 36.4549000, 10.7352000, 'Lun-Sam 08:00-19:30', 1, 0, 0, ''),
+(12, NULL, 'pharmacy', 'Pharmacie Yasmine', 'Nabeul', 'Avenue des Nations Unies, Hammamet', '72700112', 36.4005000, 10.6150000, 'Lun-Sam 08:00-20:00', 0, 0, 0, ''),
+(13, NULL, 'pharmacy', 'Pharmacie du Vieux Port', 'Bizerte', 'Quai Khemais Ternane, Bizerte', '72700113', 37.2756000, 9.8716000, 'Lun-Sam 08:00-19:30', 1, 0, 0, ''),
+(14, NULL, 'pharmacy', 'Pharmacie Corniche', 'Bizerte', 'Boulevard Habib Bouguetfa, Corniche, Bizerte', '72700114', 37.2900000, 9.8670000, 'Lun-Sam 08:00-19:30', 1, 0, 0, ''),
+(20, 3, 'clinic', 'Clinique Internationale Carthage', 'Tunis', 'Centre Urbain Nord, Tunis', '71888999', 36.8471000, 10.1981000, 'Accueil 24h/24', 1, 1, 1, 'Clinique pluridisciplinaire : cardiologie, chirurgie, maternité et réanimation.'),
+(21, NULL, 'clinic', 'Clinique Les Oliviers Sousse', 'Sousse', 'Boulevard du 14 Janvier, Sousse', '73700221', 35.8420000, 10.6240000, 'Accueil 24h/24', 1, 1, 1, 'Médecine, chirurgie et urgences adultes et enfants.'),
+(22, NULL, 'clinic', 'Polyclinique El Amen Sfax', 'Sfax', 'Route de l''Aéroport Km 1, Sfax', '74700222', 34.7330000, 10.7480000, 'Accueil 24h/24', 1, 1, 1, 'Cardiologie interventionnelle, imagerie et maternité.'),
+(23, NULL, 'clinic', 'Clinique du Cap', 'Nabeul', 'Route de Tunis, Nabeul', '72700223', 36.4610000, 10.7280000, 'Lun-Sam 08:00-20:00', 1, 0, 0, 'Consultations externes et chirurgie ambulatoire.'),
+(24, NULL, 'clinic', 'Clinique de la Corniche', 'Bizerte', 'Avenue Taïeb Mhiri, Bizerte', '72700224', 37.2790000, 9.8720000, 'Accueil 24h/24', 0, 1, 1, 'Urgences, médecine interne et dialyse.'),
+(30, NULL, 'laboratory', 'Laboratoire Pasteur Nord', 'Tunis', 'Avenue de la Bourse, Centre Urbain Nord, Tunis', '71700330', 36.8450000, 10.1950000, 'Lun-Sam 07:00-17:00', 1, 0, 0, 'Biochimie, hématologie et sérologie. Résultats en ligne.'),
+(31, NULL, 'laboratory', 'Laboratoire Ibn Zohr', 'Ariana', 'Avenue de l''Indépendance, Ariana', '71700331', 36.8625000, 10.1956000, 'Lun-Sam 07:00-16:30', 1, 0, 0, 'Prélèvements à domicile sur rendez-vous.'),
+(32, NULL, 'laboratory', 'Laboratoire du Sahel', 'Sousse', 'Avenue Léopold Sédar Senghor, Sousse', '73700332', 35.8290000, 10.6310000, 'Lun-Sam 07:00-17:00', 1, 0, 0, 'Analyses médicales et bilan de grossesse.'),
+(33, NULL, 'laboratory', 'Laboratoire Avicenne', 'Sfax', 'Avenue Majida Boulila, Sfax', '74700333', 34.7440000, 10.7560000, '7j/7, 24h/24', 1, 1, 1, 'Analyses urgentes de jour comme de nuit.'),
+(34, NULL, 'laboratory', 'Laboratoire Monastir Santé', 'Monastir', 'Avenue Farhat Hached, Monastir', '73700334', 35.7700000, 10.8240000, 'Lun-Ven 07:00-16:00', 0, 0, 0, 'Bilans sanguins et microbiologie.');
+
+-- Planning de 60 jours : dans chaque gouvernorat, les deux pharmacies alternent.
+-- Un jour sur deux, l'une fait la garde de jour pendant que l'autre fait la nuit.
+INSERT IGNORE INTO `pharmacy_duties` (`facility_id`, `duty_date`, `duty_type`, `start_time`, `end_time`)
+SELECT f.id,
+       DATE_ADD(CURDATE(), INTERVAL jours.n DAY),
+       IF((f.id + jours.n) % 2 = 0, 'garde', 'nuit'),
+       IF((f.id + jours.n) % 2 = 0, '08:00:00', '20:00:00'),
+       IF((f.id + jours.n) % 2 = 0, '20:00:00', '08:00:00')
+FROM `facilities` f
+CROSS JOIN (
+    SELECT dizaines.d * 10 + unites.u AS n
+    FROM (SELECT 0 AS d UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5) AS dizaines
+    CROSS JOIN (SELECT 0 AS u UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) AS unites
+) AS jours
+WHERE f.id BETWEEN 1 AND 14 AND f.type = 'pharmacy';
+
+INSERT IGNORE INTO `medication_categories` (`id`, `name`, `description`) VALUES
+(1, 'Antalgiques & Antipyrétiques', 'Douleur et fièvre'),
+(2, 'Antibiotiques', 'Infections bactériennes, uniquement sur ordonnance'),
+(3, 'Cardiologie & Hypertension', 'Tension, cholestérol et prévention cardiovasculaire'),
+(4, 'Diabète & Thyroïde', 'Équilibre glycémique et hormones thyroïdiennes'),
+(5, 'Allergies & Asthme', 'Antihistaminiques et bronchodilatateurs'),
+(6, 'Digestion', 'Reflux, spasmes et diarrhée'),
+(7, 'Anti-inflammatoires', 'Douleurs inflammatoires et articulaires');
+
+INSERT IGNORE INTO `medications` (`id`, `category_id`, `created_by`, `name`, `active_ingredient`, `dosage`, `form`, `laboratory`, `cnam_covered`, `needs_prescription`, `indications`, `contraindications`, `side_effects`) VALUES
+(1, 1, NULL, 'Doliprane', 'Paracétamol', '1000 mg', 'Comprimé', 'Sanofi', 0, 0, 'Douleurs légères à modérées et fièvre de l''adulte.', 'Allergie au paracétamol, insuffisance hépatique sévère.', 'Rares : réactions cutanées. Surdosage dangereux pour le foie.'),
+(2, 1, NULL, 'Efferalgan', 'Paracétamol', '500 mg', 'Comprimé effervescent', 'UPSA', 0, 0, 'Douleurs et fièvre de l''adulte et de l''enfant de plus de 27 kg.', 'Allergie au paracétamol, insuffisance hépatique sévère. Contient du sodium.', 'Rares : réactions cutanées, troubles hépatiques en cas de surdosage.'),
+(3, 1, NULL, 'Aspégic', 'Acétylsalicylate de lysine', '100 mg', 'Poudre en sachet', 'Sanofi', 1, 1, 'Prévention cardiovasculaire sur avis médical.', 'Ulcère gastrique, allergie à l''aspirine, trouble de la coagulation, 3e trimestre de grossesse.', 'Troubles digestifs, saignements.'),
+(4, 2, NULL, 'Augmentin', 'Amoxicilline + acide clavulanique', '1 g / 125 mg', 'Poudre en sachet', 'GSK', 1, 1, 'Infections ORL, bronchiques, urinaires et dentaires sur prescription.', 'Allergie aux pénicillines, antécédent d''atteinte hépatique liée à ce médicament.', 'Diarrhée, nausées, candidose, éruption cutanée.'),
+(5, 2, NULL, 'Clamoxyl', 'Amoxicilline', '1 g', 'Comprimé dispersible', 'GSK', 1, 1, 'Infections bactériennes sensibles à l''amoxicilline.', 'Allergie aux pénicillines ou aux céphalosporines.', 'Diarrhée, nausées, éruption cutanée.'),
+(6, 2, NULL, 'Zithromax', 'Azithromycine', '250 mg', 'Gélule', 'Pfizer', 1, 1, 'Infections respiratoires et génitales sur prescription.', 'Allergie aux macrolides, insuffisance hépatique sévère.', 'Troubles digestifs, maux de tête, troubles du rythme (rares).'),
+(7, 3, NULL, 'Amlor', 'Amlodipine', '5 mg', 'Gélule', 'Pfizer', 1, 1, 'Hypertension artérielle et angor stable.', 'Hypotension sévère, état de choc, allergie aux dihydropyridines.', 'Œdème des chevilles, bouffées de chaleur, maux de tête.'),
+(8, 3, NULL, 'Coversyl', 'Périndopril', '5 mg', 'Comprimé', 'Servier', 1, 1, 'Hypertension artérielle et insuffisance cardiaque.', 'Grossesse, antécédent d''angio-œdème, sténose des artères rénales.', 'Toux sèche, vertiges, hausse du potassium.'),
+(9, 3, NULL, 'Tahor', 'Atorvastatine', '20 mg', 'Comprimé', 'Pfizer', 1, 1, 'Excès de cholestérol et prévention cardiovasculaire.', 'Maladie hépatique active, grossesse, allaitement.', 'Douleurs musculaires, troubles digestifs, hausse des enzymes hépatiques.'),
+(10, 3, NULL, 'Plavix', 'Clopidogrel', '75 mg', 'Comprimé', 'Sanofi', 1, 1, 'Prévention des accidents liés à l''athérosclérose.', 'Saignement en cours, insuffisance hépatique sévère.', 'Saignements, ecchymoses, troubles digestifs.'),
+(11, 4, NULL, 'Glucophage', 'Metformine', '850 mg', 'Comprimé', 'Merck', 1, 1, 'Diabète de type 2, en complément du régime alimentaire.', 'Insuffisance rénale sévère, acidocétose, déshydratation.', 'Troubles digestifs en début de traitement, goût métallique.'),
+(12, 4, NULL, 'Lantus', 'Insuline glargine', '100 UI/ml', 'Stylo injectable', 'Sanofi', 1, 1, 'Diabète nécessitant une insuline de longue durée.', 'Allergie à l''insuline glargine, hypoglycémie en cours.', 'Hypoglycémie, réaction au point d''injection.'),
+(13, 4, NULL, 'Levothyrox', 'Lévothyroxine', '50 µg', 'Comprimé', 'Merck', 1, 1, 'Hypothyroïdie.', 'Hyperthyroïdie non traitée, infarctus récent.', 'En cas de surdosage : palpitations, insomnie, perte de poids.'),
+(14, 5, NULL, 'Ventoline', 'Salbutamol', '100 µg/dose', 'Suspension pour inhalation', 'GSK', 1, 1, 'Crise d''asthme et prévention de l''asthme d''effort.', 'Allergie au salbutamol.', 'Tremblements, palpitations, maux de tête.'),
+(15, 5, NULL, 'Zyrtec', 'Cétirizine', '10 mg', 'Comprimé', 'UCB', 0, 0, 'Rhinite allergique et urticaire.', 'Insuffisance rénale terminale, allergie à la cétirizine.', 'Somnolence, bouche sèche, fatigue.'),
+(16, 5, NULL, 'Aerius', 'Desloratadine', '5 mg', 'Comprimé', 'MSD', 0, 1, 'Rhinite allergique et urticaire.', 'Allergie à la desloratadine ou à la loratadine.', 'Fatigue, bouche sèche, maux de tête.'),
+(17, 6, NULL, 'Mopral', 'Oméprazole', '20 mg', 'Gélule gastro-résistante', 'AstraZeneca', 1, 1, 'Reflux gastro-œsophagien et ulcère.', 'Allergie à l''oméprazole, association au nelfinavir.', 'Maux de tête, douleurs abdominales, constipation ou diarrhée.'),
+(18, 6, NULL, 'Spasfon', 'Phloroglucinol', '80 mg', 'Comprimé', 'Teva', 0, 0, 'Douleurs spasmodiques digestives, urinaires et gynécologiques.', 'Allergie au phloroglucinol.', 'Rares : réactions allergiques cutanées.'),
+(19, 6, NULL, 'Smecta', 'Diosmectite', '3 g', 'Poudre en sachet', 'Ipsen', 0, 0, 'Diarrhée aiguë de l''adulte, en complément de la réhydratation.', 'Allergie à la diosmectite. Espacer de deux heures les autres médicaments.', 'Constipation, ballonnements.'),
+(20, 7, NULL, 'Voltarène', 'Diclofénac', '50 mg', 'Comprimé gastro-résistant', 'Novartis', 1, 1, 'Rhumatismes inflammatoires et douleurs aiguës.', 'Ulcère, insuffisance cardiaque ou rénale sévère, grossesse à partir du 6e mois.', 'Douleurs gastriques, nausées, hausse de la tension.'),
+(21, 7, NULL, 'Brufen', 'Ibuprofène', '400 mg', 'Comprimé', 'Abbott', 0, 0, 'Douleurs, règles douloureuses et fièvre.', 'Ulcère, insuffisance rénale sévère, varicelle, grossesse à partir du 6e mois.', 'Troubles digestifs, vertiges, réactions cutanées.');
+
+-- Rendez-vous terminés : ils autorisent les avis vérifiés ci-dessous.
+-- Le rendez-vous 9006 (patient Youssef) n'a pas encore d'avis : à utiliser en démonstration.
+INSERT IGNORE INTO `appointments` (`id`, `patient_id`, `doctor_id`, `appointment_date`, `appointment_time`, `visit_reason`, `cnam_card_type`, `estimated_reimbursement`, `patient_pay_rest`, `status`, `notes`) VALUES
+(9001, 501, 4, DATE_SUB(CURDATE(), INTERVAL 30 DAY), '09:00', 'Contrôle tension', 'jaune', 56.00, 24.00, 'completed', NULL),
+(9002, 502, 4, DATE_SUB(CURDATE(), INTERVAL 21 DAY), '10:30', 'Échographie cardiaque', 'jaune', 56.00, 24.00, 'completed', NULL),
+(9003, 503, 5, DATE_SUB(CURDATE(), INTERVAL 18 DAY), '14:00', 'Contrôle eczéma', 'jaune', 56.00, 24.00, 'completed', NULL),
+(9004, 501, 9, DATE_SUB(CURDATE(), INTERVAL 12 DAY), '08:30', 'Bilan annuel', 'jaune', 35.00, 15.00, 'completed', NULL),
+(9005, 502, 6, DATE_SUB(CURDATE(), INTERVAL 10 DAY), '11:10', 'Vaccination', 'jaune', 56.00, 24.00, 'completed', NULL),
+(9006, 2, 9, DATE_SUB(CURDATE(), INTERVAL 6 DAY), '09:10', 'Renouvellement traitement asthme', 'jaune', 35.00, 15.00, 'completed', NULL),
+(9007, 2, 8, DATE_SUB(CURDATE(), INTERVAL 15 DAY), '15:00', 'Sinusite chronique', 'jaune', 56.00, 24.00, 'completed', NULL);
+
+INSERT IGNORE INTO `reviews` (`id`, `appointment_id`, `rating`, `comment`, `status`) VALUES
+(1, 9001, 5, 'Explications très claires sur mon traitement et rendez-vous à l''heure.', 'approved'),
+(2, 9002, 4, 'Examen complet et médecin à l''écoute. Un peu d''attente à l''accueil.', 'approved'),
+(3, 9003, 5, 'Mon eczéma est enfin sous contrôle. Merci pour les conseils pratiques.', 'approved'),
+(4, 9004, 4, 'Bilan sérieux, le docteur prend le temps de répondre aux questions.', 'approved'),
+(5, 9005, 5, 'Très douce avec les enfants, vaccination sans larmes.', 'approved'),
+(6, 9007, 4, 'Bon suivi, traitement efficace en deux semaines.', 'pending');
+
+INSERT IGNORE INTO `favorites` (`user_id`, `doctor_id`) VALUES (2, 4), (2, 9);
+
+-- Services proposés par les médecins de démonstration (identifiants 4 à 27).
+INSERT IGNORE INTO `doctor_services` (`doctor_id`, `teleconsultation`, `home_visit`, `open_24_7`)
+SELECT id, id % 2 = 0, id % 3 = 0, id % 9 = 0
+FROM `users`
+WHERE role = 'doctor' AND id BETWEEN 4 AND 27;
+
+COMMIT;
