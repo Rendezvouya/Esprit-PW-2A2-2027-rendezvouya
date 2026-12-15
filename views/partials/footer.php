@@ -1,5 +1,3 @@
-<footer class="admin-footer">
-    <span>Rendezvouya Back Office — ESPRIT 2A Technologies Web &bull; Contrôle d'accès RBAC strict (`requireRole('admin')`)</span>
-</footer>
+<footer class="admin-footer">Accès réservé au rôle <code>admin</code>, vérifié côté serveur par requireRole('admin').</footer>
 </div><!-- /.admin-main-col -->
 </div><!-- /.admin-wrapper -->

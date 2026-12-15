@@ -31,6 +31,12 @@ class UserModel
     private string $allergies = '';
     private string $chronicConditions = '';
     private string $createdAt = '';
+    // Colonnes lues par jointure (doctor_services et reviews)
+    private bool $teleconsultation = false;
+    private bool $homeVisit = false;
+    private bool $open247 = false;
+    private float $ratingAverage = 0.0;
+    private int $ratingCount = 0;
 
     public function getId(): int
     {
@@ -222,8 +228,22 @@ class UserModel
     public function getEmployerDoctorId(): ?int { return $this->employerDoctorId; }
     public function setEmployerDoctorId(?int $employerDoctorId): void { $this->employerDoctorId = $employerDoctorId; }
 
-    public static function fromArray(array $row): self
-    {
+    public function isTeleconsultation(): bool { return $this->teleconsultation; }
+    public function setTeleconsultation(bool $teleconsultation): void { $this->teleconsultation = $teleconsultation; }
+
+    public function isHomeVisit(): bool { return $this->homeVisit; }
+    public function setHomeVisit(bool $homeVisit): void { $this->homeVisit = $homeVisit; }
+
+    public function isOpen247(): bool { return $this->open247; }
+    public function setOpen247(bool $open247): void { $this->open247 = $open247; }
+
+    public function getRatingAverage(): float { return $this->ratingAverage; }
+    public function setRatingAverage(float $ratingAverage): void { $this->ratingAverage = $ratingAverage; }
+
+    public function getRatingCount(): int { return $this->ratingCount; }
+    public function setRatingCount(int $ratingCount): void { $this->ratingCount = $ratingCount; }
+
+    public static function fromArray(array $row): self    {
         $user = new self();
         $user->setId((int) ($row['id'] ?? 0));
         $user->setUsername((string) ($row['username'] ?? ''));
@@ -247,6 +267,10 @@ class UserModel
         $user->setAllergies((string) ($row['allergies'] ?? ''));
         $user->setChronicConditions((string) ($row['chronic_conditions'] ?? ''));
         $user->setCreatedAt((string) ($row['created_at'] ?? ''));
-        return $user;
-    }
+        $user->setTeleconsultation((bool) ($row['teleconsultation'] ?? false));
+        $user->setHomeVisit((bool) ($row['home_visit'] ?? false));
+        $user->setOpen247((bool) ($row['open_24_7'] ?? false));
+        $user->setRatingAverage((float) ($row['rating_avg'] ?? 0.0));
+        $user->setRatingCount((int) ($row['rating_count'] ?? 0));
+        return $user;    }
 }

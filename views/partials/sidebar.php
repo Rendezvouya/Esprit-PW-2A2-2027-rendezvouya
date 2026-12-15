@@ -1,46 +1,42 @@
 <?php
-if (!function_exists('isActive')) {
-    function isActive(string $tab, string $currentTab): string
-    {
-        return $tab === $currentTab ? 'active' : '';
-    }
-}
-
 $activeTab = (string) ($activeTab ?? 'users');
 $adminName = htmlspecialchars((string) ($_SESSION['full_name'] ?? ($_SESSION['username'] ?? 'Admin')), ENT_QUOTES, 'UTF-8');
+
+// Menu du Back Office : clé de l'onglet actif => [adresse, icône, libellé]
+$adminLinks = [
+    'users'       => ['admin_space&tab=users', 'fa-users-gear', 'Utilisateurs'],
+    'rdv'         => ['admin_space&tab=rdv', 'fa-calendar-check', 'Rendez-vous'],
+    'questions'   => ['admin_questions', 'fa-comments', 'Questions'],
+    'reviews'     => ['admin_reviews', 'fa-star', 'Avis patients'],
+    'facilities'  => ['admin_facilities', 'fa-house-medical', 'Établissements & gardes'],
+    'medications' => ['admin_medications', 'fa-pills', 'Médicaments'],
+    'clinics'     => ['admin_space&tab=clinics', 'fa-briefcase-medical', 'Offres & candidatures'],
+    'store'       => ['admin_space&tab=store', 'fa-boxes-stacked', 'Produits & commandes'],
+];
 ?>
-<header class="admin-navbar">
-    <div class="admin-navbar-inner">
-        <a href="index.php?action=admin_space&tab=users" class="admin-brand">
-            <img src="assets/img/brand-icon.png" alt="Rendezvouya">
-            <span>Rendezvouya <small>Admin</small></span>
+<aside class="admin-sidebar">
+    <a href="index.php?action=admin_space&tab=users" class="admin-brand">
+        <img src="assets/img/brand-icon.png" alt="">
+        <span>Rendezvouya <small>Back Office</small></span>
+    </a>
+
+    <nav class="admin-nav-links" aria-label="Navigation Back Office">
+        <?php foreach ($adminLinks as $tab => [$target, $icon, $label]): ?>
+            <a href="index.php?action=<?= $target ?>" class="admin-nav-link <?= $tab === $activeTab ? 'active' : '' ?>" <?= $tab === $activeTab ? 'aria-current="page"' : '' ?>>
+                <i class="fa-solid <?= $icon ?>" aria-hidden="true"></i> <?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+
+    <div class="admin-sidebar-footer">
+        <a href="index.php?action=home" class="admin-nav-link">
+            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Voir le site
         </a>
-
-        <nav class="admin-nav-links" aria-label="Navigation Back Office">
-            <a href="index.php?action=admin_space&tab=users" class="admin-nav-link <?= isActive('users', $activeTab) ?>" <?= $activeTab === 'users' ? 'aria-current="page"' : '' ?>>
-                <i class="fa-solid fa-users-gear" aria-hidden="true"></i> Utilisateurs
-            </a>
-            <a href="index.php?action=admin_space&tab=rdv" class="admin-nav-link <?= isActive('rdv', $activeTab) ?>" <?= $activeTab === 'rdv' ? 'aria-current="page"' : '' ?>>
-                <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Rendez-vous
-            </a>
-            <a href="index.php?action=admin_space&tab=clinics" class="admin-nav-link <?= isActive('clinics', $activeTab) ?>" <?= $activeTab === 'clinics' ? 'aria-current="page"' : '' ?>>
-                <i class="fa-solid fa-hospital" aria-hidden="true"></i> Offres &amp; Candidatures
-            </a>
-            <a href="index.php?action=admin_space&tab=store" class="admin-nav-link <?= isActive('store', $activeTab) ?>" <?= $activeTab === 'store' ? 'aria-current="page"' : '' ?>>
-                <i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i> Produits &amp; Commandes
-            </a>
-            <a href="index.php?action=directory" class="admin-nav-link admin-nav-site">
-                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Site
-            </a>
-        </nav>
-
-        <div class="admin-navbar-actions">
-            <span class="admin-user-chip"><?= $adminName ?></span>
-            <form method="POST" action="index.php?action=logout" class="inline-form">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-                <button type="submit" class="btn btn-outline-danger btn-sm">Déconnexion</button>
-            </form>
-        </div>
+        <span class="admin-user-chip"><?= $adminName ?></span>
+        <form method="POST" action="index.php?action=logout">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+            <button type="submit" class="btn btn-outline btn-sm btn-block">Déconnexion</button>
+        </form>
     </div>
-</header>
+</aside>
 <div class="admin-main-col">

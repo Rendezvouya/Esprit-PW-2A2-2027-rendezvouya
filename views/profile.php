@@ -204,6 +204,19 @@ $roleLabel = match ($user->getRole()) {
 </section>
 
 <?php if ($user->getRole() === 'doctor'): ?>
+    <section class="card mb-24">
+        <h2>Mes services dans l'annuaire</h2>
+        <p class="muted">Les patients filtrent les médecins selon ces services.</p>
+        <form method="POST" action="index.php?action=update_services">
+            <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+            <div class="toggle-row mb-16">
+                <label class="toggle"><input type="checkbox" name="teleconsultation" value="1" <?= $services?->isTeleconsultation() ? 'checked' : '' ?>> Téléconsultation</label>
+                <label class="toggle"><input type="checkbox" name="home_visit" value="1" <?= $services?->isHomeVisit() ? 'checked' : '' ?>> Visite à domicile</label>
+                <label class="toggle"><input type="checkbox" name="open_24_7" value="1" <?= $services?->isOpen247() ? 'checked' : '' ?>> Disponible 24h/24</label>
+            </div>
+            <button type="submit" class="btn btn-primary">Enregistrer mes services</button>
+        </form>
+    </section>
     <section class="card">
         <h2><i class="fa-solid fa-award" aria-hidden="true"></i> Mes Diplômes &amp; Certificats (Optionnel)</h2>
         <p class="muted" style="margin-top:0;">Ajoutez des photos de vos diplômes ou certifications pour enrichir votre profil public.</p>

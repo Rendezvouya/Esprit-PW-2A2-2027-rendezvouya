@@ -1,9 +1,4 @@
-<?php
-$heading = htmlspecialchars((string) ($pageHeading ?? 'Administration Rendezvouya'), ENT_QUOTES, 'UTF-8');
-?>
-<div class="admin-page-strip">
-    <div class="admin-page-strip-inner">
-        <span class="badge badge-danger">BACK OFFICE</span>
-        <h1><?= $heading ?></h1>
-    </div>
-</div>
+<header class="admin-page-strip">
+    <h1><?= htmlspecialchars((string) ($pageHeading ?? 'Administration Rendezvouya'), ENT_QUOTES, 'UTF-8') ?></h1>
+    <span class="mono"><?= date('d/m/Y H:i') ?></span>
+</header>

@@ -11,7 +11,11 @@ $upcomingCount = (int) ($upcomingCount ?? 0);
 $userName = (string) ($userName ?? '');
 $errors = $errors ?? [];
 $flashSuccess = $flashSuccess ?? '';
-$slots = ['08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
+$old = $old ?? [];
+$isLogged = (bool) ($isLogged ?? false);
+$doctorFilters = $doctorFilters ?? [];
+$activeFilters = $activeFilters ?? [];
+$favoriteIds = $favoriteIds ?? [];
 
 $initialsFor = static function (string $fullName): string {
     $parts = preg_split('/\s+/', trim($fullName)) ?: [];
@@ -46,48 +50,48 @@ $totalPages = max(1, (int) ceil($totalDoctors / $perPage));
 $page = max(1, min($totalPages, (int) ($_GET['page'] ?? 1)));
 $pagedDoctors = array_slice($doctors, ($page - 1) * $perPage, $perPage);
 
-$pageUrl = static function (int $p) use ($filterSpec, $filterGov, $filterQuery): string {
-    $params = ['action' => 'directory', 'page' => $p];
-    if ($filterSpec !== '') $params['specialty'] = $filterSpec;
-    if ($filterGov !== '') $params['governorate'] = $filterGov;
-    if ($filterQuery !== '') $params['q'] = $filterQuery;
-    return 'index.php?' . http_build_query($params);
-};
+// Garde tous les filtres actifs dans les liens (pagination et spécialités)
+$currentParams = array_filter(['specialty' => $filterSpec, 'governorate' => $filterGov, 'q' => $filterQuery]);
+foreach ($activeFilters as $filterKey) {
+    $currentParams[$filterKey] = '1';
+}
+$filterUrl = static fn (array $changes): string => 'index.php?' . http_build_query(['action' => 'directory'] + array_filter($changes + $currentParams));
 ?>
 
-<!-- PERSONALIZED CLIENT WELCOME BANNER -->
 <section class="client-welcome mb-24" aria-labelledby="welcome-heading">
-    <div class="client-welcome-text">
-        <span class="hero-eyebrow"><i class="fa-solid fa-sparkles" aria-hidden="true"></i> Espace Santé Personnel</span>
-        <h1 id="welcome-heading">Bonjour<?= $userName !== '' ? ', ' . $e($userName) : '' ?></h1>
-        <p>Trouvez votre praticien à proximité, consultez les tarifs réglementés CNOM et réservez en un clic.</p>
-    </div>
+    <?php if ($isLogged): ?>
+        <h1 id="welcome-heading">Bonjour <?= $e($userName) ?></h1>
+    <?php else: ?>
+        <h1 id="welcome-heading">Trouver un médecin en Tunisie</h1>
+    <?php endif; ?>
+    <p>Comparez les médecins proches de vous et leurs tarifs réglementés CNOM, puis réservez un créneau libre.</p>
 
-    <div class="client-quick-grid">
-        <a href="index.php?action=user_space" class="quick-tile">
-            <span class="quick-tile-icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span>
-            <div>
-                <strong><?= $upcomingCount ?> RDV à venir</strong>
-                <span>Voir mon calendrier &amp; fiche</span>
-            </div>
-        </a>
-        <a href="index.php?action=assistant" class="quick-tile">
-            <span class="quick-tile-icon quick-tile-icon--info"><i class="fa-solid fa-robot" aria-hidden="true"></i></span>
-            <div>
-                <strong>Assistant IA</strong>
-                <span>Analyser mes symptômes</span>
-            </div>
-        </a>
-        <a href="index.php?action=store" class="quick-tile">
-            <span class="quick-tile-icon quick-tile-icon--success"><i class="fa-solid fa-kit-medical" aria-hidden="true"></i></span>
-            <div>
-                <strong>Parapharmacie</strong>
-                <span>Commander du matériel</span>
-            </div>
-        </a>
-    </div>
+    <?php if ($isLogged): ?>
+        <div class="client-quick-grid">
+            <a href="index.php?action=user_space" class="quick-tile">
+                <span class="quick-tile-icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span>
+                <div>
+                    <strong><?= $upcomingCount ?> RDV à venir</strong>
+                    <span>Voir mon calendrier &amp; ma fiche</span>
+                </div>
+            </a>
+            <a href="index.php?action=assistant" class="quick-tile">
+                <span class="quick-tile-icon"><i class="fa-solid fa-comment-medical" aria-hidden="true"></i></span>
+                <div>
+                    <strong>Assistant symptômes</strong>
+                    <span>Trouver la bonne spécialité</span>
+                </div>
+            </a>
+            <a href="index.php?action=store" class="quick-tile">
+                <span class="quick-tile-icon"><i class="fa-solid fa-kit-medical" aria-hidden="true"></i></span>
+                <div>
+                    <strong>Parapharmacie</strong>
+                    <span>Commander du matériel</span>
+                </div>
+            </a>
+        </div>
+    <?php endif; ?>
 </section>
-
 <?php if ($flashSuccess !== ''): ?>
     <div class="alert alert-success"><?= $e($flashSuccess) ?></div>
 <?php endif; ?>
@@ -128,15 +132,20 @@ $pageUrl = static function (int $p) use ($filterSpec, $filterGov, $filterQuery):
         <button type="submit" class="btn btn-primary">
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Filtrer
         </button>
+        <div class="toggle-row" style="grid-column:1 / -1;margin-top:0;">
+            <?php foreach ($doctorFilters as $key => $label): ?>
+                <label class="toggle">
+                    <input type="checkbox" name="<?= $e($key) ?>" value="1" <?= in_array($key, $activeFilters, true) ? 'checked' : '' ?>>
+                    <?= $e($label) ?>
+                </label>
+            <?php endforeach; ?>
+        </div>
     </form>
 
     <div class="specialty-chips" aria-label="Filtres rapides par spécialité">
-        <a href="index.php?action=directory<?= $filterGov !== '' ? '&governorate=' . urlencode($filterGov) : '' ?>"
-           class="chip <?= $filterSpec === '' ? 'chip--active' : '' ?>">
-            Toutes (<?= count($doctors) ?>)
-        </a>
+        <a href="<?= $e($filterUrl(['specialty' => ''])) ?>" class="chip <?= $filterSpec === '' ? 'chip--active' : '' ?>">Toutes</a>
         <?php foreach (array_keys($catalog) as $specName): ?>
-            <a href="index.php?action=directory&specialty=<?= urlencode($specName) ?><?= $filterGov !== '' ? '&governorate=' . urlencode($filterGov) : '' ?>"
+            <a href="<?= $e($filterUrl(['specialty' => $specName])) ?>"
                class="chip <?= $filterSpec === $specName ? 'chip--active' : '' ?>">
                 <?= $e($specName) ?>
             </a>
@@ -167,8 +176,8 @@ $pageUrl = static function (int $p) use ($filterSpec, $filterGov, $filterQuery):
          data-user-lng="<?= $e((string) ($userLng ?? 10.1815)) ?>"
          data-has-gps="<?= !empty($hasGps) ? '1' : '0' ?>"></div>
     <div class="map-legend">
-        <span><span class="legend-dot legend-dot--blue"></span> Votre position</span>
-        <span><span class="legend-dot legend-dot--red"></span> Cabinets médicaux (cliquez sur un point rouge pour voir le médecin)</span>
+        <span><span class="legend-dot legend-dot--user"></span> Votre position</span>
+        <span><span class="legend-dot legend-dot--doctor"></span> Cabinets médicaux (cliquez sur un point vert pour voir le médecin)</span>
     </div>
 </section>
 
@@ -216,6 +225,9 @@ $pageUrl = static function (int $p) use ($filterSpec, $filterGov, $filterQuery):
                                 <span class="badge badge-info"><?= $e($spec) ?></span>
                                 <span class="badge"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <?= $e($doc->getGovernorate()) ?></span>
                                 <span class="distance-badge js-distance-badge is-hidden"></span>
+                                <?php if ($doc->getRatingCount() > 0): ?>
+                                    <span class="rating" title="Moyenne des avis vérifiés">★ <?= number_format($doc->getRatingAverage(), 1, ',') ?> (<?= $doc->getRatingCount() ?>)</span>
+                                <?php endif; ?>
                             </div>
                             <p class="doctor-phone">
                                 <i class="fa-solid fa-phone" aria-hidden="true"></i> <?= $e($doc->getPhone() ?: 'Non renseigné') ?>
@@ -231,20 +243,37 @@ $pageUrl = static function (int $p) use ($filterSpec, $filterGov, $filterQuery):
                     </div>
                 </header>
 
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+                <div class="badge-row">
                     <span class="badge badge-success"><?= $e($doc->getCnamMode()) ?></span>
+                    <?php if ($doc->isTeleconsultation()): ?><span class="badge badge-info">Téléconsultation</span><?php endif; ?>
+                    <?php if ($doc->isHomeVisit()): ?><span class="badge badge-info">Visite à domicile</span><?php endif; ?>
+                    <?php if ($doc->isOpen247()): ?><span class="badge badge-warning">24h/24</span><?php endif; ?>
+                </div>
+                <div class="action-row">
                     <a href="index.php?action=doctor_profile&id=<?= $docId ?>" class="btn btn-outline btn-sm">
-                        <i class="fa-solid fa-id-card" aria-hidden="true"></i> Voir le profil &amp; diplômes
+                        <i class="fa-solid fa-id-card" aria-hidden="true"></i> Profil, diplômes et avis
                     </a>
+                    <?php if ($isLogged): ?>
+                        <?php
+                        $isFavorite = in_array($docId, $favoriteIds, true);
+                        $favoriteBack = 'directory';
+                        $favoriteDoctorId = $docId;
+                        require __DIR__ . '/includes/favorite_button.php';
+                        ?>
+                    <?php endif; ?>
                 </div>
 
+                <?php if (!$isLogged): ?>
+                    <a href="index.php?action=login" class="btn btn-primary btn-block">Se connecter pour réserver</a>
+                <?php else: ?>
+                <?php $oldBooking = (int) ($old['doctor_id'] ?? 0) === $docId ? $old : []; ?>
                 <form method="POST" action="index.php?action=book_rdv" class="booking-panel form-stack" data-validate="true" novalidate>
                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                     <input type="hidden" name="doctor_id" value="<?= $docId ?>">
 
                     <div class="form-group">
                         <label for="date_<?= $docId ?>">Date du rendez-vous *</label>
-                        <input type="date" id="date_<?= $docId ?>" name="appointment_date" min="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d', strtotime('+1 day')) ?>" required data-validate-type="future_date">
+                        <input type="date" id="date_<?= $docId ?>" name="appointment_date" min="<?= date('Y-m-d') ?>" value="<?= $e($oldBooking['appointment_date'] ?? date('Y-m-d', strtotime('+1 day'))) ?>" required data-validate-type="future_date">
                         <small class="field-error" aria-live="polite"></small>
                     </div>
 
@@ -260,7 +289,7 @@ $pageUrl = static function (int $p) use ($filterSpec, $filterGov, $filterQuery):
 
                     <div class="form-group">
                         <label for="reason_<?= $docId ?>">Motif de la consultation *</label>
-                        <input type="text" id="reason_<?= $docId ?>" name="visit_reason" placeholder="Ex: Consultation, bilan, suivi..." required data-validate-minlen="3">
+                        <input type="text" id="reason_<?= $docId ?>" name="visit_reason" value="<?= $e($oldBooking['visit_reason'] ?? '') ?>" placeholder="Ex: Consultation, bilan, suivi..." required data-validate-minlen="3" data-validate-maxlen="150">
                         <small class="field-error" aria-live="polite"></small>
                     </div>
 
@@ -268,6 +297,7 @@ $pageUrl = static function (int $p) use ($filterSpec, $filterGov, $filterQuery):
                         <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Confirmer le rendez-vous
                     </button>
                 </form>
+                <?php endif; ?>
             </article>
         <?php endforeach; ?>
     </div>
@@ -279,10 +309,10 @@ $pageUrl = static function (int $p) use ($filterSpec, $filterGov, $filterQuery):
             </span>
             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
                 <?php if ($page > 1): ?>
-                    <a href="<?= $e($pageUrl($page - 1)) ?>" class="btn btn-outline btn-sm">&larr; Précédent</a>
+                    <a href="<?= $e($filterUrl(['page' => $page - 1])) ?>" class="btn btn-outline btn-sm">&larr; Précédent</a>
                 <?php endif; ?>
                 <?php if ($page < $totalPages): ?>
-                    <a href="<?= $e($pageUrl($page + 1)) ?>" class="btn btn-primary btn-sm">Suivant &rarr;</a>
+                    <a href="<?= $e($filterUrl(['page' => $page + 1])) ?>" class="btn btn-primary btn-sm">Suivant &rarr;</a>
                 <?php endif; ?>
             </div>
         </nav>
