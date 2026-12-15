@@ -16,20 +16,41 @@ if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
 }
 
 session_start();
+date_default_timezone_set('Africa/Tunis');
 
 // 2. EN-TETES HTTP DE SECURITE (Protection Clickjacking, Sniffing, XSS/CSP)
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header("Content-Security-Policy: default-src 'self'; style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; script-src 'self' https://unpkg.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com;");
+// CSP : liste blanche des origines autorisées. unpkg = Leaflet + GSAP, cdnjs = Font Awesome.
+header('Content-Security-Policy: ' . implode('; ', [
+    "default-src 'self'",
+    "script-src 'self' https://unpkg.com https://challenges.cloudflare.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com",
+    "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com",
+    "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com",
+    'frame-src https://challenges.cloudflare.com',
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+]));
 
 require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/FrontController.php';
 require_once __DIR__ . '/controllers/AdminController.php';
+require_once __DIR__ . '/controllers/QuestionController.php';
+require_once __DIR__ . '/controllers/FacilityController.php';
+require_once __DIR__ . '/controllers/MedicationController.php';
+require_once __DIR__ . '/controllers/ReviewController.php';
 
 $auth = new AuthController();
 $front = new FrontController($auth);
 $admin = new AdminController($auth);
+$questions = new QuestionController($auth);
+$facilities = new FacilityController($auth);
+$medications = new MedicationController($auth);
+$reviews = new ReviewController($auth);
 
 // 3. EXPIRATION AUTOMATIQUE APRES 30 MINUTES D'INACTIVITE (1800 secondes)
 $sessionLifetime = 1800;
@@ -77,34 +98,68 @@ if ($method === 'POST') {
 // Flash messages stockés temporairement en session après PRG (Post/Redirect/Get)
 $flashSuccess = (string) ($_SESSION['flash_success'] ?? '');
 $flashErrors = is_array($_SESSION['flash_errors'] ?? null) ? $_SESSION['flash_errors'] : [];
-unset($_SESSION['flash_success'], $_SESSION['flash_errors']);
+$flashOld = is_array($_SESSION['flash_old'] ?? null) ? $_SESSION['flash_old'] : [];
+unset($_SESSION['flash_success'], $_SESSION['flash_errors'], $_SESSION['flash_old']);
 
-// Helper pour redirection Post/Redirect/Get avec flash
+// Helper pour redirection Post/Redirect/Get avec flash.
+// En cas d'erreur, la saisie est gardée dans flash_old pour re-remplir le formulaire.
 $redirectWithFlash = static function (string $targetUrl, array $result): void {
     if (!empty($result['success'])) {
         $_SESSION['flash_success'] = (string) ($result['message'] ?? 'Opération réussie.');
     } else {
         $_SESSION['flash_errors'] = is_array($result['errors'] ?? null) ? $result['errors'] : ['Une erreur est survenue.'];
+        // Jamais de mot de passe ni de carte bancaire en session
+        $_SESSION['flash_old'] = array_filter(
+            $_POST,
+            static fn ($value, $key): bool => is_string($value) && !preg_match('/password|card_|csrf/', (string) $key),
+            ARRAY_FILTER_USE_BOTH
+        );
     }
     header('Location: ' . $targetUrl);
     exit;
 };
+
+// Une action qui modifie la base n'accepte que POST (sinon retour à la page indiquée)
+$requirePost = static function (string $fallbackUrl) use ($method): void {
+    if ($method !== 'POST') {
+        header('Location: ' . $fallbackUrl);
+        exit;
+    }
+};
+
+// Lit un filtre texte dans l'URL (?q=...)
+$getText = static fn (string $key): string => trim(is_string($_GET[$key] ?? null) ? $_GET[$key] : '');
+
+$currentUserId = (int) ($_SESSION['user_id'] ?? 0);
+
+// Variables communes à toutes les vues des modules Med.tn
+$common = [
+    'csrfToken'     => $csrfToken,
+    'cartCount'     => $cartCount,
+    'flashSuccess'  => $flashSuccess,
+    'errors'        => $flashErrors,
+    'old'           => $flashOld,
+    'governorates'  => AuthController::ALLOWED_GOVERNORATES,
+    'specialties'   => array_keys($front->getMedSpecialtyCatalog()),
+    'currentUserId' => $currentUserId,
+    'currentRole'   => (string) ($_SESSION['role'] ?? ''),
+];
 
 // 5. ROUTAGE DES ACTIONS FRONT OFFICE & BACK OFFICE
 switch ($action) {
     case 'home':
         $allDoctors = $front->getDoctors();
         $front->render('home', [
-            'pageTitle'    => 'Rendezvouya — Prenez rendez-vous médical en ligne en Tunisie',
-            'currentPage'  => 'home',
-            'csrfToken'    => $csrfToken,
-            'cartCount'    => $cartCount,
-            'doctors'      => array_slice($allDoctors, 0, 6),
-            'doctorCount'  => count($allDoctors),
-            'catalog'      => $front->getMedSpecialtyCatalog(),
-            'governorates' => AuthController::ALLOWED_GOVERNORATES,
-            'isLogged'     => $auth->isAuthenticated(),
-        ], 'layout');
+            'pageTitle'       => 'Rendezvouya — Prenez rendez-vous médical en ligne en Tunisie',
+            'currentPage'     => 'home',
+            'doctors'         => array_slice($allDoctors, 0, 6),
+            'doctorCount'     => count($allDoctors),
+            'doctorFilters'   => FrontController::DOCTOR_FILTERS,
+            'nightDuties'     => array_slice($facilities->getDuties('Tunis', 'tonight'), 0, 3),
+            'latestQuestions' => array_slice($questions->searchQuestions('', '', 'answered'), 0, 3),
+            'categories'      => $medications->getCategories(),
+            'isLogged'        => $auth->isAuthenticated(),
+        ] + $common, 'layout');
         break;
 
     case 'login':
@@ -216,8 +271,6 @@ switch ($action) {
             'errors'           => $errors,
             'old'              => $old,
             'governorates'     => AuthController::ALLOWED_GOVERNORATES,
-            'specialties'      => array_keys($front->getMedSpecialtyCatalog()),
-            'doctorTitles'     => AuthController::ALLOWED_DOCTOR_TITLES,
         ], 'layout');
         break;
 
@@ -242,9 +295,17 @@ switch ($action) {
             'specialties'  => array_keys($front->getMedSpecialtyCatalog()),
             'doctorTitles' => AuthController::ALLOWED_DOCTOR_TITLES,
             'cnamModes'    => AuthController::ALLOWED_CNAM_MODES,
+            'services'     => $user->getRole() === 'doctor' ? $front->getDoctorById($uid) : null,
             'flashSuccess' => $flashSuccess,
             'errors'       => $flashErrors,
+            'old'          => $flashOld,
         ], 'layout');
+        break;
+
+    case 'update_services':
+        $auth->requireRole('doctor');
+        $requirePost('index.php?action=profile');
+        $redirectWithFlash('index.php?action=profile', $front->saveDoctorServices($currentUserId, $_POST));
         break;
 
     case 'update_profile':
@@ -288,8 +349,8 @@ switch ($action) {
 
     case 'doctor_profile':
         $docId = (int) ($_GET['id'] ?? 0);
-        $doctor = $auth->findById($docId);
-        if ($doctor === null || $doctor->getRole() !== 'doctor') {
+        $doctor = $front->getDoctorById($docId);
+        if ($doctor === null) {
             header('Location: index.php?action=directory');
             exit;
         }
@@ -301,9 +362,9 @@ switch ($action) {
             'doctor'       => $doctor,
             'certificates' => $auth->getDoctorCertificates($doctor->getId()),
             'tariffInfo'   => AuthController::getRegulatedConsultationFee($doctor->getSpecialty()),
-            'flashSuccess' => $flashSuccess,
-            'errors'       => $flashErrors,
-        ], 'layout');
+            'reviews'      => $reviews->getDoctorReviews($docId),
+            'isFavorite'   => in_array($docId, $reviews->getFavoriteIds($currentUserId), true),
+        ] + $common, 'layout');
         break;
 
     case 'logout':
@@ -336,10 +397,10 @@ switch ($action) {
             'calendarMonth' => preg_match('/^\d{4}-\d{2}$/', (string) ($_GET['month'] ?? '')) ? (string) $_GET['month'] : date('Y-m'),
             'orders'       => $front->getUserOrders($uid),
             'bloodGroups'  => AuthController::ALLOWED_BLOOD_GROUPS,
-            'governorates' => AuthController::ALLOWED_GOVERNORATES,
-            'flashSuccess' => $flashSuccess,
-            'errors'       => $flashErrors,
-        ], 'layout');
+            'favorites'    => $reviews->getFavoriteDoctors($uid),
+            'myReviews'    => $reviews->getPatientReviews($uid),
+            'reviewable'   => $reviews->getReviewableAppointments($uid),
+        ] + $common, 'layout');
         break;
 
     case 'update_fiche':
@@ -352,12 +413,17 @@ switch ($action) {
         break;
 
     // --- MODULE 2 : PROFILS MED.TN SIMPLIFIES & PRISE DE RDV ---
+    // Consultation libre : la connexion n'est demandée qu'au moment de réserver (book_rdv).
     case 'directory':
-        $auth->requireAuth();
-        $spec = trim((string) ($_GET['specialty'] ?? ''));
-        $gov = trim((string) ($_GET['governorate'] ?? ''));
-        $q = trim((string) ($_GET['q'] ?? ''));
-        $uid = (int) $_SESSION['user_id'];
+        $spec = $getText('specialty');
+        $gov = $getText('governorate');
+        $q = $getText('q');
+        $uid = $currentUserId;
+        // Filtres cochés dans l'URL (?cnam=1&home_visit=1), limités à la liste autorisée
+        $activeFilters = array_values(array_filter(
+            array_keys(FrontController::DOCTOR_FILTERS),
+            static fn (string $key): bool => $getText($key) === '1'
+        ));
         // Position GPS utilisateur (depuis ?lat=&lng= ou session, défaut Tunis)
         if (isset($_GET['lat'], $_GET['lng']) && is_numeric($_GET['lat']) && is_numeric($_GET['lng'])) {
             $gLat = (float) $_GET['lat'];
@@ -384,7 +450,11 @@ switch ($action) {
             'currentPage'   => 'directory',
             'csrfToken'     => $csrfToken,
             'cartCount'     => $cartCount,
-            'doctors'       => $front->getDoctors($spec, $gov, $q, $userLat, $userLng),
+            'doctors'       => $front->getDoctors($spec, $gov, $q, $userLat, $userLng, $activeFilters),
+            'doctorFilters' => FrontController::DOCTOR_FILTERS,
+            'activeFilters' => $activeFilters,
+            'favoriteIds'   => $reviews->getFavoriteIds($uid),
+            'isLogged'      => $auth->isAuthenticated(),
             'catalog'       => $front->getMedSpecialtyCatalog(),
             'filterSpec'    => $spec,
             'filterGov'     => $gov,
@@ -398,6 +468,7 @@ switch ($action) {
             'userRole'      => (string) ($_SESSION['role'] ?? 'user'),
             'flashSuccess'  => $flashSuccess,
             'errors'        => $flashErrors,
+            'old'           => $flashOld,
         ], 'layout');
         break;
 
@@ -439,6 +510,7 @@ switch ($action) {
             'cartCount'    => $cartCount,
             'offers'       => $front->getClinicOffers($gov),
             'candidatures' => $front->getUserCandidatures((int) $_SESSION['user_id']),
+            'old'          => $flashOld,
             'filterGov'    => $gov,
             'governorates' => AuthController::ALLOWED_GOVERNORATES,
             'flashSuccess' => $flashSuccess,
@@ -469,6 +541,7 @@ switch ($action) {
             'selectedCategory' => $catId,
             'cart'             => $front->getCartSummary(),
             'orders'           => $front->getUserOrders((int) $_SESSION['user_id']),
+            'old'              => $flashOld,
             'governorates'     => AuthController::ALLOWED_GOVERNORATES,
             'flashSuccess'     => $flashSuccess,
             'errors'           => $flashErrors,
@@ -523,6 +596,7 @@ switch ($action) {
             'cartCount'           => $cartCount,
             'aiResult'            => $aiResult,
             'recentConsultations' => $front->getRecentAiConsultations($uid),
+            'old'                 => $_POST,
             'errors'              => $errors,
         ], 'layout');
         break;
@@ -545,6 +619,7 @@ switch ($action) {
             'csrfToken'    => $csrfToken,
             'search'       => $search,
             'roleFilter'   => $roleFilter,
+            'old'          => $flashOld,
             'governorates' => AuthController::ALLOWED_GOVERNORATES,
             'flashSuccess' => $flashSuccess,
             'errors'       => $flashErrors,
@@ -685,6 +760,7 @@ switch ($action) {
             'cabinetFiches'         => $front->getCabinetFiches($uid, $ficheSearch),
             'ficheSearch'           => $ficheSearch,
             'selectedFicheId'       => $selectedFicheId,
+            'old'                   => $flashOld,
             'secretaryOffers'       => $secRecruit['offers'],
             'secretaryCandidatures' => $secRecruit['candidatures'],
             'patientsList'          => $front->getSelectablePatientsForCabinet($uid),
@@ -798,6 +874,7 @@ switch ($action) {
             'cartCount'      => $cartCount,
             'secretary'      => $secretary,
             'employerDoctor' => $employerDoctor,
+            'old'            => $flashOld,
             'appointments'   => $empDocId > 0 ? $front->getUserAppointments($empDocId, 'doctor') : [],
             'cabinetFiches'  => $empDocId > 0 ? $front->getCabinetFiches($empDocId) : [],
             'patientsList'   => $empDocId > 0 ? $front->getSelectablePatientsForCabinet($empDocId) : [],
@@ -833,6 +910,7 @@ switch ($action) {
             'csrfToken'    => $csrfToken,
             'cartCount'    => $cartCount,
             'clinic'       => $clinic,
+            'old'          => $flashOld,
             'doctors'      => $dash['doctors'],
             'offers'       => $dash['offers'],
             'candidatures' => $dash['candidatures'],
@@ -864,6 +942,428 @@ switch ($action) {
             $redirectWithFlash('index.php?action=clinic_space', $res);
         }
         header('Location: index.php?action=clinic_space');
+        break;
+
+    // ========================================================================
+    // MODULE 7 : QUESTIONS MEDICALES (questions JOIN question_answers JOIN users)
+    // ========================================================================
+    case 'questions':
+        $showMine = $getText('mine') === '1' && $auth->isAuthenticated();
+        $questions->render('questions', [
+            'pageTitle'   => 'Questions médicales — Rendezvouya',
+            'questions'   => $questions->searchQuestions($getText('specialty'), $getText('q'), $getText('state'), $showMine ? $currentUserId : 0),
+            'filterSpec'  => $getText('specialty'),
+            'filterQuery' => $getText('q'),
+            'filterState' => $getText('state'),
+            'showMine'    => $showMine,
+        ] + $common, 'layout');
+        break;
+
+    case 'question_show':
+        $question = $questions->findVisibleQuestion((int) $getText('id'), $currentUserId, $auth->hasRole('admin'));
+        if ($question === null) {
+            $redirectWithFlash('index.php?action=questions', ['errors' => ['Question introuvable ou pas encore publiée.']]);
+        }
+        $questions->render('question_show', [
+            'pageTitle'   => $question->getTitle() . ' — Rendezvouya',
+            'currentPage' => 'questions',
+            'question'    => $question,
+            'answers'     => $questions->getAnswers($question->getId()),
+            'editAnswer'  => (int) $getText('edit_answer'),
+        ] + $common, 'layout');
+        break;
+
+    case 'question_form':
+        $auth->requireAuth();
+        $editId = (int) $getText('id');
+        $question = $editId > 0 ? $questions->findEditableQuestion($editId, $currentUserId) : null;
+        if ($editId > 0 && $question === null) {
+            $redirectWithFlash('index.php?action=questions&mine=1', ['errors' => ['Cette question ne peut plus être modifiée.']]);
+        }
+        $questions->render('question_form', [
+            'pageTitle'   => 'Poser une question médicale — Rendezvouya',
+            'currentPage' => 'questions',
+            'question'    => $question,
+        ] + $common, 'layout');
+        break;
+
+    case 'question_save':
+        $auth->requireAuth();
+        $requirePost('index.php?action=question_form');
+        $res = $questions->saveQuestion($_POST, $currentUserId);
+        $editId = (int) ($_POST['question_id'] ?? 0);
+        $formUrl = 'index.php?action=question_form' . ($editId > 0 ? '&id=' . $editId : '');
+        $redirectWithFlash(!empty($res['success']) ? 'index.php?action=questions&mine=1' : $formUrl, $res);
+        break;
+
+    case 'question_delete':
+        $auth->requireAuth();
+        $requirePost('index.php?action=questions');
+        $redirectWithFlash('index.php?action=questions&mine=1', $questions->deleteQuestion((int) ($_POST['question_id'] ?? 0), $currentUserId));
+        break;
+
+    case 'answer_save':
+        $auth->requireRole('doctor');
+        $requirePost('index.php?action=questions');
+        $redirectWithFlash(
+            'index.php?action=question_show&id=' . (int) ($_POST['question_id'] ?? 0),
+            $questions->saveAnswer($_POST, $currentUserId)
+        );
+        break;
+
+    case 'answer_delete':
+        $auth->requireRole('doctor');
+        $requirePost('index.php?action=questions');
+        $redirectWithFlash(
+            'index.php?action=question_show&id=' . (int) ($_POST['question_id'] ?? 0),
+            $questions->deleteAnswer((int) ($_POST['answer_id'] ?? 0), $currentUserId)
+        );
+        break;
+
+    // --- Back Office ---
+    case 'admin_questions':
+        $auth->requireRole('admin');
+        $questions->render('admin_questions', [
+            'pageTitle'    => 'Questions médicales — Back Office',
+            'pageHeading'  => 'Questions & réponses médicales',
+            'activeTab'    => 'questions',
+            'questions'    => $questions->getAllQuestions($getText('status'), $getText('q')),
+            'answers'      => $questions->getAllAnswers(),
+            'doctors'      => $front->getDoctors(),
+            'filterStatus' => $getText('status'),
+            'filterQuery'  => $getText('q'),
+            'editId'       => (int) $getText('edit'),
+            'editAnswerId' => (int) $getText('edit_answer'),
+        ] + $common, 'layout_admin');
+        break;
+
+    case 'admin_question_save':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_questions');
+        $res = $questions->saveQuestionByAdmin($_POST, $currentUserId);
+        $editId = empty($res['success']) ? (int) ($_POST['question_id'] ?? 0) : 0;
+        $redirectWithFlash('index.php?action=admin_questions' . ($editId > 0 ? '&edit=' . $editId : ''), $res);
+        break;
+
+    case 'admin_question_status':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_questions');
+        $redirectWithFlash('index.php?action=admin_questions', $questions->setQuestionStatus((int) ($_POST['question_id'] ?? 0), (string) ($_POST['status'] ?? '')));
+        break;
+
+    case 'admin_question_delete':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_questions');
+        $redirectWithFlash('index.php?action=admin_questions', $questions->deleteQuestion((int) ($_POST['question_id'] ?? 0), null));
+        break;
+
+    case 'admin_answer_save':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_questions');
+        $res = $questions->saveAnswerByAdmin($_POST);
+        $editId = empty($res['success']) ? (int) ($_POST['answer_id'] ?? 0) : 0;
+        $redirectWithFlash('index.php?action=admin_questions' . ($editId > 0 ? '&edit_answer=' . $editId : ''), $res);
+        break;
+
+    case 'admin_answer_delete':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_questions');
+        $redirectWithFlash('index.php?action=admin_questions', $questions->deleteAnswer((int) ($_POST['answer_id'] ?? 0), null));
+        break;
+
+    // ========================================================================
+    // MODULE 8 : PHARMACIES DE GARDE & ETABLISSEMENTS (facilities JOIN pharmacy_duties)
+    // ========================================================================
+    case 'pharmacies':
+        $when = in_array($getText('when'), ['today', 'tonight', 'tomorrow'], true) ? $getText('when') : 'today';
+        $facilities->render('pharmacies', [
+            'pageTitle' => 'Pharmacies de garde et de nuit — Rendezvouya',
+            'duties'    => $facilities->getDuties($getText('governorate'), $when),
+            'when'      => $when,
+            'filterGov' => $getText('governorate'),
+        ] + $common, 'layout');
+        break;
+
+    case 'facilities':
+        $activeBadges = array_values(array_filter(
+            array_keys(FacilityController::BADGES),
+            static fn (string $key): bool => $getText($key) === '1'
+        ));
+        $facilities->render('facilities', [
+            'pageTitle'    => 'Cliniques, laboratoires et pharmacies — Rendezvouya',
+            'facilities'   => $facilities->searchFacilities($getText('type'), $getText('governorate'), $getText('q'), $activeBadges),
+            'filterType'   => $getText('type'),
+            'filterGov'    => $getText('governorate'),
+            'filterQuery'  => $getText('q'),
+            'activeBadges' => $activeBadges,
+        ] + $common, 'layout');
+        break;
+
+    // Un compte clinique gère ses propres établissements et ses gardes
+    case 'my_facilities':
+        $auth->requireRole('clinic');
+        $facilities->render('my_facilities', [
+            'pageTitle'  => 'Mes établissements — Rendezvouya',
+            'facilities' => $facilities->getOwnedFacilities($currentUserId),
+            'duties'     => $facilities->getUpcomingDuties($currentUserId),
+            'editId'     => (int) $getText('edit'),
+            'editDutyId' => (int) $getText('edit_duty'),
+        ] + $common, 'layout');
+        break;
+
+    case 'facility_save':
+        $auth->requireRole('clinic');
+        $requirePost('index.php?action=my_facilities');
+        $res = $facilities->saveFacility($_POST, $currentUserId);
+        $editId = empty($res['success']) ? (int) ($_POST['facility_id'] ?? 0) : 0;
+        $redirectWithFlash('index.php?action=my_facilities' . ($editId > 0 ? '&edit=' . $editId : ''), $res);
+        break;
+
+    case 'facility_delete':
+        $auth->requireRole('clinic');
+        $requirePost('index.php?action=my_facilities');
+        $redirectWithFlash('index.php?action=my_facilities', $facilities->deleteFacility((int) ($_POST['facility_id'] ?? 0), $currentUserId));
+        break;
+
+    case 'duty_save':
+        $auth->requireRole('clinic');
+        $requirePost('index.php?action=my_facilities');
+        $res = $facilities->saveDuty($_POST, $currentUserId);
+        $editId = empty($res['success']) ? (int) ($_POST['duty_id'] ?? 0) : 0;
+        $redirectWithFlash('index.php?action=my_facilities' . ($editId > 0 ? '&edit_duty=' . $editId : ''), $res);
+        break;
+
+    case 'duty_delete':
+        $auth->requireRole('clinic');
+        $requirePost('index.php?action=my_facilities');
+        $redirectWithFlash('index.php?action=my_facilities', $facilities->deleteDuty((int) ($_POST['duty_id'] ?? 0), $currentUserId));
+        break;
+
+    // --- Back Office ---
+    case 'admin_facilities':
+        $auth->requireRole('admin');
+        $facilities->render('admin_facilities', [
+            'pageTitle'   => 'Établissements & gardes — Back Office',
+            'pageHeading' => 'Établissements & planning de garde',
+            'activeTab'   => 'facilities',
+            'facilities'  => $facilities->searchFacilities($getText('type'), $getText('governorate'), $getText('q'), []),
+            'pharmacies'  => $facilities->searchFacilities('pharmacy', '', '', []),
+            'duties'      => $facilities->getUpcomingDuties(null),
+            'filterType'  => $getText('type'),
+            'filterGov'   => $getText('governorate'),
+            'filterQuery' => $getText('q'),
+            'editId'      => (int) $getText('edit'),
+            'editDutyId'  => (int) $getText('edit_duty'),
+        ] + $common, 'layout_admin');
+        break;
+
+    case 'admin_facility_save':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_facilities');
+        $res = $facilities->saveFacility($_POST, null);
+        $editId = empty($res['success']) ? (int) ($_POST['facility_id'] ?? 0) : 0;
+        $redirectWithFlash('index.php?action=admin_facilities' . ($editId > 0 ? '&edit=' . $editId : ''), $res);
+        break;
+
+    case 'admin_facility_delete':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_facilities');
+        $redirectWithFlash('index.php?action=admin_facilities', $facilities->deleteFacility((int) ($_POST['facility_id'] ?? 0), null));
+        break;
+
+    case 'admin_duty_save':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_facilities');
+        $res = $facilities->saveDuty($_POST, null);
+        $editId = empty($res['success']) ? (int) ($_POST['duty_id'] ?? 0) : 0;
+        $redirectWithFlash('index.php?action=admin_facilities' . ($editId > 0 ? '&edit_duty=' . $editId : ''), $res);
+        break;
+
+    case 'admin_duty_delete':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_facilities');
+        $redirectWithFlash('index.php?action=admin_facilities', $facilities->deleteDuty((int) ($_POST['duty_id'] ?? 0), null));
+        break;
+
+    // ========================================================================
+    // MODULE 9 : MEDICAMENTS (medications JOIN medication_categories)
+    // ========================================================================
+    case 'medications':
+        $medications->render('medications', [
+            'pageTitle'      => 'Répertoire des médicaments — Rendezvouya',
+            'medications'    => $medications->searchMedications($getText('q'), (int) $getText('category'), $getText('cnam') === '1'),
+            'categories'     => $medications->getCategories(),
+            'filterQuery'    => $getText('q'),
+            'filterCategory' => (int) $getText('category'),
+            'filterCnam'     => $getText('cnam') === '1',
+        ] + $common, 'layout');
+        break;
+
+    case 'medication_show':
+        $medication = $medications->findMedication((int) $getText('id'));
+        if ($medication === null) {
+            $redirectWithFlash('index.php?action=medications', ['errors' => ['Médicament introuvable.']]);
+        }
+        $medications->render('medication_show', [
+            'pageTitle'   => $medication->getName() . ' ' . $medication->getDosage() . ' — Rendezvouya',
+            'currentPage' => 'medications',
+            'medication'  => $medication,
+        ] + $common, 'layout');
+        break;
+
+    // Un médecin peut ajouter une fiche, puis modifier ou supprimer SES fiches
+    case 'medication_form':
+        $auth->requireRole('doctor');
+        $editId = (int) $getText('id');
+        $medication = $editId > 0 ? $medications->findMedication($editId) : null;
+        if ($editId > 0 && ($medication === null || $medication->getCreatedBy() !== $currentUserId)) {
+            $redirectWithFlash('index.php?action=medications', ['errors' => ['Vous ne pouvez modifier que vos propres fiches.']]);
+        }
+        $medications->render('medication_form', [
+            'pageTitle'   => 'Fiche médicament — Rendezvouya',
+            'currentPage' => 'medications',
+            'medication'  => $medication,
+            'categories'  => $medications->getCategories(),
+        ] + $common, 'layout');
+        break;
+
+    case 'medication_save':
+        $auth->requireRole('doctor');
+        $requirePost('index.php?action=medication_form');
+        $res = $medications->saveMedication($_POST, $currentUserId, false);
+        $editId = (int) ($_POST['medication_id'] ?? 0);
+        $formUrl = 'index.php?action=medication_form' . ($editId > 0 ? '&id=' . $editId : '');
+        $redirectWithFlash(!empty($res['success']) ? 'index.php?action=medications' : $formUrl, $res);
+        break;
+
+    case 'medication_delete':
+        $auth->requireRole('doctor');
+        $requirePost('index.php?action=medications');
+        $redirectWithFlash('index.php?action=medications', $medications->deleteMedication((int) ($_POST['medication_id'] ?? 0), $currentUserId, false));
+        break;
+
+    // --- Back Office ---
+    case 'admin_medications':
+        $auth->requireRole('admin');
+        $medications->render('admin_medications', [
+            'pageTitle'      => 'Médicaments — Back Office',
+            'pageHeading'    => 'Médicaments & classes thérapeutiques',
+            'activeTab'      => 'medications',
+            'medications'    => $medications->searchMedications($getText('q'), (int) $getText('category'), false),
+            'categories'     => $medications->getCategories(),
+            'filterQuery'    => $getText('q'),
+            'filterCategory' => (int) $getText('category'),
+            'editId'         => (int) $getText('edit'),
+            'editCategoryId' => (int) $getText('edit_category'),
+        ] + $common, 'layout_admin');
+        break;
+
+    case 'admin_medication_save':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_medications');
+        $res = $medications->saveMedication($_POST, $currentUserId, true);
+        $editId = empty($res['success']) ? (int) ($_POST['medication_id'] ?? 0) : 0;
+        $redirectWithFlash('index.php?action=admin_medications' . ($editId > 0 ? '&edit=' . $editId : ''), $res);
+        break;
+
+    case 'admin_medication_delete':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_medications');
+        $redirectWithFlash('index.php?action=admin_medications', $medications->deleteMedication((int) ($_POST['medication_id'] ?? 0), $currentUserId, true));
+        break;
+
+    case 'admin_medcat_save':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_medications');
+        $res = $medications->saveCategory($_POST);
+        $editId = empty($res['success']) ? (int) ($_POST['category_id'] ?? 0) : 0;
+        $redirectWithFlash('index.php?action=admin_medications' . ($editId > 0 ? '&edit_category=' . $editId : ''), $res);
+        break;
+
+    case 'admin_medcat_delete':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_medications');
+        $redirectWithFlash('index.php?action=admin_medications', $medications->deleteCategory((int) ($_POST['category_id'] ?? 0)));
+        break;
+
+    // ========================================================================
+    // MODULE 10 : AVIS VERIFIES & FAVORIS (reviews JOIN appointments JOIN users)
+    // ========================================================================
+    case 'review_form':
+        $auth->requireAuth();
+        // ?appointment_id=... pour un nouvel avis, ?id=... pour modifier son avis
+        $review = $reviews->findPatientReview((int) $getText('id'), $currentUserId);
+        $appointment = $reviews->findReviewableAppointment((int) $getText('appointment_id'), $currentUserId);
+        if ($review === null && $appointment === null) {
+            $redirectWithFlash('index.php?action=user_space', ['errors' => ['Un avis est possible uniquement après un rendez-vous terminé, une seule fois.']]);
+        }
+        $reviews->render('review_form', [
+            'pageTitle'   => 'Donner mon avis — Rendezvouya',
+            'currentPage' => 'user_space',
+            'review'      => $review,
+            'appointment' => $appointment,
+        ] + $common, 'layout');
+        break;
+
+    case 'review_save':
+        $auth->requireAuth();
+        $requirePost('index.php?action=user_space');
+        $res = $reviews->saveReview($_POST, $currentUserId);
+        $reviewId = (int) ($_POST['review_id'] ?? 0);
+        $formUrl = 'index.php?action=review_form&' . ($reviewId > 0 ? 'id=' . $reviewId : 'appointment_id=' . (int) ($_POST['appointment_id'] ?? 0));
+        $redirectWithFlash(!empty($res['success']) ? 'index.php?action=user_space#avis' : $formUrl, $res);
+        break;
+
+    case 'review_delete':
+        $auth->requireAuth();
+        $requirePost('index.php?action=user_space');
+        $redirectWithFlash('index.php?action=user_space#avis', $reviews->deleteReview((int) ($_POST['review_id'] ?? 0), $currentUserId));
+        break;
+
+    case 'favorite_toggle':
+        $auth->requireAuth();
+        $requirePost('index.php?action=directory');
+        $doctorId = (int) ($_POST['doctor_id'] ?? 0);
+        $backUrl = match ((string) ($_POST['back'] ?? '')) {
+            'profile'    => 'index.php?action=doctor_profile&id=' . $doctorId,
+            'user_space' => 'index.php?action=user_space#favoris',
+            default      => 'index.php?action=directory',
+        };
+        $redirectWithFlash($backUrl, $reviews->toggleFavorite($currentUserId, $doctorId));
+        break;
+
+    // --- Back Office ---
+    case 'admin_reviews':
+        $auth->requireRole('admin');
+        $reviews->render('admin_reviews', [
+            'pageTitle'    => 'Avis patients — Back Office',
+            'pageHeading'  => 'Modération des avis patients',
+            'activeTab'    => 'reviews',
+            'reviews'      => $reviews->getAllReviews($getText('status')),
+            'reviewable'   => $reviews->getReviewableAppointments(null),
+            'filterStatus' => $getText('status'),
+            'editId'       => (int) $getText('edit'),
+        ] + $common, 'layout_admin');
+        break;
+
+    case 'admin_review_save':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_reviews');
+        $res = $reviews->saveReview($_POST, null);
+        $editId = empty($res['success']) ? (int) ($_POST['review_id'] ?? 0) : 0;
+        $redirectWithFlash('index.php?action=admin_reviews' . ($editId > 0 ? '&edit=' . $editId : ''), $res);
+        break;
+
+    case 'admin_review_status':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_reviews');
+        $redirectWithFlash('index.php?action=admin_reviews', $reviews->setReviewStatus((int) ($_POST['review_id'] ?? 0), (string) ($_POST['status'] ?? '')));
+        break;
+
+    case 'admin_review_delete':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_reviews');
+        $redirectWithFlash('index.php?action=admin_reviews', $reviews->deleteReview((int) ($_POST['review_id'] ?? 0), null));
         break;
 
     default:

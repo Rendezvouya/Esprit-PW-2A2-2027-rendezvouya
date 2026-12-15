@@ -16,7 +16,6 @@ class AuthController extends Controller
     private PDO $db;
 
     public const ALLOWED_ROLES = ['user', 'doctor', 'secretary', 'clinic', 'admin'];
-    public const REGISTER_ROLES = ['user', 'doctor', 'clinic'];
     public const ALLOWED_DOCTOR_TITLES = ['Dr.', 'Pr.'];
     public const ALLOWED_CNAM_MODES = ['Conventionné CNAM', 'Tiers Payant CNAM', 'Remboursement Direct', 'Non conventionné'];
     public const ALLOWED_BLOOD_GROUPS = ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -202,33 +201,8 @@ class AuthController extends Controller
         $email = trim((string) ($post['email'] ?? ''));
         $phone = trim((string) ($post['phone'] ?? ''));
         $governorate = trim((string) ($post['governorate'] ?? 'Tunis'));
-        $role = trim((string) ($post['role'] ?? 'user'));
-        $doctorTitle = trim((string) ($post['doctor_title'] ?? 'Dr.'));
-        $specialty = trim((string) ($post['specialty'] ?? ''));
-        $fee = (float) ($post['consultation_fee'] ?? 60.0);
         $password = (string) ($post['password'] ?? '');
         $confirm = (string) ($post['password_confirm'] ?? '');
-
-        if (!in_array($role, self::REGISTER_ROLES, true)) {
-            $errors[] = 'Type de compte non autorisé. Choisissez Patient, Médecin ou Clinique.';
-            $role = 'user';
-        }
-        if ($role === 'doctor') {
-            if (!in_array($doctorTitle, self::ALLOWED_DOCTOR_TITLES, true)) {
-                $errors[] = 'Veuillez choisir un titre valide (Dr. ou Pr.).';
-                $doctorTitle = 'Dr.';
-            }
-            $fullName = $this->stripDoctorPrefix($fullName);
-            if ($specialty === '') {
-                $errors[] = 'La spécialité est obligatoire pour un compte médecin.';
-            }
-            // Tarif automatiquement imposé selon la grille officielle CNOM Tunisie
-            $fee = self::getRegulatedConsultationFee($specialty)['fee'];
-        } else {
-            $doctorTitle = '';
-            $specialty = $role === 'clinic' ? ($specialty !== '' ? $specialty : 'Clinique Pluridisciplinaire') : '';
-            $fee = 0.0;
-        }
 
         if (!preg_match('/^[a-zA-Z0-9_\-]{3,50}$/', $username)) {
             $errors[] = 'Le nom d\'utilisateur doit contenir entre 3 et 50 caractères (lettres, chiffres, _ ou -).';
@@ -266,41 +240,27 @@ class AuthController extends Controller
                     'email'            => $email,
                     'phone'            => $phone,
                     'governorate'      => $governorate,
-                    'role'             => $role,
-                    'doctor_title'     => $doctorTitle ?: 'Dr.',
-                    'specialty'        => $specialty,
-                    'consultation_fee' => $fee,
                 ],
             ];
         }
 
-        // SÉCURITÉ : Seuls 'user', 'doctor' et 'clinic' sont autorisés (jamais 'admin').
-        $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-
+        // SÉCURITÉ : le rôle est écrit en dur dans la requête. Même si quelqu'un ajoute
+        // role=admin dans le formulaire, le compte créé reste un compte patient.
         $stmt = $this->db->prepare(
-            'INSERT INTO users (username, email, password, role, doctor_title, full_name, phone, governorate, specialty, consultation_fee)
-             VALUES (:username, :email, :password, :role, :doctor_title, :full_name, :phone, :governorate, :specialty, :fee)'
+            "INSERT INTO users (username, email, password, role, full_name, phone, governorate, consultation_fee)
+             VALUES (:username, :email, :password, 'user', :full_name, :phone, :governorate, 0)"
         );
         $stmt->execute([
-            ':username'     => $username,
-            ':email'        => $email,
-            ':password'     => $hashedPassword,
-            ':role'         => $role,
-            ':doctor_title' => $doctorTitle,
-            ':full_name'    => $fullName,
-            ':phone'        => preg_replace('/\s+/', '', $phone),
-            ':governorate'  => $governorate,
-            ':specialty'    => $specialty,
-            ':fee'          => $fee,
+            ':username'    => $username,
+            ':email'       => $email,
+            ':password'    => password_hash($password, PASSWORD_DEFAULT),
+            ':full_name'   => $fullName,
+            ':phone'       => preg_replace('/\s+/', '', $phone),
+            ':governorate' => $governorate,
         ]);
 
         $newId = (int) $this->db->lastInsertId();
-        $roleLabel = match ($role) {
-            'doctor' => 'Médecin (' . $doctorTitle . ')',
-            'clinic' => 'Clinique',
-            default  => 'Patient',
-        };
-        $this->logHistory($newId, 'AUTH_REGISTER', "Inscription réussie en tant que {$roleLabel} sur Rendezvouya");
+        $this->logHistory($newId, 'AUTH_REGISTER', 'Inscription réussie en tant que Patient sur Rendezvouya');
 
         return ['success' => true, 'user_id' => $newId];
     }

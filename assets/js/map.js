@@ -16,6 +16,13 @@ document.addEventListener('DOMContentLoaded', () => {
         return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     };
 
+    // Leaflet insère les popups en HTML : on échappe le texte venant de la base (anti-XSS)
+    const escapeHtml = (text) => {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    };
+
     const formatDist = (km) => {
         if (km < 1) return `${Math.round(km * 1000)} m de vous`;
         return `${km.toFixed(1)} km de vous`;
@@ -48,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (doc.lat === null || doc.lng === null) return;
             const marker = L.circleMarker([doc.lat, doc.lng], {
                 radius: 8,
-                fillColor: '#dc2626',
+                fillColor: '#0b4f3f',
                 color: '#ffffff',
                 weight: 2.5,
                 opacity: 1,
@@ -56,12 +63,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }).addTo(map);
 
             marker.bindPopup(
-                `<div style="min-width:190px;font-family:Inter,sans-serif;">
-                    <strong style="font-size:0.95rem;">${doc.name}</strong><br>
-                    <span style="color:#b91c1c;font-weight:600;font-size:0.82rem;">${doc.specialty}</span> &bull;
+                `<div style="min-width:190px;">
+                    <strong style="font-size:0.95rem;">${escapeHtml(doc.name)}</strong><br>
+                    <span style="color:#0b4f3f;font-weight:600;font-size:0.82rem;">${escapeHtml(doc.specialty)}</span> &bull;
                     <strong>${doc.fee} TND</strong><br>
-                    <small style="color:#475569;">${doc.address || doc.governorate}</small><br>
-                    <a href="index.php?action=doctor_profile&id=${doc.id}" style="display:inline-block;margin-top:6px;font-weight:600;color:#b91c1c;">Voir le profil &rarr;</a>
+                    <small style="color:#56615b;">${escapeHtml(doc.address || doc.governorate)}</small><br>
+                    <a href="index.php?action=doctor_profile&id=${doc.id}" style="display:inline-block;margin-top:6px;font-weight:600;color:#0b4f3f;">Voir le profil &rarr;</a>
                 </div>`
             );
             doctorMarkers.push({ doc, marker });
@@ -75,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 userMarker = L.circleMarker([coords.lat, coords.lng], {
                     radius: 9,
-                    fillColor: '#2563eb',
+                    fillColor: '#d9573a',
                     color: '#ffffff',
                     weight: 3,
                     opacity: 1,
@@ -190,11 +197,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             L.circleMarker([lat, lng], {
                 radius: 9,
-                fillColor: '#dc2626',
+                fillColor: '#0b4f3f',
                 color: '#ffffff',
                 weight: 2.5,
                 fillOpacity: 1,
-            }).addTo(sMap).bindPopup(`<strong>${label}</strong>`).openPopup();
+            }).addTo(sMap).bindPopup(`<strong>${escapeHtml(label)}</strong>`).openPopup();
 
             const distEl = document.getElementById('single-doc-distance');
             if (distEl) {

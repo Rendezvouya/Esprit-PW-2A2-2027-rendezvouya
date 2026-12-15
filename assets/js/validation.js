@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return false;
         }
         if (vType === 'future_date' && val !== '') {
-            const today = new Date().toISOString().slice(0, 10);
+            const today = new Date().toLocaleDateString('en-CA'); // format AAAA-MM-JJ, heure locale
             if (val < today) {
                 setFieldError(input, 'Veuillez choisir aujourd\'hui ou une date future.');
                 return false;
@@ -69,6 +69,22 @@ document.addEventListener('DOMContentLoaded', () => {
         if (minLen > 0 && val !== '' && val.length < minLen) {
             setFieldError(input, `Minimum ${minLen} caractères requis.`);
             return false;
+        }
+
+        const maxLen = Number(input.dataset.validateMaxlen || 0);
+        if (maxLen > 0 && val.length > maxLen) {
+            setFieldError(input, `Maximum ${maxLen} caractères (actuellement ${val.length}).`);
+            return false;
+        }
+
+        // Coordonnées GPS : data-validate-range="-90,90"
+        if (input.dataset.validateRange && val !== '') {
+            const [min, max] = input.dataset.validateRange.split(',').map(Number);
+            const number = Number(val);
+            if (Number.isNaN(number) || number < min || number > max) {
+                setFieldError(input, `Valeur attendue entre ${min} et ${max}.`);
+                return false;
+            }
         }
 
         const matchId = input.dataset.validateMatch || '';
@@ -148,12 +164,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Menu mobile responsive
     const navToggle = document.getElementById('nav-toggle');
-    const navMenu = document.getElementById('primary-nav-links');
-    if (navToggle && navMenu) {
+    const siteHeader = document.getElementById('site-header');
+    if (navToggle && siteHeader) {
         navToggle.addEventListener('click', () => {
             const expanded = navToggle.getAttribute('aria-expanded') === 'true';
             navToggle.setAttribute('aria-expanded', String(!expanded));
-            navMenu.classList.toggle('is-open', !expanded);
+            siteHeader.classList.toggle('is-open', !expanded);
         });
     }
 
@@ -169,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
         toggleCardFields();
     }
 
-    // Confirmation suppression
+    // Confirmation avant suppression
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
         form.addEventListener('submit', (event) => {
             const msg = form.getAttribute('data-confirm') || 'Confirmer cette action ?';
@@ -213,49 +229,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 editPanel.classList.add('is-hidden');
             });
         }
-    }
-
-    // Inscription : affichage dynamique des champs Médecin (Dr./Pr., spécialité, tarif)
-    const regRole = document.getElementById('reg_role');
-    const regDoctorFields = document.getElementById('register-doctor-fields');
-    if (regRole && regDoctorFields) {
-        const regTitle = document.getElementById('reg_doctor_title');
-        const regSpec = document.getElementById('reg_specialty');
-        const regFee = document.getElementById('reg_fee');
-        const regFullNameLabel = document.getElementById('reg_fullname_label');
-        const regFullNameInput = document.getElementById('reg_fullname');
-
-        const toggleRoleFields = () => {
-            const role = regRole.value;
-            const isDoctor = role === 'doctor';
-            regDoctorFields.classList.toggle('is-hidden', !isDoctor);
-            if (regTitle) {
-                regTitle.disabled = !isDoctor;
-                regTitle.required = isDoctor;
-            }
-            if (regSpec) {
-                regSpec.disabled = !isDoctor;
-                regSpec.required = isDoctor;
-            }
-            if (regFee) {
-                regFee.disabled = !isDoctor;
-            }
-            if (regFullNameLabel && regFullNameInput) {
-                if (role === 'clinic') {
-                    regFullNameLabel.textContent = 'Nom de la clinique *';
-                    regFullNameInput.placeholder = 'ex: Clinique Internationale Carthage';
-                } else if (isDoctor) {
-                    regFullNameLabel.textContent = 'Nom et prénom (sans Dr./Pr.) *';
-                    regFullNameInput.placeholder = 'ex: Amira Khelifi';
-                } else {
-                    regFullNameLabel.textContent = 'Nom complet *';
-                    regFullNameInput.placeholder = 'ex: Youssef Ben Ali';
-                }
-            }
-        };
-
-        regRole.addEventListener('change', toggleRoleFields);
-        toggleRoleFields();
     }
 
     // Connexion : pré-remplir l'email dans "Mot de passe oublié ?"

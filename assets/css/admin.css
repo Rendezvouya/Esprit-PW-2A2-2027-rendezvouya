@@ -1,223 +1,227 @@
 /* ==========================================================================
-   Rendezvouya — Clean Horizontal Sticky Back Office Stylesheet
+   Rendezvouya — Back Office (chargé après style.css)
+   Mêmes composants que le Front Office, mais avec une palette ardoise foncée.
    ========================================================================== */
 
-@import url('style.css');
-
 .admin-body {
-    background: var(--bg);
-    min-height: 100vh;
+    --bg: #0e1216;
+    --surface: #161c22;
+    --surface-subtle: #1e262e;
+    --border: #2b353f;
+    --border-strong: #465361;
+    --text: #edf1f4;
+    --text-muted: #a3afba;
+    --primary: #3fbf93;
+    --primary-hover: #5ad0a7;
+    --primary-soft: #17352c;
+    --accent: #f08a6e;
+    --accent-text: #f5a58e;
+    --accent-soft: #3a211b;
+    --success: #6fd39b;
+    --success-soft: #16321f;
+    --warning: #eabf63;
+    --warning-soft: #352a12;
+    --danger: #f48c80;
+    --danger-soft: #3b1d1a;
+    --info: #86bfe0;
+    --info-soft: #172c39;
+    --font-display: var(--font-body);
+    color-scheme: dark;
+    font-size: 0.92rem;
 }
 
+.admin-body h1,
+.admin-body h2,
+.admin-body h3 {
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.admin-body .btn-primary {
+    color: #06231a;
+}
+
+.admin-body :is(.alert-success, .alert-danger, .alert-warning, .alert-info, .btn-outline-danger) {
+    border-color: currentColor;
+}
+
+/* --- Structure : barre latérale fixe + contenu --- */
 .admin-wrapper {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
     min-height: 100vh;
-    display: flex;
-    flex-direction: column;
 }
 
-/* --- Sticky Horizontal Top Navigation --- */
-.admin-navbar {
+.admin-sidebar {
     position: sticky;
     top: 0;
-    z-index: 60;
-    background: #0f172a;
-    color: #e2e8f0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
-}
-
-.admin-navbar-inner {
-    width: min(1260px, 100% - 2rem);
-    margin-inline: auto;
-    min-height: 62px;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    padding-block: 0.4rem;
+    flex-direction: column;
+    height: 100vh;
+    padding: 1.1rem 0.75rem;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
 }
 
 .admin-brand {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.6rem;
-    color: #fff;
+    gap: 0.65rem;
+    padding: 0 0.6rem 1.25rem;
+    color: var(--text);
     font-weight: 700;
-    font-size: 1rem;
-    text-decoration: none;
-    white-space: nowrap;
+    line-height: 1.2;
 }
 
 .admin-brand:hover {
     text-decoration: none;
-    color: #fff;
 }
 
 .admin-brand img {
     width: 32px;
     height: 32px;
-    border-radius: 8px;
-    display: block;
+    border-radius: 7px;
 }
 
 .admin-brand small {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: #94a3b8;
-    margin-left: 0.25rem;
+    display: block;
+    color: var(--text-muted);
+    font: 500 0.72rem var(--font-mono);
 }
 
 .admin-nav-links {
     display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 0.15rem;
 }
 
 .admin-nav-link {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.45rem 0.8rem;
+    gap: 0.7rem;
+    padding: 0.55rem 0.65rem;
     border-radius: var(--radius-sm);
-    color: #cbd5e1;
-    font-size: 0.86rem;
+    color: var(--text-muted);
     font-weight: 500;
-    text-decoration: none;
-    white-space: nowrap;
     transition: background-color 0.15s, color 0.15s;
 }
 
+.admin-nav-link i {
+    width: 1.1rem;
+    text-align: center;
+}
+
 .admin-nav-link:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
+    background: var(--surface-subtle);
+    color: var(--text);
     text-decoration: none;
 }
 
-.admin-nav-link.active,
-.admin-nav-link[aria-current="page"] {
-    background: var(--primary);
-    color: #fff;
-    font-weight: 600;
+.admin-nav-link.active {
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
-.admin-nav-site {
-    border: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.admin-navbar-actions {
+.admin-sidebar-footer {
     display: flex;
-    align-items: center;
-    gap: 0.65rem;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: auto;
+    padding-top: 1rem;
 }
 
 .admin-user-chip {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: #e2e8f0;
-    white-space: nowrap;
+    padding-inline: 0.65rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
 }
 
-/* --- Main Column & Page Strip --- */
 .admin-main-col {
-    flex: 1;
     display: flex;
     flex-direction: column;
     min-width: 0;
 }
 
 .admin-page-strip {
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding-block: 0.85rem;
-}
-
-.admin-page-strip-inner {
-    width: min(1260px, 100% - 2rem);
-    margin-inline: auto;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    justify-content: space-between;
+    gap: 1rem;
     flex-wrap: wrap;
+    padding: 1.1rem 1.75rem;
+    border-bottom: 1px solid var(--border);
 }
 
 .admin-page-strip h1 {
     margin: 0;
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--text);
+    font-size: 1.25rem;
+}
+
+.admin-page-strip .mono {
+    color: var(--text-muted);
+    font-size: 0.85rem;
 }
 
 .admin-content {
-    width: min(1260px, 100% - 2rem);
-    margin-inline: auto;
-    padding-block: 1.5rem 2.5rem;
     flex: 1;
+    width: 100%;
+    max-width: 1320px;
+    padding: 1.5rem 1.75rem 2.5rem;
 }
 
 .admin-footer {
-    padding: 1rem 1.5rem;
+    padding: 1rem 1.75rem;
     border-top: 1px solid var(--border);
-    background: var(--surface);
     color: var(--text-muted);
     font-size: 0.82rem;
-    text-align: center;
 }
 
-/* --- Cards, KPIs & Tabs --- */
+/* --- Indicateurs : une seule bande, chiffres en police mono --- */
 .mb-20 { margin-bottom: 1.25rem; }
 
 .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     margin-bottom: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
 }
 
 .kpi-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 1rem 1.25rem;
-    box-shadow: var(--shadow-sm);
+    padding: 0.9rem 1.25rem;
+}
+
+.kpi-card + .kpi-card {
+    border-left: 1px solid var(--border);
 }
 
 .kpi-label {
     display: block;
-    font-size: 0.76rem;
-    font-weight: 600;
     color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+    font-size: 0.84rem;
 }
 
 .kpi-value {
     display: block;
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--text);
-    margin-top: 0.25rem;
+    font: 500 1.6rem/1.3 var(--font-mono);
 }
 
+/* --- Filtres par onglets --- */
 .admin-tabs {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.4rem;
     flex-wrap: wrap;
     margin-bottom: 1.25rem;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 0.75rem;
 }
 
 .admin-tab {
-    padding: 0.5rem 0.9rem;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--border);
     border-radius: var(--radius-sm);
+    color: var(--text-muted);
     font-size: 0.88rem;
     font-weight: 600;
-    color: var(--text-muted);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    text-decoration: none;
 }
 
 .admin-tab:hover {
@@ -227,17 +231,17 @@
 }
 
 .admin-tab.active {
-    background: var(--primary);
-    color: #fff;
     border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
+/* --- Cartes & formulaires --- */
 .admin-card {
+    padding: 1.25rem 1.4rem;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 1.25rem 1.5rem;
-    box-shadow: var(--shadow-sm);
 }
 
 .admin-card-header {
@@ -246,20 +250,65 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 0.75rem;
-    margin-bottom: 1rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.1rem;
 }
 
 .admin-card-header h2 {
     margin: 0;
     font-size: 1.05rem;
-    font-weight: 600;
 }
 
 .admin-form-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 0.9rem;
-    align-items: end;
+    align-items: start;
+}
+
+.admin-form-grid .span-all {
+    grid-column: 1 / -1;
+}
+
+.check-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+}
+
+.check-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.check-row input {
+    accent-color: var(--primary);
+}
+
+.table-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+@media (max-width: 960px) {
+    .admin-wrapper {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .admin-sidebar {
+        position: static;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+    }
+    .admin-nav-links {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+    .admin-content,
+    .admin-page-strip {
+        padding-inline: 1rem;
+    }
 }

@@ -25,6 +25,27 @@ class FrontController extends Controller
     private PDO $db;
     private AuthController $auth;
 
+    /** Filtres de l'annuaire : clé dans l'URL => libellé affiché. */
+    public const DOCTOR_FILTERS = [
+        'cnam'             => 'CNAM',
+        'teleconsultation' => 'Téléconsultation',
+        'home_visit'       => 'Visite à domicile',
+        'open_24_7'        => 'Disponible 24h/24',
+    ];
+
+    /** Médecins + services proposés + moyenne des avis approuvés (2 LEFT JOIN). */
+    private const DOCTOR_SELECT = "SELECT u.*, s.teleconsultation, s.home_visit, s.open_24_7, r.rating_avg, r.rating_count
+        FROM users u
+        LEFT JOIN doctor_services s ON s.doctor_id = u.id
+        LEFT JOIN (
+            SELECT a.doctor_id, AVG(rv.rating) AS rating_avg, COUNT(*) AS rating_count
+            FROM reviews rv
+            JOIN appointments a ON rv.appointment_id = a.id
+            WHERE rv.status = 'approved'
+            GROUP BY a.doctor_id
+        ) r ON r.doctor_id = u.id
+        WHERE u.role = 'doctor'";
+
     public function __construct(AuthController $auth)
     {
         $this->db = Database::getConnexion();
@@ -58,6 +79,7 @@ class FrontController extends Controller
     }
 
     /**
+     * @param string[] $filters Clés de DOCTOR_FILTERS cochées par le visiteur
      * @return UserModel[]
      */
     public function getDoctors(
@@ -65,11 +87,24 @@ class FrontController extends Controller
         string $governorate = '',
         string $search = '',
         ?float $userLat = 36.8065,
-        ?float $userLng = 10.1815
+        ?float $userLng = 10.1815,
+        array $filters = []
     ): array {
-        $sql = "SELECT * FROM users WHERE role = 'doctor'";
+        $sql = self::DOCTOR_SELECT;
         $params = [];
 
+        if (in_array('cnam', $filters, true)) {
+            $sql .= " AND u.cnam_mode IN ('Conventionné CNAM', 'Tiers Payant CNAM')";
+        }
+        if (in_array('teleconsultation', $filters, true)) {
+            $sql .= ' AND s.teleconsultation = 1';
+        }
+        if (in_array('home_visit', $filters, true)) {
+            $sql .= ' AND s.home_visit = 1';
+        }
+        if (in_array('open_24_7', $filters, true)) {
+            $sql .= ' AND s.open_24_7 = 1';
+        }
         if ($specialty !== '') {
             $sql .= ' AND specialty = :specialty';
             $params[':specialty'] = $specialty;
@@ -117,6 +152,32 @@ class FrontController extends Controller
         }
 
         return $doctors;
+    }
+
+    public function getDoctorById(int $id): ?UserModel
+    {
+        $stmt = $this->db->prepare(self::DOCTOR_SELECT . ' AND u.id = :id');
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch();
+        return $row ? UserModel::fromArray($row) : null;
+    }
+
+    /**
+     * Le médecin coche les services visibles dans l'annuaire (une seule ligne par médecin).
+     */
+    public function saveDoctorServices(int $doctorId, array $post): array
+    {
+        $stmt = $this->db->prepare(
+            'REPLACE INTO doctor_services (doctor_id, teleconsultation, home_visit, open_24_7)
+             VALUES (:id, :tele, :home, :h24)'
+        );
+        $stmt->execute([
+            ':id'   => $doctorId,
+            ':tele' => isset($post['teleconsultation']) ? 1 : 0,
+            ':home' => isset($post['home_visit']) ? 1 : 0,
+            ':h24'  => isset($post['open_24_7']) ? 1 : 0,
+        ]);
+        return ['success' => true, 'message' => 'Vos services ont été mis à jour.'];
     }
 
     public function simulateCnam(float $fee, string $cardType): array
@@ -337,12 +398,13 @@ class FrontController extends Controller
     public function cancelAppointment(int $appointmentId, int $userId): array
     {
         $stmt = $this->db->prepare(
-            "UPDATE appointments SET status = 'cancelled' WHERE id = :id AND (patient_id = :uid OR doctor_id = :did)"
+            "UPDATE appointments SET status = 'cancelled'
+             WHERE id = :id AND status != 'completed' AND (patient_id = :uid OR doctor_id = :did)"
         );
         $stmt->execute([':id' => $appointmentId, ':uid' => $userId, ':did' => $userId]);
 
         if ($stmt->rowCount() === 0) {
-            return ['success' => false, 'errors' => ['Rendez-vous introuvable ou non autorisé.']];
+            return ['success' => false, 'errors' => ['Rendez-vous introuvable, déjà terminé ou non autorisé.']];
         }
 
         $this->auth->logHistory($userId, 'RDV_CANCELLED', "Annulation du rendez-vous #{$appointmentId}");
