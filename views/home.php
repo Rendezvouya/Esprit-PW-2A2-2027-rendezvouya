@@ -152,6 +152,20 @@ $initialsFor = static function (string $fullName): string {
     </form>
 </section>
 
+<!-- STUDIO ANATOMIE 3D & TRIAGE SYMPTOMES -->
+<section class="cta-banner" aria-labelledby="body-map-spotlight-title" data-reveal>
+    <div>
+        <span class="mono" style="font-size:0.8rem;letter-spacing:0.08em;text-transform:uppercase;opacity:0.85;">
+            <i class="fa-solid fa-cube" aria-hidden="true"></i> Nouveau · Studio Anatomie 3D
+        </span>
+        <h2 id="body-map-spotlight-title" style="margin-top:0.35rem;">Où avez-vous mal ?</h2>
+        <p>Explorez l'anatomie 3D interactive, localisez votre douleur sur le squelette ou les muscles et trouvez immédiatement le bon spécialiste.</p>
+    </div>
+    <a href="index.php?action=body_map" class="btn btn-lg">
+        <i class="fa-solid fa-person" aria-hidden="true"></i> Explorer le corps 3D
+    </a>
+</section>
+
 <!-- SPECIALITES -->
 <section class="section" aria-labelledby="specialties-title" data-reveal>
     <div class="section-title">

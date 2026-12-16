@@ -8,6 +8,7 @@ $cartCount = (int) ($cartCount ?? 0);
 // Liens publics : action => libellé
 $publicLinks = [
     'directory'   => 'Médecins',
+    'body_map'    => 'Corps 3D',
     'pharmacies'  => 'Pharmacies de garde',
     'facilities'  => 'Cliniques & labos',
     'medications' => 'Médicaments',

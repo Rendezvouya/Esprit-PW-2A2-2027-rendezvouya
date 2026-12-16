@@ -22,10 +22,10 @@ date_default_timezone_set('Africa/Tunis');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
-// CSP : liste blanche des origines autorisées. unpkg = Leaflet + GSAP, cdnjs = Font Awesome.
+// CSP : liste blanche des origines autorisées. unpkg = Leaflet + GSAP, jsdelivr = Three.js + GSAP, cdnjs = Font Awesome.
 header('Content-Security-Policy: ' . implode('; ', [
     "default-src 'self'",
-    "script-src 'self' https://unpkg.com https://challenges.cloudflare.com",
+    "script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com",
     "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com",
     "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com",
@@ -1365,6 +1365,70 @@ switch ($action) {
         $requirePost('index.php?action=admin_reviews');
         $redirectWithFlash('index.php?action=admin_reviews', $reviews->deleteReview((int) ($_POST['review_id'] ?? 0), null));
         break;
+
+    case 'body_map':
+        $pageTitle = 'Corps Humain 3D & Triage Symptômes — Rendezvouya';
+        $currentPage = 'body_map';
+        extract($common, EXTR_SKIP);
+        require __DIR__ . '/views/body_map.php';
+        break;
+
+    case 'api_triage_doctors':
+        header('Content-Type: application/json; charset=utf-8');
+        $rawSpec = $getText('specialty');
+        $specialtyMap = [
+            'cardiologue'         => 'Cardiologie',
+            'neurologue'          => 'Neurologie',
+            'dermatologue'        => 'Dermatologie',
+            'ophtalmologue'       => 'Ophtalmologie',
+            'gastro-entérologue'  => 'Gastro-entérologie',
+            'gastro-enterologue'  => 'Gastro-entérologie',
+            'orthopédiste'        => 'Orthopédie',
+            'orthopediste'        => 'Orthopédie',
+            'pédiatre'            => 'Pédiatrie',
+            'pediatre'            => 'Pédiatrie',
+            'gynécologue'         => 'Gynécologie',
+            'gynecologue'         => 'Gynécologie',
+            'endocrinologue'      => 'Endocrinologie',
+            'psychiatre'          => 'Psychiatrie',
+            'psychothérapeute'    => 'Psychothérapie',
+            'orl'                 => 'ORL',
+            'médecin généraliste' => 'Médecine Générale',
+            'medecin generaliste' => 'Médecine Générale',
+            'rhumatologue'        => 'Orthopédie',
+            'kinésithérapeute'    => 'Orthopédie',
+            'kinesitherapeute'    => 'Orthopédie',
+            'pneumologue'         => 'Médecine Générale',
+            'dentiste'            => 'ORL',
+        ];
+        $specKey = mb_strtolower($rawSpec, 'UTF-8');
+        $mappedSpec = $specialtyMap[$specKey] ?? $rawSpec;
+        $userLat = isset($_SESSION['user_lat']) ? (float) $_SESSION['user_lat'] : 36.8065;
+        $userLng = isset($_SESSION['user_lng']) ? (float) $_SESSION['user_lng'] : 10.1815;
+        $matched = $front->getDoctors($mappedSpec, '', '', $userLat, $userLng);
+        if (empty($matched) && $rawSpec !== '') {
+            $matched = $front->getDoctors('', '', $rawSpec, $userLat, $userLng);
+        }
+        if (empty($matched) && $mappedSpec !== 'Médecine Générale') {
+            $matched = $front->getDoctors('Médecine Générale', '', '', $userLat, $userLng);
+        }
+        $payload = array_map(static fn (UserModel $doc): array => [
+            'id'               => $doc->getId(),
+            'display_name'     => $doc->getDisplayName(),
+            'full_name'        => $doc->getFullName(),
+            'specialty'        => $doc->getSpecialty() ?: 'Médecine Générale',
+            'governorate'      => $doc->getGovernorate(),
+            'fee'              => (int) round($doc->getConsultationFee()),
+            'consultation_fee' => (int) round($doc->getConsultationFee()),
+            'cnam_mode'        => $doc->getCnamMode(),
+            'rating_avg'       => round($doc->getRatingAverage(), 1),
+            'rating_count'     => $doc->getRatingCount(),
+        ], array_slice($matched, 0, 6));
+        echo json_encode([
+            'specialty' => $mappedSpec !== '' ? $mappedSpec : $rawSpec,
+            'doctors'   => $payload,
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
 
     default:
         header('Location: index.php?action=' . $defaultAction);

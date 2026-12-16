@@ -1,0 +1,1031 @@
+/* ==========================================================================
+   Rendezvouya — 3D Interactive Anatomy & Symptom Triage Studio
+   Editorial Mediterranean Clinical Luxury + Reusable Micro-Components
+   ========================================================================== */
+
+:root {
+    --bm-emerald: #0b4f3f;
+    --bm-emerald-deep: #07382c;
+    --bm-emerald-glow: #18b88c;
+    --bm-ivory: #f8f6f1;
+    --bm-surface: #fffdf9;
+    --bm-obsidian: #091311;
+    --bm-obsidian-elevated: #0f201d;
+    --bm-coral: #d94e34;
+    --bm-coral-soft: #fdebe7;
+    --bm-amber: #b4690e;
+    --bm-amber-soft: #fdf2dc;
+    --bm-hairline: #dfd7c6;
+    --bm-hairline-dark: rgba(232, 245, 239, 0.14);
+    --bm-ink: #15211d;
+    --bm-ink-muted: #586560;
+}
+
+/* --------------------------------------------------------------------------
+   Studio Header Banner
+   -------------------------------------------------------------------------- */
+.bm-studio-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--bm-hairline);
+}
+
+.bm-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--bm-emerald);
+    background: rgba(11, 79, 63, 0.08);
+    border: 1px solid rgba(11, 79, 63, 0.16);
+    padding: 0.3rem 0.72rem;
+    border-radius: 999px;
+    margin-bottom: 0.65rem;
+}
+
+.bm-studio-header h1 {
+    margin: 0 0 0.4rem;
+    font-size: clamp(1.55rem, 2.6vw, 2.25rem);
+    color: var(--bm-ink);
+    letter-spacing: -0.02em;
+}
+
+.bm-studio-subtitle {
+    margin: 0;
+    color: var(--bm-ink-muted);
+    max-width: 64ch;
+    font-size: 0.95rem;
+}
+
+.bm-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.bm-emergency-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.52rem 0.95rem;
+    border-radius: 999px;
+    background: var(--bm-coral-soft);
+    border: 1px solid rgba(217, 78, 52, 0.28);
+    color: #9e2d19;
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.bm-emergency-pill:hover {
+    background: #fbd9d1;
+    text-decoration: none;
+    transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   Split-Screen Studio Grid
+   -------------------------------------------------------------------------- */
+.bm-studio-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(350px, 0.82fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+/* --------------------------------------------------------------------------
+   Left Column: Obsidian 3D Viewport
+   -------------------------------------------------------------------------- */
+.bm-viewport-card {
+    position: sticky;
+    top: 84px;
+    background: var(--bm-obsidian);
+    border-radius: 16px;
+    border: 1px solid rgba(24, 184, 140, 0.2);
+    box-shadow: 0 24px 48px -24px rgba(9, 19, 17, 0.65);
+    overflow: hidden;
+    color: #eef6f3;
+}
+
+.bm-canvas-stage {
+    position: relative;
+    width: 100%;
+    height: 660px;
+    background:
+        radial-gradient(circle at 50% 38%, rgba(20, 96, 76, 0.28) 0%, rgba(9, 19, 17, 0.94) 62%, #060d0b 100%);
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.bm-canvas-stage:active {
+    cursor: grabbing;
+}
+
+.bm-canvas-stage canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* Subtle clinical scanline grid overlay */
+.bm-canvas-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        linear-gradient(rgba(24, 184, 140, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(24, 184, 140, 0.035) 1px, transparent 1px);
+    background-size: 36px 36px;
+    mask-image: radial-gradient(circle at 50% 50%, black 45%, transparent 92%);
+    z-index: 1;
+}
+
+/* Top HUD Overlay */
+.bm-hud-top {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    right: 1rem;
+    z-index: 5;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    pointer-events: none;
+}
+
+.bm-mode-pills,
+.bm-camera-tools {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: rgba(9, 19, 17, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--bm-hairline-dark);
+    border-radius: 999px;
+    padding: 0.28rem;
+}
+
+.bm-mode-pill {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: rgba(238, 246, 243, 0.76);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.42rem 0.78rem;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    white-space: nowrap;
+}
+
+.bm-mode-pill:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.bm-mode-pill.is-active {
+    background: var(--bm-emerald);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(11, 79, 63, 0.55);
+}
+
+.bm-mode-pill[data-mode="xray"].is-active {
+    background: #0d6e5c;
+    color: #d8fff5;
+    box-shadow: 0 0 18px rgba(40, 224, 181, 0.35);
+}
+
+.bm-icon-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: rgba(238, 246, 243, 0.82);
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.bm-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+/* 3D Hover Tooltip */
+.bm-3d-tooltip {
+    position: absolute;
+    z-index: 8;
+    pointer-events: none;
+    transform: translate(-50%, calc(-100% - 14px));
+    background: rgba(9, 19, 17, 0.92);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(24, 184, 140, 0.45);
+    color: #f4fbf8;
+    padding: 0.48rem 0.78rem;
+    border-radius: 10px;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+    font-size: 0.8rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.16s ease;
+}
+
+.bm-3d-tooltip.is-visible {
+    opacity: 1;
+}
+
+.bm-3d-tooltip strong {
+    display: block;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.bm-3d-tooltip span {
+    color: #6ee7c8;
+    font-size: 0.74rem;
+}
+
+/* Loading & WebGL Fallback */
+.bm-stage-status {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 2rem;
+    text-align: center;
+    background: rgba(9, 19, 17, 0.85);
+    color: #d8ece4;
+    transition: opacity 0.35s ease;
+}
+
+.bm-stage-status.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.bm-loader-ring {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 3px solid rgba(24, 184, 140, 0.22);
+    border-top-color: var(--bm-emerald-glow);
+    animation: bm-spin 0.9s linear infinite;
+}
+
+@keyframes bm-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Bottom Muscle Layer Controls HUD */
+.bm-hud-bottom {
+    background: var(--bm-obsidian-elevated);
+    border-top: 1px solid var(--bm-hairline-dark);
+    padding: 1rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.bm-muscle-control-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.bm-slider-wrap {
+    flex: 1 1 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.bm-slider-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: rgba(238, 246, 243, 0.82);
+    font-weight: 600;
+}
+
+.bm-slider-value {
+    font-family: var(--font-mono, monospace);
+    color: #79f2cf;
+    font-weight: 700;
+}
+
+.bm-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(235, 227, 210, 0.35) 0%, rgba(168, 38, 50, 0.85) 100%);
+    outline: none;
+    cursor: pointer;
+}
+
+.bm-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3px solid var(--bm-emerald-glow);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    transition: transform 0.15s ease;
+}
+
+.bm-range::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+}
+
+.bm-range::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3px solid var(--bm-emerald-glow);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.bm-animate-btn {
+    appearance: none;
+    border: 1px solid rgba(24, 184, 140, 0.45);
+    background: linear-gradient(135deg, #0b4f3f 0%, #106b56 100%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 0.62rem 1rem;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.bm-animate-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(11, 79, 63, 0.45);
+    filter: brightness(1.08);
+}
+
+.bm-animate-btn:active {
+    transform: translateY(0);
+}
+
+.bm-viewport-hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+    color: rgba(216, 236, 228, 0.68);
+    padding-top: 0.55rem;
+    border-top: 1px solid rgba(232, 245, 239, 0.08);
+}
+
+.bm-viewport-hint span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+/* --------------------------------------------------------------------------
+   Right Column: Clinical Triage Panel
+   -------------------------------------------------------------------------- */
+.bm-triage-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+}
+
+.bm-card {
+    background: var(--bm-surface);
+    border: 1px solid var(--bm-hairline);
+    border-radius: 14px;
+    padding: 1.25rem 1.35rem;
+    box-shadow: 0 10px 26px -18px rgba(21, 33, 29, 0.25);
+}
+
+.bm-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.95rem;
+}
+
+.bm-card-title {
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--bm-ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.bm-card-title i {
+    color: var(--bm-emerald);
+}
+
+.bm-step-tag {
+    font-family: var(--font-mono, monospace);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--bm-emerald);
+    background: rgba(11, 79, 63, 0.08);
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+}
+
+/* 2D Accessible Zone Quick-Pick Grid */
+.bm-zone-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.bm-zone-chip {
+    appearance: none;
+    border: 1px solid var(--bm-hairline);
+    background: var(--bm-ivory);
+    color: var(--bm-ink);
+    border-radius: 10px;
+    padding: 0.58rem 0.72rem;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+
+.bm-zone-chip i {
+    width: 18px;
+    text-align: center;
+    color: var(--bm-emerald);
+    flex-shrink: 0;
+}
+
+.bm-zone-chip:hover {
+    border-color: var(--bm-emerald);
+    background: #eef5f1;
+    transform: translateY(-1px);
+}
+
+.bm-zone-chip.is-active {
+    background: var(--bm-emerald);
+    border-color: var(--bm-emerald);
+    color: #ffffff;
+    box-shadow: 0 6px 16px -8px rgba(11, 79, 63, 0.7);
+}
+
+.bm-zone-chip.is-active i {
+    color: #9ff7df;
+}
+
+/* Pain Intensity & Duration Controls */
+.bm-field {
+    margin-bottom: 1.05rem;
+}
+
+.bm-field:last-child {
+    margin-bottom: 0;
+}
+
+.bm-field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.45rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--bm-ink);
+}
+
+.bm-intensity-badge {
+    font-family: var(--font-mono, monospace);
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 0.18rem 0.58rem;
+    border-radius: 999px;
+    background: rgba(11, 79, 63, 0.1);
+    color: var(--bm-emerald);
+}
+
+.bm-intensity-badge.level-mid {
+    background: var(--bm-amber-soft);
+    color: var(--bm-amber);
+}
+
+.bm-intensity-badge.level-high {
+    background: var(--bm-coral-soft);
+    color: var(--bm-coral);
+}
+
+.bm-pain-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #1a7f62 0%, #d99b26 52%, #d94e34 100%);
+    outline: none;
+    cursor: pointer;
+}
+
+.bm-pain-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3px solid var(--bm-ink);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.bm-pain-range::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3px solid var(--bm-ink);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.bm-scale-marks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--bm-ink-muted);
+    margin-top: 0.25rem;
+}
+
+.bm-duration-group {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+}
+
+.bm-duration-btn {
+    appearance: none;
+    border: 1px solid var(--bm-hairline);
+    background: var(--bm-ivory);
+    color: var(--bm-ink);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.52rem 0.5rem;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.16s ease;
+}
+
+.bm-duration-btn:hover {
+    border-color: var(--bm-emerald);
+}
+
+.bm-duration-btn.is-active {
+    background: var(--bm-emerald);
+    border-color: var(--bm-emerald);
+    color: #ffffff;
+}
+
+/* Symptom Multi-Select Chips */
+.bm-symptom-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.bm-symptom-chip {
+    appearance: none;
+    border: 1px solid var(--bm-hairline);
+    background: #ffffff;
+    color: var(--bm-ink);
+    font-family: inherit;
+    font-size: 0.79rem;
+    font-weight: 500;
+    padding: 0.38rem 0.72rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.bm-symptom-chip:hover {
+    border-color: var(--bm-emerald);
+    background: #f2f8f5;
+}
+
+.bm-symptom-chip.is-selected {
+    background: #143d32;
+    border-color: #143d32;
+    color: #ffffff;
+}
+
+.bm-symptom-chip.is-redflag.is-selected {
+    background: var(--bm-coral);
+    border-color: var(--bm-coral);
+    color: #ffffff;
+}
+
+/* Triage Output Card */
+.bm-result-card {
+    border-left: 4px solid var(--bm-emerald);
+    transition: border-color 0.25s ease;
+}
+
+.bm-result-card.urgency-soon {
+    border-left-color: var(--bm-amber);
+}
+
+.bm-result-card.urgency-urgent {
+    border-left-color: var(--bm-coral);
+    background: linear-gradient(180deg, #fffaf8 0%, var(--bm-surface) 100%);
+}
+
+.bm-urgency-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.38rem 0.82rem;
+    border-radius: 999px;
+    margin-bottom: 0.75rem;
+}
+
+.bm-urgency-badge.urgency-routine {
+    background: rgba(11, 79, 63, 0.1);
+    color: var(--bm-emerald);
+}
+
+.bm-urgency-badge.urgency-soon {
+    background: var(--bm-amber-soft);
+    color: var(--bm-amber);
+}
+
+.bm-urgency-badge.urgency-urgent {
+    background: var(--bm-coral-soft);
+    color: #a62b16;
+}
+
+.bm-specialty-headline {
+    margin: 0 0 0.45rem;
+    font-size: 1.28rem;
+    color: var(--bm-ink);
+}
+
+.bm-specialty-alt {
+    font-size: 0.82rem;
+    color: var(--bm-ink-muted);
+    margin: 0 0 0.75rem;
+}
+
+.bm-guidance-text {
+    margin: 0 0 0.9rem;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--bm-ink);
+}
+
+.bm-urgent-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-bottom: 0.9rem;
+}
+
+.bm-btn-samu {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.52rem 0.95rem;
+    border-radius: 9px;
+    background: var(--bm-coral);
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.bm-btn-samu:hover {
+    background: #bc3f28;
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.bm-btn-pharmacy {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.52rem 0.95rem;
+    border-radius: 9px;
+    background: var(--bm-ivory);
+    border: 1px solid var(--bm-hairline);
+    color: var(--bm-emerald);
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.bm-btn-pharmacy:hover {
+    border-color: var(--bm-emerald);
+    background: #eef5f1;
+    text-decoration: none;
+}
+
+.bm-disclaimer {
+    margin: 0;
+    font-size: 0.76rem;
+    color: var(--bm-ink-muted);
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--bm-hairline);
+}
+
+/* Matching Doctors List */
+.bm-doctors-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.bm-doctor-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding: 0.85rem 0.95rem;
+    border: 1px solid var(--bm-hairline);
+    border-radius: 11px;
+    background: var(--bm-ivory);
+    transition: border-color 0.18s ease, transform 0.16s ease;
+}
+
+.bm-doctor-item:hover {
+    border-color: var(--bm-emerald);
+    transform: translateY(-1px);
+}
+
+.bm-doctor-meta {
+    min-width: 0;
+}
+
+.bm-doctor-name {
+    margin: 0 0 0.18rem;
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--bm-ink);
+    font-family: var(--font-body, sans-serif);
+}
+
+.bm-doctor-sub {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--bm-ink-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+}
+
+.bm-doctor-cta {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.88rem;
+    border-radius: 8px;
+    background: var(--bm-emerald);
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.bm-doctor-cta:hover {
+    background: var(--bm-emerald-deep);
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.bm-doctors-empty {
+    padding: 1rem;
+    border-radius: 10px;
+    background: var(--bm-ivory);
+    border: 1px dashed var(--bm-hairline);
+    font-size: 0.86rem;
+    color: var(--bm-ink-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.bm-doctors-loading {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.86rem;
+    color: var(--bm-ink-muted);
+    padding: 0.65rem 0;
+}
+
+/* --------------------------------------------------------------------------
+   Reusable Micro-Components (Shared across Pharmacies & Medications Views)
+   -------------------------------------------------------------------------- */
+
+/* 1. Live Radar Pulse Dot (Pharmacies de Garde / Live Status) */
+.live-radar-pulse {
+    position: relative;
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #10b981;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.live-radar-pulse::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 2px solid #10b981;
+    opacity: 0.75;
+    animation: bm-radar-pulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.live-radar-pulse--coral {
+    background-color: var(--bm-coral);
+    box-shadow: 0 0 0 2px rgba(217, 78, 52, 0.2);
+}
+
+.live-radar-pulse--coral::after {
+    border-color: var(--bm-coral);
+}
+
+@keyframes bm-radar-pulse {
+    0% {
+        transform: scale(0.7);
+        opacity: 0.85;
+    }
+    70% {
+        transform: scale(2.1);
+        opacity: 0;
+    }
+    100% {
+        transform: scale(2.1);
+        opacity: 0;
+    }
+}
+
+/* 2. Rotating CSS 3D Bi-Color Pharmaceutical Capsule (Medication Sheets) */
+.capsule-3d {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 18px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0b4f3f 0%, #0b4f3f 50%, #f5efe2 50%, #f5efe2 100%);
+    box-shadow:
+        inset 0 3px 5px rgba(255, 255, 255, 0.45),
+        inset 0 -4px 6px rgba(9, 19, 17, 0.32),
+        0 8px 16px -8px rgba(9, 19, 17, 0.45);
+    border: 1px solid rgba(11, 79, 63, 0.28);
+    transform-style: preserve-3d;
+    animation: bm-capsule-float 5.5s ease-in-out infinite;
+}
+
+.capsule-3d::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 6px;
+    right: 6px;
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.15));
+}
+
+.capsule-3d::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    background: rgba(9, 19, 17, 0.18);
+}
+
+@keyframes bm-capsule-float {
+    0%, 100% {
+        transform: perspective(260px) rotateY(-18deg) rotateZ(-8deg) translateY(0);
+    }
+    50% {
+        transform: perspective(260px) rotateY(22deg) rotateZ(6deg) translateY(-3px);
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Breakpoints & Reduced Motion
+   -------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+    .bm-studio-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .bm-viewport-card {
+        position: static;
+    }
+
+    .bm-canvas-stage {
+        height: 490px;
+    }
+}
+
+@media (max-width: 640px) {
+    .bm-canvas-stage {
+        height: 410px;
+    }
+
+    .bm-hud-top {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .bm-mode-pills {
+        overflow-x: auto;
+        justify-content: space-between;
+    }
+
+    .bm-camera-tools {
+        align-self: flex-end;
+    }
+
+    .bm-zone-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .bm-doctor-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .bm-doctor-cta {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .live-radar-pulse::after,
+    .capsule-3d,
+    .bm-loader-ring {
+        animation: none !important;
+    }
+}
