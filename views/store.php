@@ -10,6 +10,7 @@ $orders = $orders ?? [];
 $govs = $governorates ?? [];
 $errors = $errors ?? [];
 $flashSuccess = $flashSuccess ?? '';
+$old = $old ?? [];
 ?>
 <div class="page-header">
     <div>
@@ -18,16 +19,7 @@ $flashSuccess = $flashSuccess ?? '';
     </div>
 </div>
 
-<?php if ($flashSuccess !== ''): ?>
-    <div class="alert alert-success"><?= $e($flashSuccess) ?></div>
-<?php endif; ?>
-<?php if (!empty($errors)): ?>
-    <div class="alert alert-danger" role="alert">
-        <?php foreach ($errors as $err): ?>
-            <div><?= $e($err) ?></div>
-        <?php endforeach; ?>
-    </div>
-<?php endif; ?>
+<?php require __DIR__ . '/includes/flash.php'; ?>
 
 <div class="card mb-24">
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
@@ -110,21 +102,22 @@ $flashSuccess = $flashSuccess ?? '';
 
                 <div class="form-group">
                     <label for="chk_name">Nom complet *</label>
-                    <input type="text" id="chk_name" name="customer_name" autocomplete="name" required data-validate-minlen="3">
-                    <small class="field-error" aria-live="polite"></small>
+                    <input type="text" id="chk_name" name="customer_name" autocomplete="name" required data-validate-minlen="3" value="<?= $e($old['customer_name'] ?? '') ?>">
+                    <small class="field-error" aria-live="polite"><?= $e($errors['customer_name'] ?? '') ?></small>
                 </div>
 
                 <div class="form-row-2">
                     <div class="form-group">
                         <label for="chk_phone">Téléphone *</label>
-                        <input type="tel" id="chk_phone" name="customer_phone" placeholder="22345678" autocomplete="tel" required data-validate-type="phone">
-                        <small class="field-error" aria-live="polite"></small>
+                        <input type="tel" id="chk_phone" name="customer_phone" placeholder="22345678" autocomplete="tel" required data-validate-type="phone" value="<?= $e($old['customer_phone'] ?? '') ?>">
+                        <small class="field-error" aria-live="polite"><?= $e($errors['customer_phone'] ?? '') ?></small>
                     </div>
                     <div class="form-group">
                         <label for="chk_gov">Gouvernorat *</label>
                         <select id="chk_gov" name="governorate" required>
+                            <?php $selGov = $old['governorate'] ?? ''; ?>
                             <?php foreach ($govs as $gov): ?>
-                                <option value="<?= $e($gov) ?>"><?= $e($gov) ?></option>
+                                <option value="<?= $e($gov) ?>" <?= $selGov === $gov ? 'selected' : '' ?>><?= $e($gov) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -132,17 +125,19 @@ $flashSuccess = $flashSuccess ?? '';
 
                 <div class="form-group">
                     <label for="chk_addr">Adresse de livraison *</label>
-                    <input type="text" id="chk_addr" name="delivery_address" autocomplete="street-address" required data-validate-minlen="5">
-                    <small class="field-error" aria-live="polite"></small>
+                    <input type="text" id="chk_addr" name="delivery_address" autocomplete="street-address" required data-validate-minlen="5" value="<?= $e($old['delivery_address'] ?? '') ?>">
+                    <small class="field-error" aria-live="polite"><?= $e($errors['delivery_address'] ?? '') ?></small>
                 </div>
 
                 <div class="form-group">
                     <label for="chk_method">Mode de paiement *</label>
+                    <?php $selPay = $old['payment_method'] ?? 'card'; ?>
                     <select id="chk_method" name="payment_method" required>
-                        <option value="card">Carte Bancaire</option>
-                        <option value="edinar">Carte e-Dinar</option>
-                        <option value="cash_on_delivery">Espèces à la livraison</option>
+                        <option value="card" <?= $selPay === 'card' ? 'selected' : '' ?>>Carte Bancaire</option>
+                        <option value="edinar" <?= $selPay === 'edinar' ? 'selected' : '' ?>>Carte e-Dinar</option>
+                        <option value="cash_on_delivery" <?= $selPay === 'cash_on_delivery' ? 'selected' : '' ?>>Espèces à la livraison</option>
                     </select>
+                    <small class="field-error" aria-live="polite"><?= $e($errors['payment_method'] ?? '') ?></small>
                 </div>
 
                 <div id="card-fields-group" class="form-stack">

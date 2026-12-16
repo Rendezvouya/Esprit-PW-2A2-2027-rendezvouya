@@ -9,6 +9,7 @@ $certificates = $certificates ?? [];
 $tariffInfo = $tariffInfo ?? AuthController::getRegulatedConsultationFee($user->getSpecialty());
 $errors = $errors ?? [];
 $flashSuccess = $flashSuccess ?? '';
+$old = $old ?? [];
 
 $roleLabel = match ($user->getRole()) {
     'doctor' => 'Médecin',
@@ -33,21 +34,14 @@ $roleLabel = match ($user->getRole()) {
     </div>
 </div>
 
-<?php if ($flashSuccess !== ''): ?>
-    <div class="alert alert-success"><?= $e($flashSuccess) ?></div>
-<?php endif; ?>
-<?php if (!empty($errors)): ?>
-    <div class="alert alert-danger" role="alert">
-        <?php foreach ($errors as $err): ?>
-            <div><?= $e($err) ?></div>
-        <?php endforeach; ?>
-    </div>
-<?php endif; ?>
+<?php require __DIR__ . '/includes/flash.php'; ?>
 
 <section class="card mb-24">
     <h2>Informations du compte</h2>
+    <?php $isProf = ($old['form'] ?? '') === 'update_profile'; ?>
     <form method="POST" action="index.php?action=update_profile" enctype="multipart/form-data" class="form-stack" data-validate="true" novalidate>
         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+        <input type="hidden" name="form" value="update_profile">
 
         <?php if ($user->getRole() === 'doctor'): ?>
             <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
@@ -67,9 +61,10 @@ $roleLabel = match ($user->getRole()) {
             <div class="form-row-2">
                 <div class="form-group">
                     <label for="prof_title">Titre professionnel (Dr. / Pr.) *</label>
+                    <?php $selTitle = $isProf ? ($old['doctor_title'] ?? ($user->getDoctorTitle() ?: 'Dr.')) : ($user->getDoctorTitle() ?: 'Dr.'); ?>
                     <select id="prof_title" name="doctor_title" required>
                         <?php foreach ($titles as $t): ?>
-                            <option value="<?= $e($t) ?>" <?= ($user->getDoctorTitle() ?: 'Dr.') === $t ? 'selected' : '' ?>>
+                            <option value="<?= $e($t) ?>" <?= $selTitle === $t ? 'selected' : '' ?>>
                                 <?= $t === 'Pr.' ? 'Pr. (Professeur)' : 'Dr. (Docteur)' ?>
                             </option>
                         <?php endforeach; ?>
@@ -82,7 +77,7 @@ $roleLabel = match ($user->getRole()) {
                     <select id="prof_spec" name="specialty" required>
                         <option value="">— Choisir une spécialité —</option>
                         <?php
-                        $currentSpec = $user->getSpecialty();
+                        $currentSpec = $isProf ? ($old['specialty'] ?? $user->getSpecialty()) : $user->getSpecialty();
                         if ($currentSpec !== '' && !in_array($currentSpec, $specs, true)) {
                             $specs[] = $currentSpec;
                         }
@@ -106,13 +101,13 @@ $roleLabel = match ($user->getRole()) {
         <div class="form-row-2">
             <div class="form-group">
                 <label for="prof_fullname"><?= $user->getRole() === 'clinic' ? 'Nom de la clinique *' : 'Nom complet *' ?></label>
-                <input type="text" id="prof_fullname" name="full_name" value="<?= $e($user->getFullName()) ?>" required data-validate-minlen="3">
+                <input type="text" id="prof_fullname" name="full_name" value="<?= $isProf ? $e($old['full_name'] ?? $user->getFullName()) : $e($user->getFullName()) ?>" required data-validate-minlen="3">
                 <small class="field-error" aria-live="polite"></small>
             </div>
 
             <div class="form-group">
                 <label for="prof_phone">Téléphone (8 chiffres)</label>
-                <input type="tel" id="prof_phone" name="phone" value="<?= $e($user->getPhone()) ?>" placeholder="22345678" data-validate-type="phone_optional">
+                <input type="tel" id="prof_phone" name="phone" value="<?= $isProf ? $e($old['phone'] ?? $user->getPhone()) : $e($user->getPhone()) ?>" placeholder="22345678" data-validate-type="phone_optional">
                 <small class="field-error" aria-live="polite"></small>
             </div>
         </div>
@@ -120,15 +115,16 @@ $roleLabel = match ($user->getRole()) {
         <div class="form-row-2">
             <div class="form-group">
                 <label for="prof_email">Adresse Email *</label>
-                <input type="email" id="prof_email" name="email" value="<?= $e($user->getEmail()) ?>" required data-validate-type="email">
+                <input type="email" id="prof_email" name="email" value="<?= $isProf ? $e($old['email'] ?? $user->getEmail()) : $e($user->getEmail()) ?>" required data-validate-type="email">
                 <small class="field-error" aria-live="polite"></small>
             </div>
 
             <div class="form-group">
                 <label for="prof_gov">Gouvernorat *</label>
                 <select id="prof_gov" name="governorate" required>
+                    <?php $selProfGov = $isProf ? ($old['governorate'] ?? $user->getGovernorate()) : $user->getGovernorate(); ?>
                     <?php foreach ($govs as $gov): ?>
-                        <option value="<?= $e($gov) ?>" <?= $user->getGovernorate() === $gov ? 'selected' : '' ?>><?= $e($gov) ?></option>
+                        <option value="<?= $e($gov) ?>" <?= $selProfGov === $gov ? 'selected' : '' ?>><?= $e($gov) ?></option>
                     <?php endforeach; ?>
                 </select>
                 <small class="field-error" aria-live="polite"></small>
@@ -139,28 +135,29 @@ $roleLabel = match ($user->getRole()) {
             <div class="form-row-2">
                 <div class="form-group">
                     <label for="prof_cnam">Convention CNAM</label>
+                    <?php $selCnam = $isProf ? ($old['cnam_mode'] ?? $user->getCnamMode()) : $user->getCnamMode(); ?>
                     <select id="prof_cnam" name="cnam_mode">
                         <?php foreach ($cnamList as $cm): ?>
-                            <option value="<?= $e($cm) ?>" <?= $user->getCnamMode() === $cm ? 'selected' : '' ?>><?= $e($cm) ?></option>
+                            <option value="<?= $e($cm) ?>" <?= $selCnam === $cm ? 'selected' : '' ?>><?= $e($cm) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
 
                 <div class="form-group">
                     <label for="prof_address">Adresse du cabinet (optionnel)</label>
-                    <input type="text" id="prof_address" name="address" value="<?= $e($user->getAddress()) ?>" placeholder="Ex: Centre Urbain Nord, Tunis">
+                    <input type="text" id="prof_address" name="address" value="<?= $isProf ? $e($old['address'] ?? $user->getAddress()) : $e($user->getAddress()) ?>" placeholder="Ex: Centre Urbain Nord, Tunis">
                 </div>
             </div>
 
             <div class="form-row-2">
                 <div class="form-group">
                     <label for="prof_lat">Latitude GPS (optionnel pour la carte)</label>
-                    <input type="text" id="prof_lat" name="latitude" value="<?= $e($user->getLatitude() !== null ? (string) $user->getLatitude() : '') ?>" placeholder="36.846500">
+                    <input type="text" id="prof_lat" name="latitude" value="<?= $isProf ? $e($old['latitude'] ?? ($user->getLatitude() !== null ? (string) $user->getLatitude() : '')) : $e($user->getLatitude() !== null ? (string) $user->getLatitude() : '') ?>" placeholder="36.846500">
                 </div>
                 <div class="form-group">
                     <label for="prof_lng">Longitude GPS (optionnel pour la carte)</label>
                     <div style="display:flex;gap:0.5rem;">
-                        <input type="text" id="prof_lng" name="longitude" value="<?= $e($user->getLongitude() !== null ? (string) $user->getLongitude() : '') ?>" placeholder="10.197200">
+                        <input type="text" id="prof_lng" name="longitude" value="<?= $isProf ? $e($old['longitude'] ?? ($user->getLongitude() !== null ? (string) $user->getLongitude() : '')) : $e($user->getLongitude() !== null ? (string) $user->getLongitude() : '') ?>" placeholder="10.197200">
                         <button type="button" id="btn-use-my-coords" class="btn btn-outline btn-sm" style="white-space:nowrap;">
                             <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Ma position
                         </button>
@@ -170,7 +167,7 @@ $roleLabel = match ($user->getRole()) {
 
             <div class="form-group">
                 <label for="prof_bio">À propos / Parcours professionnel (optionnel — style LinkedIn)</label>
-                <textarea id="prof_bio" name="bio" rows="3" placeholder="Présentez votre parcours, vos spécialisations, votre expérience hospitalière..."><?= $e($user->getBio()) ?></textarea>
+                <textarea id="prof_bio" name="bio" rows="3" placeholder="Présentez votre parcours, vos spécialisations, votre expérience hospitalière..."><?= $isProf ? $e($old['bio'] ?? $user->getBio()) : $e($user->getBio()) ?></textarea>
             </div>
         <?php endif; ?>
 
@@ -221,23 +218,25 @@ $roleLabel = match ($user->getRole()) {
         <h2><i class="fa-solid fa-award" aria-hidden="true"></i> Mes Diplômes &amp; Certificats (Optionnel)</h2>
         <p class="muted" style="margin-top:0;">Ajoutez des photos de vos diplômes ou certifications pour enrichir votre profil public.</p>
 
+        <?php $isCert = ($old['form'] ?? '') === 'add_cert'; ?>
         <form method="POST" action="index.php?action=add_certificate" enctype="multipart/form-data" class="form-stack mb-24" data-validate="true" novalidate>
             <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+            <input type="hidden" name="form" value="add_cert">
             <div class="form-row-2">
                 <div class="form-group">
                     <label for="cert_title">Intitulé du diplôme / certificat *</label>
-                    <input type="text" id="cert_title" name="cert_title" placeholder="Ex: Doctorat d'État en Médecine" required data-validate-minlen="3">
+                    <input type="text" id="cert_title" name="cert_title" value="<?= $isCert ? $e($old['cert_title'] ?? '') : '' ?>" placeholder="Ex: Doctorat d'État en Médecine" required data-validate-minlen="3">
                     <small class="field-error" aria-live="polite"></small>
                 </div>
                 <div class="form-group">
                     <label for="cert_inst">Université / Organisme</label>
-                    <input type="text" id="cert_inst" name="cert_institution" placeholder="Ex: Faculté de Médecine de Tunis">
+                    <input type="text" id="cert_inst" name="cert_institution" value="<?= $isCert ? $e($old['cert_institution'] ?? '') : '' ?>" placeholder="Ex: Faculté de Médecine de Tunis">
                 </div>
             </div>
             <div class="form-row-2">
                 <div class="form-group">
                     <label for="cert_year">Année d'obtention</label>
-                    <input type="text" id="cert_year" name="cert_year" placeholder="Ex: 2019">
+                    <input type="text" id="cert_year" name="cert_year" value="<?= $isCert ? $e($old['cert_year'] ?? '') : '' ?>" placeholder="Ex: 2019">
                 </div>
                 <div class="form-group">
                     <label for="cert_img">Image du certificat (JPG, PNG, WEBP, max 2 Mo) *</label>

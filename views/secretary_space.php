@@ -9,6 +9,7 @@ $patientsList = $patientsList ?? [];
 $bloodGroups = $bloodGroups ?? [''];
 $errors = $errors ?? [];
 $flashSuccess = $flashSuccess ?? '';
+$old = $old ?? [];
 ?>
 <div class="page-header">
     <div>
@@ -23,16 +24,7 @@ $flashSuccess = $flashSuccess ?? '';
     <span class="badge badge-info">SECRETAIRE DU CABINET</span>
 </div>
 
-<?php if ($flashSuccess !== ''): ?>
-    <div class="alert alert-success"><?= $e($flashSuccess) ?></div>
-<?php endif; ?>
-<?php if (!empty($errors)): ?>
-    <div class="alert alert-danger" role="alert">
-        <?php foreach ($errors as $err): ?>
-            <div><?= $e($err) ?></div>
-        <?php endforeach; ?>
-    </div>
-<?php endif; ?>
+<?php require __DIR__ . '/includes/flash.php'; ?>
 
 <?php if ($employerDoctor === null): ?>
     <div class="alert alert-warning">Aucun médecin employeur n'est actuellement associé à votre compte.</div>
@@ -97,15 +89,17 @@ $flashSuccess = $flashSuccess ?? '';
                 Rôle secrétaire : vérification CNAM à l'accueil, groupe sanguin, allergies, antécédents et notes administratives.
                 <em>(Seul le médecin rédige le diagnostic et l'ordonnance.)</em>
             </p>
+            <?php $isFiche = ($old['form'] ?? '') === 'sec_fiche'; ?>
             <form method="POST" action="index.php?action=cabinet_save_fiche" class="form-stack" data-validate="true" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                <input type="hidden" name="form" value="sec_fiche">
 
                 <div class="form-group">
                     <label for="sec_pat">Patient *</label>
                     <select id="sec_pat" name="patient_id" required>
                         <option value="">— Sélectionner un patient —</option>
                         <?php foreach ($patientsList as $pat): ?>
-                            <option value="<?= (int) $pat['id'] ?>">
+                            <option value="<?= (int) $pat['id'] ?>" <?= $isFiche && (string) ($old['patient_id'] ?? '') === (string) $pat['id'] ? 'selected' : '' ?>>
                                 <?= $e($pat['full_name']) ?> (<?= $e($pat['phone'] ?: $pat['email']) ?>)
                             </option>
                         <?php endforeach; ?>
@@ -116,13 +110,13 @@ $flashSuccess = $flashSuccess ?? '';
                 <div class="form-row-2">
                     <div class="form-group">
                         <label for="sec_cnam">Situation CNAM (vérifiée à l'accueil)</label>
-                        <input type="text" id="sec_cnam" name="cnam_status" placeholder="Ex: Carnet Jaune vérifié, APCI, Sans CNAM">
+                        <input type="text" id="sec_cnam" name="cnam_status" placeholder="Ex: Carnet Jaune vérifié, APCI, Sans CNAM" value="<?= $e($isFiche ? ($old['cnam_status'] ?? '') : '') ?>">
                     </div>
                     <div class="form-group">
                         <label for="sec_blood">Groupe sanguin</label>
                         <select id="sec_blood" name="blood_group">
                             <?php foreach ($bloodGroups as $bg): ?>
-                                <option value="<?= $e($bg) ?>"><?= $bg === '' ? 'Non renseigné' : $e($bg) ?></option>
+                                <option value="<?= $e($bg) ?>" <?= $isFiche && ($old['blood_group'] ?? '') === $bg ? 'selected' : '' ?>><?= $bg === '' ? 'Non renseigné' : $e($bg) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -130,17 +124,17 @@ $flashSuccess = $flashSuccess ?? '';
 
                 <div class="form-group">
                     <label for="sec_all">Allergies signalées</label>
-                    <textarea id="sec_all" name="allergies" rows="2" placeholder="Ex: Pénicilline, aspirine..."></textarea>
+                    <textarea id="sec_all" name="allergies" rows="2" placeholder="Ex: Pénicilline, aspirine..."><?= $e($isFiche ? ($old['allergies'] ?? '') : '') ?></textarea>
                 </div>
 
                 <div class="form-group">
                     <label for="sec_chr">Antécédents / Maladies chroniques</label>
-                    <textarea id="sec_chr" name="chronic_conditions" rows="2" placeholder="Ex: Diabète, hypertension, asthme..."></textarea>
+                    <textarea id="sec_chr" name="chronic_conditions" rows="2" placeholder="Ex: Diabète, hypertension, asthme..."><?= $e($isFiche ? ($old['chronic_conditions'] ?? '') : '') ?></textarea>
                 </div>
 
                 <div class="form-group">
                     <label for="sec_notes">Notes d'accueil / Classement dossier</label>
-                    <textarea id="sec_notes" name="admin_notes" rows="2" placeholder="Analyses déposées, bordereaux CNAM, remarques accueil..."></textarea>
+                    <textarea id="sec_notes" name="admin_notes" rows="2" placeholder="Analyses déposées, bordereaux CNAM, remarques accueil..."><?= $e($isFiche ? ($old['admin_notes'] ?? '') : '') ?></textarea>
                 </div>
 
                 <button type="submit" class="btn btn-primary">Enregistrer la fiche patient</button>

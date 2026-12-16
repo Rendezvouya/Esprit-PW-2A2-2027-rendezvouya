@@ -8,6 +8,7 @@ $govs = $governorates ?? [];
 $filterGov = $filterGov ?? '';
 $errors = $errors ?? [];
 $flashSuccess = $flashSuccess ?? '';
+$old = $old ?? [];
 ?>
 <div class="page-header">
     <div>
@@ -16,16 +17,7 @@ $flashSuccess = $flashSuccess ?? '';
     </div>
 </div>
 
-<?php if ($flashSuccess !== ''): ?>
-    <div class="alert alert-success"><?= $e($flashSuccess) ?></div>
-<?php endif; ?>
-<?php if (!empty($errors)): ?>
-    <div class="alert alert-danger" role="alert">
-        <?php foreach ($errors as $err): ?>
-            <div><?= $e($err) ?></div>
-        <?php endforeach; ?>
-    </div>
-<?php endif; ?>
+<?php require __DIR__ . '/includes/flash.php'; ?>
 
 <div class="card mb-24">
     <form method="GET" action="index.php" class="inline-form" style="flex-wrap:wrap;gap:0.75rem;">
@@ -63,6 +55,7 @@ $flashSuccess = $flashSuccess ?? '';
                     <?php endif; ?>
                 </p>
 
+                <?php $isThis = ($old['offer_id'] ?? '') == $oid; ?>
                 <form method="POST" action="index.php?action=apply_offer" class="form-stack" data-validate="true" novalidate>
                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                     <input type="hidden" name="offer_id" value="<?= $oid ?>">
@@ -70,20 +63,20 @@ $flashSuccess = $flashSuccess ?? '';
                     <div class="form-row-2">
                         <div class="form-group">
                             <label for="cand_phone_<?= $oid ?>">Téléphone *</label>
-                            <input type="tel" id="cand_phone_<?= $oid ?>" name="applicant_phone" placeholder="22345678" required data-validate-type="phone">
-                            <small class="field-error" aria-live="polite"></small>
+                            <input type="tel" id="cand_phone_<?= $oid ?>" name="applicant_phone" placeholder="22345678" required data-validate-type="phone" value="<?= $isThis ? $e($old['applicant_phone'] ?? '') : '' ?>">
+                            <small class="field-error" aria-live="polite"><?= $isThis ? $e($errors['applicant_phone'] ?? '') : '' ?></small>
                         </div>
                         <div class="form-group">
                             <label for="cand_exp_<?= $oid ?>">Années d'expérience *</label>
-                            <input type="number" id="cand_exp_<?= $oid ?>" name="experience_years" min="0" max="50" value="2" required>
-                            <small class="field-error" aria-live="polite"></small>
+                            <input type="number" id="cand_exp_<?= $oid ?>" name="experience_years" min="0" max="50" value="<?= $isThis ? $e($old['experience_years'] ?? '2') : '2' ?>" required>
+                            <small class="field-error" aria-live="polite"><?= $isThis ? $e($errors['experience_years'] ?? '') : '' ?></small>
                         </div>
                     </div>
 
                     <div class="form-group">
                         <label for="cand_mot_<?= $oid ?>">Motivation *</label>
-                        <textarea id="cand_mot_<?= $oid ?>" name="motivation" rows="2" placeholder="Présentez brièvement votre parcours..." required data-validate-minlen="10"></textarea>
-                        <small class="field-error" aria-live="polite"></small>
+                        <textarea id="cand_mot_<?= $oid ?>" name="motivation" rows="2" placeholder="Présentez brièvement votre parcours..." required data-validate-minlen="10"><?= $isThis ? $e($old['motivation'] ?? '') : '' ?></textarea>
+                        <small class="field-error" aria-live="polite"><?= $isThis ? $e($errors['motivation'] ?? '') : '' ?></small>
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-block">Postuler à cette offre</button>
