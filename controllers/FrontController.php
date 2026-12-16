@@ -491,16 +491,16 @@ class FrontController extends Controller
             $errors[] = 'Adresse email invalide.';
         }
         if (!preg_match('/^[0-9]{8}$/', preg_replace('/\s+/', '', $phone))) {
-            $errors[] = 'Téléphone invalide (8 chiffres requis).';
+            $errors['applicant_phone'] = 'Téléphone invalide (8 chiffres requis).';
         }
         if (mb_strlen($specialty) < 2) {
-            $errors[] = 'Veuillez indiquer votre spécialité / profil.';
+            $errors['global'] = 'Veuillez indiquer votre spécialité / profil.';
         }
         if ($exp < 0 || $exp > 50) {
-            $errors[] = 'Nombre d\'années d\'expérience invalide (0 à 50).';
+            $errors['experience_years'] = 'Nombre d\'années d\'expérience invalide (0 à 50).';
         }
         if (mb_strlen($motivation) < 15) {
-            $errors[] = 'Votre message de motivation doit contenir au moins 15 caractères.';
+            $errors['motivation'] = 'Votre message de motivation doit contenir au moins 15 caractères.';
         }
 
         if (!empty($errors)) {
@@ -672,34 +672,34 @@ class FrontController extends Controller
         $cardCvv = trim((string) ($post['card_cvv'] ?? ''));
 
         if (mb_strlen($name) < 3) {
-            $errors[] = 'Le nom du destinataire est requis (min 3 caractères).';
+            $errors['customer_name'] = 'Le nom du destinataire est requis (min 3 caractères).';
         }
         if (!preg_match('/^[0-9]{8}$/', $phone)) {
-            $errors[] = 'Numéro de téléphone invalide (8 chiffres requis).';
+            $errors['customer_phone'] = 'Numéro de téléphone invalide (8 chiffres requis).';
         }
         if (!in_array($governorate, AuthController::ALLOWED_GOVERNORATES, true)) {
             $governorate = 'Tunis';
         }
         if (mb_strlen($address) < 8) {
-            $errors[] = 'L\'adresse de livraison complète est requise (min 8 caractères).';
+            $errors['delivery_address'] = 'L\'adresse de livraison complète est requise (min 8 caractères).';
         }
         if (!in_array($paymentMethod, ['card', 'edinar', 'cash_on_delivery'], true)) {
-            $errors[] = 'Mode de paiement invalide.';
+            $errors['payment_method'] = 'Mode de paiement invalide.';
         }
 
         $cardLast4 = '';
         if ($paymentMethod === 'card' || $paymentMethod === 'edinar') {
             if (mb_strlen($cardHolder) < 3) {
-                $errors[] = 'Le nom du titulaire de la carte est obligatoire.';
+                $errors['card_holder'] = 'Le nom du titulaire de la carte est obligatoire.';
             }
             if (strlen($cardNumber) < 12 || strlen($cardNumber) > 19) {
-                $errors[] = 'Numéro de carte bancaire ou e-Dinar invalide (12 à 19 chiffres).';
+                $errors['card_number'] = 'Numéro de carte bancaire ou e-Dinar invalide (12 à 19 chiffres).';
             }
             if (!preg_match('/^(0[1-9]|1[0-2])\/[0-9]{2}$/', $cardExpiry)) {
-                $errors[] = 'Date d\'expiration invalide (format MM/AA).';
+                $errors['card_expiry'] = 'Date d\'expiration invalide (format MM/AA).';
             }
             if (!preg_match('/^[0-9]{3,4}$/', $cardCvv)) {
-                $errors[] = 'Code CVV invalide (3 ou 4 chiffres).';
+                $errors['card_cvv'] = 'Code CVV invalide (3 ou 4 chiffres).';
             }
             $cardLast4 = substr($cardNumber, -4);
         }

@@ -3,6 +3,7 @@ $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUO
 $aiResult = $aiResult ?? null;
 $recentConsultations = $recentConsultations ?? [];
 $errors = $errors ?? [];
+$old = $old ?? [];
 ?>
 <div class="page-header">
     <div>
@@ -11,13 +12,7 @@ $errors = $errors ?? [];
     </div>
 </div>
 
-<?php if (!empty($errors)): ?>
-    <div class="alert alert-danger" role="alert">
-        <?php foreach ($errors as $err): ?>
-            <div><?= $e($err) ?></div>
-        <?php endforeach; ?>
-    </div>
-<?php endif; ?>
+<?php require __DIR__ . '/includes/flash.php'; ?>
 
 <div class="grid-2 mb-24">
     <section class="card">
@@ -28,15 +23,16 @@ $errors = $errors ?? [];
             <div class="form-group">
                 <label for="ai_age">Tranche d'âge</label>
                 <select id="ai_age" name="age_group">
-                    <option value="adult">Adulte</option>
-                    <option value="child">Enfant / Bébé</option>
-                    <option value="senior">Senior</option>
+                    <?php $selAge = $old['age_group'] ?? 'adult'; ?>
+                    <option value="adult" <?= $selAge === 'adult' ? 'selected' : '' ?>>Adulte</option>
+                    <option value="child" <?= $selAge === 'child' ? 'selected' : '' ?>>Enfant / Bébé</option>
+                    <option value="senior" <?= $selAge === 'senior' ? 'selected' : '' ?>>Senior</option>
                 </select>
             </div>
 
             <div class="form-group">
                 <label for="ai_symptoms">Symptômes *</label>
-                <textarea id="ai_symptoms" name="symptoms" rows="4" placeholder="Ex: palpitations, fièvre enfant, douleur oreille, éruption cutanée..." required data-validate-minlen="4"></textarea>
+                <textarea id="ai_symptoms" name="symptoms" rows="4" placeholder="Ex: palpitations, fièvre enfant, douleur oreille, éruption cutanée..." required data-validate-minlen="4"><?= $e($old['symptoms'] ?? '') ?></textarea>
                 <small class="field-error" aria-live="polite"></small>
             </div>
 

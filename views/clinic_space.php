@@ -10,6 +10,7 @@ $candidatures = $candidatures ?? [];
 $govs = $governorates ?? [];
 $errors = $errors ?? [];
 $flashSuccess = $flashSuccess ?? '';
+$old = $old ?? [];
 ?>
 <div class="page-header">
     <div>
@@ -18,16 +19,7 @@ $flashSuccess = $flashSuccess ?? '';
     </div>
 </div>
 
-<?php if ($flashSuccess !== ''): ?>
-    <div class="alert alert-success"><?= $e($flashSuccess) ?></div>
-<?php endif; ?>
-<?php if (!empty($errors)): ?>
-    <div class="alert alert-danger" role="alert">
-        <?php foreach ($errors as $err): ?>
-            <div><?= $e($err) ?></div>
-        <?php endforeach; ?>
-    </div>
-<?php endif; ?>
+<?php require __DIR__ . '/includes/flash.php'; ?>
 
 <div class="grid-3 mb-24">
     <div class="card">
@@ -138,26 +130,29 @@ $flashSuccess = $flashSuccess ?? '';
 <div class="grid-2">
     <section class="card">
         <h2>Publier une offre de recrutement</h2>
+        <?php $isClinicOffer = ($old['form'] ?? '') === 'clinic_offer'; ?>
         <form method="POST" action="index.php?action=clinic_offer_create" class="form-stack" data-validate="true" novalidate>
             <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+            <input type="hidden" name="form" value="clinic_offer">
 
             <div class="form-group">
                 <label for="co_title">Intitulé du poste *</label>
-                <input type="text" id="co_title" name="title" placeholder="Ex: Cardiologue Senior" required data-validate-minlen="4">
-                <small class="field-error" aria-live="polite"></small>
+                <input type="text" id="co_title" name="title" placeholder="Ex: Cardiologue Senior" required data-validate-minlen="4" value="<?= $isClinicOffer ? $e($old['title'] ?? '') : '' ?>">
+                <small class="field-error" aria-live="polite"><?= $isClinicOffer ? $e($errors['title'] ?? '') : '' ?></small>
             </div>
 
             <div class="form-row-2">
                 <div class="form-group">
                     <label for="co_spec">Spécialité *</label>
-                    <input type="text" id="co_spec" name="specialty" placeholder="Ex: Cardiologie" required data-validate-minlen="2">
-                    <small class="field-error" aria-live="polite"></small>
+                    <input type="text" id="co_spec" name="specialty" placeholder="Ex: Cardiologie" required data-validate-minlen="2" value="<?= $isClinicOffer ? $e($old['specialty'] ?? '') : '' ?>">
+                    <small class="field-error" aria-live="polite"><?= $isClinicOffer ? $e($errors['specialty'] ?? '') : '' ?></small>
                 </div>
                 <div class="form-group">
                     <label for="co_gov">Gouvernorat</label>
                     <select id="co_gov" name="governorate">
+                        <?php $selCoGov = $isClinicOffer ? ($old['governorate'] ?? $clinic->getGovernorate()) : $clinic->getGovernorate(); ?>
                         <?php foreach ($govs as $gov): ?>
-                            <option value="<?= $e($gov) ?>" <?= $clinic->getGovernorate() === $gov ? 'selected' : '' ?>><?= $e($gov) ?></option>
+                            <option value="<?= $e($gov) ?>" <?= $selCoGov === $gov ? 'selected' : '' ?>><?= $e($gov) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -166,18 +161,18 @@ $flashSuccess = $flashSuccess ?? '';
             <div class="form-row-2">
                 <div class="form-group">
                     <label for="co_contract">Type de contrat</label>
-                    <input type="text" id="co_contract" name="contract_type" value="CDI Temps Plein">
+                    <input type="text" id="co_contract" name="contract_type" value="<?= $isClinicOffer ? $e($old['contract_type'] ?? 'CDI Temps Plein') : 'CDI Temps Plein' ?>">
                 </div>
                 <div class="form-group">
                     <label for="co_salary">Rémunération</label>
-                    <input type="text" id="co_salary" name="salary_range" placeholder="Ex: 4 500 - 6 000 TND">
+                    <input type="text" id="co_salary" name="salary_range" placeholder="Ex: 4 500 - 6 000 TND" value="<?= $isClinicOffer ? $e($old['salary_range'] ?? '') : '' ?>">
                 </div>
             </div>
 
             <div class="form-group">
                 <label for="co_desc">Description du poste *</label>
-                <textarea id="co_desc" name="description" rows="3" placeholder="Missions, gardes, plateau technique..." required data-validate-minlen="10"></textarea>
-                <small class="field-error" aria-live="polite"></small>
+                <textarea id="co_desc" name="description" rows="3" placeholder="Missions, gardes, plateau technique..." required data-validate-minlen="10"><?= $isClinicOffer ? $e($old['description'] ?? '') : '' ?></textarea>
+                <small class="field-error" aria-live="polite"><?= $isClinicOffer ? $e($errors['description'] ?? '') : '' ?></small>
             </div>
 
             <button type="submit" class="btn btn-primary">Publier l'offre</button>

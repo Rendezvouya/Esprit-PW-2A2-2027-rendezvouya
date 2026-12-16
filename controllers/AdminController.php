@@ -101,14 +101,14 @@ class AdminController extends Controller
         $name = trim((string) ($post['name'] ?? ''));
         $desc = trim((string) ($post['description'] ?? ''));
         if (mb_strlen($name) < 3) {
-            return ['success' => false, 'errors' => ['Le nom de la catégorie doit contenir au moins 3 caractères.']];
+            return ['success' => false, 'errors' => ['name' => 'Le nom de la catégorie doit contenir au moins 3 caractères.']];
         }
         $slug = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $name), '-'));
         $stmt = $this->db->prepare('INSERT INTO product_categories (name, slug, description) VALUES (:name, :slug, :desc)');
         try {
             $stmt->execute([':name' => $name, ':slug' => $slug, ':desc' => $desc]);
         } catch (PDOException $e) {
-            return ['success' => false, 'errors' => ['Une catégorie avec ce nom existe déjà.']];
+            return ['success' => false, 'errors' => ['name' => 'Une catégorie avec ce nom existe déjà.']];
         }
         return ['success' => true, 'message' => "Catégorie « {$name} » créée."];
     }
@@ -151,16 +151,16 @@ class AdminController extends Controller
 
         $errors = [];
         if (mb_strlen($clinic) < 3) {
-            $errors[] = 'Nom de clinique requis.';
+            $errors['clinic_name'] = 'Nom de clinique requis.';
         }
         if (mb_strlen($title) < 4) {
-            $errors[] = 'Intitulé du poste requis.';
+            $errors['title'] = 'Intitulé du poste requis.';
         }
         if (mb_strlen($specialty) < 2) {
-            $errors[] = 'Spécialité requise.';
+            $errors['specialty'] = 'Spécialité requise.';
         }
         if (mb_strlen($desc) < 10) {
-            $errors[] = 'Description requise (min 10 caractères).';
+            $errors['description'] = 'Description requise (min 10 caractères).';
         }
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
@@ -207,16 +207,16 @@ class AdminController extends Controller
 
         $errors = [];
         if (mb_strlen($name) < 3) {
-            $errors[] = 'Nom du produit requis.';
+            $errors['name'] = 'Nom du produit requis.';
         }
         if (!preg_match('/^[A-Z0-9\-]{3,40}$/', $sku)) {
-            $errors[] = 'Référence SKU invalide (lettres majuscules, chiffres, tirets).';
+            $errors['sku'] = 'Référence SKU invalide (lettres majuscules, chiffres, tirets).';
         }
         if ($price <= 0) {
-            $errors[] = 'Le prix TND doit être positif.';
+            $errors['price_tnd'] = 'Le prix TND doit être positif.';
         }
         if ($stock < 0) {
-            $errors[] = 'Le stock ne peut pas être négatif.';
+            $errors['stock'] = 'Le stock ne peut pas être négatif.';
         }
 
         if (!empty($errors)) {
@@ -238,7 +238,7 @@ class AdminController extends Controller
                 ':desc'  => $desc,
             ]);
         } catch (PDOException $e) {
-            return ['success' => false, 'errors' => ['Ce SKU existe déjà ou la catégorie est invalide.']];
+            return ['success' => false, 'errors' => ['sku' => 'Ce SKU existe déjà ou la catégorie est invalide.']];
         }
 
         return ['success' => true, 'message' => "Produit médical « {$name} » ajouté au catalogue."];

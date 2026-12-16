@@ -1,29 +1,21 @@
 <?php
 $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8');
 /** @var UserModel $doctor */
+/** @var ReviewModel[] $reviews */
 $certificates = $certificates ?? [];
-$tariffInfo = $tariffInfo ?? AuthController::getRegulatedConsultationFee($doctor->getSpecialty());
-$errors = $errors ?? [];
-$flashSuccess = $flashSuccess ?? '';
-$slots = ['08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
-$initials = mb_strtoupper(mb_substr($doctor->getFullName() ?: 'MD', 0, 2));
-$isLogged = isset($_SESSION['user_id'], $_SESSION['role']);
+$tariffInfo   = $tariffInfo ?? AuthController::getRegulatedConsultationFee($doctor->getSpecialty());
+$reviews      = $reviews ?? [];
+$isFavorite   = (bool) ($isFavorite ?? false);
+$old          = $old ?? [];
+$initials     = mb_strtoupper(mb_substr($doctor->getFullName() ?: 'MD', 0, 2));
+$isLogged     = isset($_SESSION['user_id'], $_SESSION['role']);
 ?>
 
 <div class="mb-16">
     <a href="index.php?action=directory" class="btn btn-outline btn-sm">&larr; Retour à l'annuaire</a>
 </div>
 
-<?php if ($flashSuccess !== ''): ?>
-    <div class="alert alert-success"><?= $e($flashSuccess) ?></div>
-<?php endif; ?>
-<?php if (!empty($errors)): ?>
-    <div class="alert alert-danger" role="alert">
-        <?php foreach ($errors as $err): ?>
-            <div><?= $e($err) ?></div>
-        <?php endforeach; ?>
-    </div>
-<?php endif; ?>
+<?php require __DIR__ . '/includes/flash.php'; ?>
 
 <!-- EN-TETE PROFIL PROFESSIONNEL (STYLE LINKEDIN) -->
 <section class="card mb-24">
@@ -41,6 +33,11 @@ $isLogged = isset($_SESSION['user_id'], $_SESSION['role']);
                     <span class="badge badge-warning">Professeur</span>
                 <?php endif; ?>
                 <span class="badge badge-info"><?= $e($doctor->getSpecialty() ?: 'Médecine Générale') ?></span>
+                <?php if ($doctor->getRatingCount() > 0): ?>
+                    <span class="badge badge-warning" title="<?= $doctor->getRatingCount() ?> avis approuvés">
+                        ★ <?= number_format($doctor->getRatingAverage(), 1) ?> (<?= $doctor->getRatingCount() ?>)
+                    </span>
+                <?php endif; ?>
             </div>
 
             <div class="doctor-meta" style="margin-top:0.5rem;">
@@ -49,12 +46,35 @@ $isLogged = isset($_SESSION['user_id'], $_SESSION['role']);
                 <span id="single-doc-distance" class="distance-badge is-hidden"></span>
             </div>
 
+            <!-- Services proposés -->
+            <?php if ($doctor->isTeleconsultation() || $doctor->isHomeVisit() || $doctor->isOpen247()): ?>
+                <div class="badge-row" style="margin-top:0.4rem;">
+                    <?php if ($doctor->isTeleconsultation()): ?>
+                        <span class="badge badge-info">Téléconsultation</span>
+                    <?php endif; ?>
+                    <?php if ($doctor->isHomeVisit()): ?>
+                        <span class="badge badge-info">Visite à domicile</span>
+                    <?php endif; ?>
+                    <?php if ($doctor->isOpen247()): ?>
+                        <span class="badge badge-info">24h/24</span>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+
             <p class="muted" style="margin:0.5rem 0 0;font-size:0.9rem;">
                 <?php if ($doctor->getAddress() !== ''): ?>
                     <i class="fa-solid fa-building" aria-hidden="true"></i> <?= $e($doctor->getAddress()) ?> &bull;
                 <?php endif; ?>
                 <i class="fa-solid fa-phone" aria-hidden="true"></i> <?= $e($doctor->getPhone() ?: 'Non renseigné') ?>
             </p>
+
+            <?php if ($isLogged): ?>
+                <?php
+                $favoriteDoctorId = $doctor->getId();
+                $favoriteBack     = 'profile';
+                require __DIR__ . '/includes/favorite_button.php';
+                ?>
+            <?php endif; ?>
         </div>
 
         <div class="price-pill">
@@ -125,13 +145,20 @@ $isLogged = isset($_SESSION['user_id'], $_SESSION['role']);
                 <p class="muted">Connectez-vous pour réserver un créneau avec <?= $e($doctor->getDisplayName()) ?>.</p>
                 <a href="index.php?action=login" class="btn btn-primary btn-block">Se connecter</a>
             <?php else: ?>
+                <?php
+                // Restaurer la saisie uniquement si l'erreur venait de ce formulaire pour ce médecin
+                $bookOldDate   = (int) ($old['doctor_id'] ?? 0) === $doctor->getId() ? (string) ($old['appointment_date'] ?? '') : '';
+                $bookOldReason = (int) ($old['doctor_id'] ?? 0) === $doctor->getId() ? (string) ($old['visit_reason']    ?? '') : '';
+                $defaultDate   = $bookOldDate !== '' ? $bookOldDate : date('Y-m-d', strtotime('+1 day'));
+                ?>
                 <form method="POST" action="index.php?action=book_rdv" class="form-stack" data-validate="true" novalidate>
                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                     <input type="hidden" name="doctor_id" value="<?= $doctor->getId() ?>">
 
                     <div class="form-group">
                         <label for="dp_date">Date du rendez-vous *</label>
-                        <input type="date" id="dp_date" name="appointment_date" min="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d', strtotime('+1 day')) ?>" required data-validate-type="future_date">
+                        <input type="date" id="dp_date" name="appointment_date" min="<?= date('Y-m-d') ?>"
+                               value="<?= $e($defaultDate) ?>" required data-validate-type="future_date">
                         <small class="field-error" aria-live="polite"></small>
                     </div>
 
@@ -147,7 +174,9 @@ $isLogged = isset($_SESSION['user_id'], $_SESSION['role']);
 
                     <div class="form-group">
                         <label for="dp_reason">Motif de la consultation *</label>
-                        <input type="text" id="dp_reason" name="visit_reason" placeholder="Ex: Consultation, bilan, suivi..." required data-validate-minlen="3">
+                        <input type="text" id="dp_reason" name="visit_reason"
+                               value="<?= $e($bookOldReason) ?>"
+                               placeholder="Ex: Consultation, bilan, suivi..." required data-validate-minlen="3">
                         <small class="field-error" aria-live="polite"></small>
                     </div>
 
@@ -157,3 +186,28 @@ $isLogged = isset($_SESSION['user_id'], $_SESSION['role']);
         </section>
     </div>
 </div>
+
+<!-- AVIS DES PATIENTS -->
+<section class="card mb-24">
+    <h2><i class="fa-solid fa-star-half-stroke" aria-hidden="true"></i> Avis des patients</h2>
+    <?php if (empty($reviews)): ?>
+        <p class="muted">Aucun avis approuvé pour ce médecin pour l'instant.</p>
+    <?php else: ?>
+        <div class="form-stack">
+            <?php foreach ($reviews as $rv): ?>
+                <article class="item-card">
+                    <div class="badge-row">
+                        <span class="rating">
+                            <?php for ($i = 1; $i <= 5; $i++): ?>
+                                <span class="<?= $i <= $rv->getRating() ? 'fa-solid' : 'fa-regular' ?> fa fa-star" aria-hidden="true"></span>
+                            <?php endfor; ?>
+                        </span>
+                        <small class="muted mono"><?= $e($rv->getCreatedAt()) ?></small>
+                    </div>
+                    <p class="prose" style="margin:0.4rem 0;"><?= $e($rv->getComment()) ?></p>
+                    <span class="answer-author"><?= $e($rv->getPatientName()) ?></span>
+                </article>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</section>

@@ -17,6 +17,7 @@ $bloodGroups = $bloodGroups ?? [''];
 $doctorTab = (string) ($doctorTab ?? 'agenda');
 $errors = $errors ?? [];
 $flashSuccess = $flashSuccess ?? '';
+$old = $old ?? [];
 
 $countTotal = count($appointments);
 $countConfirmed = 0;
@@ -52,16 +53,7 @@ foreach ($cabinetFiches as $f) {
     </a>
 </div>
 
-<?php if ($flashSuccess !== ''): ?>
-    <div class="alert alert-success"><?= $e($flashSuccess) ?></div>
-<?php endif; ?>
-<?php if (!empty($errors)): ?>
-    <div class="alert alert-danger" role="alert">
-        <?php foreach ($errors as $err): ?>
-            <div><?= $e($err) ?></div>
-        <?php endforeach; ?>
-    </div>
-<?php endif; ?>
+<?php require __DIR__ . '/includes/flash.php'; ?>
 
 <!-- SOUS-ONGLETS DU CABINET (UNIQUE NAVIGATION INTERNE) -->
 <div class="cabinet-tabs mb-24" role="tablist">
@@ -186,32 +178,34 @@ foreach ($cabinetFiches as $f) {
             <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0;">
             <details>
                 <summary style="cursor:pointer;font-weight:600;color:var(--primary);font-size:0.88rem;">+ Ouvrir une nouvelle fiche</summary>
+                <?php $isDocFiche = ($old['form'] ?? '') === 'doc_fiche'; ?>
                 <form method="POST" action="index.php?action=cabinet_save_fiche" class="form-stack mt-16" data-validate="true" novalidate>
                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                    <input type="hidden" name="form" value="doc_fiche">
                     <div class="form-group">
                         <label>Patient *</label>
                         <select name="patient_id" required>
                             <option value="">— Choisir un patient —</option>
                             <?php foreach ($patientsList as $pat): ?>
-                                <option value="<?= (int) $pat['id'] ?>"><?= $e($pat['full_name']) ?></option>
+                                <option value="<?= (int) $pat['id'] ?>" <?= $isDocFiche && (string) ($old['patient_id'] ?? '') === (string) $pat['id'] ? 'selected' : '' ?>><?= $e($pat['full_name']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                     <div class="form-group">
                         <label>Statut CNAM (vérifié)</label>
-                        <input type="text" name="cnam_status" placeholder="Ex: Carnet Jaune vérifié">
+                        <input type="text" name="cnam_status" value="<?= $isDocFiche ? $e($old['cnam_status'] ?? '') : '' ?>" placeholder="Ex: Carnet Jaune vérifié">
                     </div>
                     <div class="form-group">
                         <label>Groupe sanguin</label>
                         <select name="blood_group">
                             <?php foreach ($bloodGroups as $bg): ?>
-                                <option value="<?= $e($bg) ?>"><?= $bg === '' ? 'Non renseigné' : $e($bg) ?></option>
+                                <option value="<?= $e($bg) ?>" <?= $isDocFiche && ($old['blood_group'] ?? '') === $bg ? 'selected' : '' ?>><?= $bg === '' ? 'Non renseigné' : $e($bg) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                     <div class="form-group">
                         <label>Allergies</label>
-                        <input type="text" name="allergies" placeholder="Ex: Pénicilline...">
+                        <input type="text" name="allergies" value="<?= $isDocFiche ? $e($old['allergies'] ?? '') : '' ?>" placeholder="Ex: Pénicilline...">
                     </div>
                     <button type="submit" class="btn btn-primary btn-sm">Enregistrer</button>
                 </form>
@@ -268,27 +262,29 @@ foreach ($cabinetFiches as $f) {
 
                 <hr style="border:none;border-top:1px solid var(--border);margin:1.25rem 0;">
                 <h3>Rédiger une nouvelle ordonnance</h3>
+                <?php $isDocOrd = ($old['form'] ?? '') === 'doc_ordonnance' && (string) ($old['fiche_id'] ?? '') === (string) $selectedFiche['id']; ?>
                 <form method="POST" action="index.php?action=doctor_add_ordonnance" class="form-stack" data-validate="true" novalidate>
                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                    <input type="hidden" name="form" value="doc_ordonnance">
                     <input type="hidden" name="fiche_id" value="<?= (int) $selectedFiche['id'] ?>">
                     <div class="form-row-2">
                         <div class="form-group">
                             <label>Date consultation</label>
-                            <input type="date" name="visit_date" value="<?= date('Y-m-d') ?>" required>
+                            <input type="date" name="visit_date" value="<?= $isDocOrd ? $e($old['visit_date'] ?? date('Y-m-d')) : date('Y-m-d') ?>" required>
                         </div>
                         <div class="form-group">
                             <label>Constantes (TA, poids...)</label>
-                            <input type="text" name="vitals" placeholder="Ex: TA 12/8, 72 kg">
+                            <input type="text" name="vitals" value="<?= $isDocOrd ? $e($old['vitals'] ?? '') : '' ?>" placeholder="Ex: TA 12/8, 72 kg">
                         </div>
                     </div>
                     <div class="form-group">
                         <label>Diagnostic / Observation clinique *</label>
-                        <input type="text" name="diagnosis" placeholder="Ex: Rhinopharyngite aiguë..." required data-validate-minlen="3">
+                        <input type="text" name="diagnosis" value="<?= $isDocOrd ? $e($old['diagnosis'] ?? '') : '' ?>" placeholder="Ex: Rhinopharyngite aiguë..." required data-validate-minlen="3">
                         <small class="field-error"></small>
                     </div>
                     <div class="form-group">
                         <label>Ordonnance *</label>
-                        <textarea name="ordonnance" rows="3" placeholder="Médicaments, posologie, examens à faire..." required data-validate-minlen="3"></textarea>
+                        <textarea name="ordonnance" rows="3" placeholder="Médicaments, posologie, examens à faire..." required data-validate-minlen="3"><?= $isDocOrd ? $e($old['ordonnance'] ?? '') : '' ?></textarea>
                         <small class="field-error"></small>
                     </div>
                     <div>
@@ -330,11 +326,13 @@ foreach ($cabinetFiches as $f) {
             <p class="muted" style="margin-top:0;font-size:0.85rem;">
                 Si vous avez déjà engagé votre secrétaire et qu'elle possède un compte Rendezvouya, saisissez son email pour la relier à votre cabinet.
             </p>
+            <?php $isDocLinkSec = ($old['form'] ?? '') === 'doc_link_sec'; ?>
             <form method="POST" action="index.php?action=doctor_link_secretary" class="form-stack mb-16" data-validate="true" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                <input type="hidden" name="form" value="doc_link_sec">
                 <div class="form-group">
                     <label for="link_sec_email">Email de la secrétaire *</label>
-                    <input type="email" id="link_sec_email" name="secretary_email" placeholder="secretaire@email.tn" required data-validate-type="email">
+                    <input type="email" id="link_sec_email" name="secretary_email" value="<?= $isDocLinkSec ? $e($old['secretary_email'] ?? '') : '' ?>" placeholder="secretaire@email.tn" required data-validate-type="email">
                     <small class="field-error"></small>
                 </div>
                 <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-start;">Rattacher à mon cabinet</button>
