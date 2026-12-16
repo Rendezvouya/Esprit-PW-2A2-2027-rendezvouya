@@ -40,6 +40,13 @@ document.addEventListener('DOMContentLoaded', () => {
             return false;
         }
 
+        // Obligatoire seulement si un autre champ est rempli (mot de passe actuel / nouveau)
+        const requiredWith = document.getElementById(input.dataset.validateRequiredWith || '');
+        if (requiredWith && requiredWith.value !== '' && val === '') {
+            setFieldError(input, 'Saisissez votre mot de passe actuel pour le modifier.');
+            return false;
+        }
+
         const vType = input.dataset.validateType || '';
         if (vType === 'email' && val !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
             setFieldError(input, 'Adresse email invalide.');
@@ -157,7 +164,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!valid) {
                 event.preventDefault();
-                if (firstInvalid) firstInvalid.focus();
+                if (firstInvalid && firstInvalid.type === 'hidden') {
+                    // Un champ caché (créneau) ne reçoit pas le focus : on montre son groupe
+                    firstInvalid.closest('.form-group')?.scrollIntoView({ block: 'center' });
+                } else if (firstInvalid) {
+                    firstInvalid.focus();
+                }
             }
         });
     });

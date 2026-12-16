@@ -72,6 +72,10 @@ class AppointmentModel
     public function getCreatedAt(): string { return $this->createdAt; }
     public function setCreatedAt(string $createdAt): void { $this->createdAt = $createdAt; }
 
+    /** Référence lisible dérivée de l'id : 42 => RDV-000042. */
+    public static function formatReference(int $id): string { return sprintf('RDV-%06d', $id); }
+    public function getReference(): string { return self::formatReference($this->id); }
+
     public static function fromArray(array $row): self
     {
         $rdv = new self();

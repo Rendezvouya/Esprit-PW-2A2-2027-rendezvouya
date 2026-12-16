@@ -425,3 +425,649 @@
         margin-bottom: 0.75rem;
     }
 }
+
+/* --- Profil médecin : en-tête --- */
+.back-link {
+    display: inline-block;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.profile-hero {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 1.75rem;
+    align-items: start;
+    padding-bottom: 2rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--border-strong);
+}
+
+.profile-photo {
+    display: grid;
+    place-items: center;
+    width: 128px;
+    height: 128px;
+    border-radius: var(--radius);
+    object-fit: cover;
+    background: var(--primary);
+    color: #fff;
+    font: 500 3rem var(--font-display);
+}
+
+.profile-identity h1 {
+    margin: 0.6rem 0 0.5rem;
+    font-size: clamp(2rem, 4.4vw, 3.1rem);
+    overflow-wrap: anywhere;
+}
+
+.verified-mark {
+    color: var(--primary);
+    font-size: 0.5em;
+    vertical-align: middle;
+}
+
+.profile-contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.25rem;
+    margin: 0 0 1rem;
+    color: var(--text-muted);
+}
+
+.trust-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.trust-badges li {
+    padding: 0.25rem 0.65rem;
+    border: 1px solid var(--primary);
+    border-radius: var(--radius-sm);
+    color: var(--primary);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.profile-aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1rem;
+}
+
+.profile-tariff {
+    text-align: right;
+}
+
+.profile-tariff strong {
+    display: block;
+    color: var(--primary);
+    font-size: 1.5rem;
+    line-height: 1.3;
+}
+
+.profile-tariff span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+a.favorite-btn:hover {
+    text-decoration: none;
+}
+
+/* --- Profil médecin : contenu à gauche, réservation fixe à droite --- */
+.profile-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 3rem;
+    align-items: start;
+}
+
+/* La réservation est en premier dans le HTML : sur mobile elle suit l'en-tête */
+.booking-card {
+    grid-column: 2;
+    position: sticky;
+    top: 84px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    scroll-margin-top: 84px;
+    padding: 1.25rem 1.25rem 0;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-top: 3px solid var(--primary);
+    border-radius: var(--radius);
+}
+
+.profile-main {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+}
+
+.booking-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.85rem;
+}
+
+.booking-head h2 {
+    margin: 0;
+    font-size: 1.45rem;
+}
+
+.booking-card form {
+    counter-reset: booking-step;
+}
+
+.booking-step {
+    min-width: 0;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    border: 0;
+}
+
+.booking-step legend {
+    counter-increment: booking-step;
+    margin-bottom: 0.45rem;
+    padding: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.booking-step legend::before {
+    content: counter(booking-step) '. ';
+    color: var(--primary);
+}
+
+.visit-types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.date-strip {
+    position: relative;
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 0.4rem;
+    padding: 3px 3px 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.date-pill {
+    position: relative;
+    display: flex;
+    flex: 0 0 66px;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.4rem 0.2rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.form-group .date-pill,
+.date-pill span {
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    line-height: 1.3;
+}
+
+.date-pill strong {
+    color: var(--text);
+    font: 600 1.15rem/1.25 var(--font-mono);
+}
+
+/* Le bouton radio reste utilisable au clavier, il est seulement invisible */
+.date-pill input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.date-pill:hover {
+    border-color: var(--primary);
+}
+
+.date-pill:has(input:checked) {
+    background: var(--primary);
+    border-color: var(--primary);
+}
+
+.date-pill:has(input:checked) :is(span, strong) {
+    color: #fff;
+}
+
+.date-pill:has(input:focus-visible),
+.toggle:has(input:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.booking-card .slot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+}
+
+.booking-card .slot-grid > .muted {
+    grid-column: 1 / -1;
+}
+
+.slot-chip {
+    font-family: var(--font-mono);
+}
+
+/* Le bouton de validation reste visible en bas de la carte */
+.booking-submit {
+    position: sticky;
+    bottom: 0;
+    padding-block: 0.6rem 1.1rem;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+}
+
+.booking-submit p {
+    margin: 0 0 0.5rem;
+    font-size: 0.88rem;
+}
+
+.booking-submit .btn + p {
+    margin: 0.6rem 0 0;
+}
+
+.booking-summary {
+    font-weight: 600;
+}
+
+.booking-summary::first-letter {
+    text-transform: uppercase;
+}
+
+.profile-section {
+    margin-bottom: 2.5rem;
+    padding-bottom: 2.5rem;
+    border-bottom: 1px solid var(--border);
+    scroll-margin-top: 84px;
+}
+
+.profile-section:last-child {
+    margin-bottom: 0;
+    border-bottom: 0;
+}
+
+.profile-section h2 {
+    margin: 0 0 1rem;
+    font-size: 1.65rem;
+}
+
+.profile-section h3 {
+    margin: 1.75rem 0 0.75rem;
+    font-size: 1.15rem;
+}
+
+.accordion {
+    border-bottom: 1px solid var(--border);
+}
+
+.profile-section > .accordion:last-child {
+    border-bottom: 0;
+}
+
+.accordion summary {
+    padding: 0.8rem 0;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.accordion summary:hover {
+    color: var(--primary);
+}
+
+.accordion > :not(summary) {
+    margin: 0 0 1rem;
+}
+
+.accordion ul {
+    padding-left: 1.2rem;
+}
+
+.hours-table {
+    margin-bottom: 1.5rem;
+}
+
+.hours-table :is(th, td) {
+    padding: 0.55rem 0.6rem;
+    font-weight: 500;
+}
+
+.hours-table td {
+    text-align: right;
+}
+
+.hours-table td span {
+    display: inline-block;
+    margin-left: 1rem;
+}
+
+.hours-table .is-today {
+    background: var(--primary-soft);
+}
+
+.hours-table .is-today th {
+    font-weight: 700;
+}
+
+/* --- Profil médecin : avis --- */
+.rating-summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.rating-average {
+    margin: 0;
+}
+
+.rating-average strong {
+    display: block;
+    font: 500 3.4rem/1 var(--font-display);
+}
+
+.rating-bars {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rating-bars li {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) 2rem;
+    gap: 0.75rem;
+    align-items: center;
+    font-size: 0.85rem;
+}
+
+.rating-track {
+    height: 7px;
+    border-radius: 4px;
+    background: var(--surface-subtle);
+    overflow: hidden;
+}
+
+.rating-track span {
+    display: block;
+    height: 100%;
+    background: var(--warning);
+}
+
+.review {
+    padding: 1.1rem 0;
+    border-top: 1px solid var(--border);
+}
+
+.review header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 1rem;
+}
+
+.review p {
+    margin: 0.4rem 0 0;
+}
+
+/* --- Espace patient --- */
+.next-rdv {
+    display: flex;
+    gap: 1.75rem;
+    margin-bottom: 2rem;
+    padding: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+}
+
+.next-rdv h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1.3rem;
+}
+
+.next-rdv p {
+    margin: 0 0 0.75rem;
+}
+
+.next-rdv-date {
+    display: flex;
+    flex: 0 0 120px;
+    flex-direction: column;
+    align-items: center;
+    align-self: flex-start;
+    padding: 1rem 0.5rem;
+    border-radius: var(--radius);
+    background: var(--primary);
+    color: #fff;
+}
+
+.next-rdv-date strong {
+    font: 500 3rem/1.1 var(--font-display);
+}
+
+.next-rdv-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.next-rdv-when {
+    font-size: 1.12rem;
+    font-weight: 600;
+}
+
+.space-tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border-strong);
+}
+
+.space-tabs a {
+    padding: 0.75rem 1rem;
+    border-bottom: 3px solid transparent;
+    color: var(--text-muted);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.space-tabs a:hover {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.space-tabs a:focus-visible {
+    outline-offset: -2px;
+}
+
+.space-tabs a[aria-current] {
+    border-bottom-color: var(--primary);
+    color: var(--primary);
+}
+
+.space-tabs .mono {
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.rdv-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rdv-list > li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    padding: 1rem 0;
+    border-top: 1px solid var(--border);
+}
+
+.rdv-list > li > .rdv-actions {
+    flex: 0 1 380px;
+}
+
+.rdv-actions .accordion {
+    border-bottom: 0;
+}
+
+.rdv-notes {
+    display: block;
+    white-space: pre-line;
+}
+
+.privacy-note {
+    margin-top: 2rem;
+    font-size: 0.88rem;
+}
+
+/* --- Mon profil : carte personnelle à gauche, formulaire à droite --- */
+.account-columns {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.account-aside {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.account-card .profile-photo {
+    width: 88px;
+    height: 88px;
+    font-size: 2.2rem;
+}
+
+.account-card h2 {
+    margin: 1rem 0 0.4rem;
+    font-size: 1.4rem;
+    overflow-wrap: anywhere;
+}
+
+.account-card dl {
+    margin: 1.25rem 0 0;
+}
+
+.account-card dt {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.account-card dd {
+    margin: 0 0 0.7rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.security-card h2 {
+    font-size: 1.15rem;
+}
+
+.security-card ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.security-card li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 0;
+    border-top: 1px solid var(--border);
+    font-size: 0.86rem;
+}
+
+.security-card strong {
+    font-weight: 500;
+}
+
+@media (max-width: 960px) {
+    .profile-columns,
+    .account-columns {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2rem;
+    }
+    .booking-card,
+    .profile-main {
+        grid-column: 1;
+        grid-row: auto;
+    }
+    .booking-card {
+        position: static;
+        max-height: none;
+    }
+    .booking-submit {
+        position: static;
+    }
+}
+
+@media (max-width: 640px) {
+    .profile-hero {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 1rem;
+    }
+    .profile-photo {
+        width: 72px;
+        height: 72px;
+        font-size: 1.8rem;
+    }
+    .profile-identity {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+    .profile-aside {
+        flex-direction: row-reverse;
+        align-items: flex-start;
+        justify-content: space-between;
+    }
+    .profile-tariff {
+        text-align: left;
+    }
+    .rating-summary {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    .next-rdv {
+        flex-direction: column;
+        gap: 1rem;
+    }
+    .next-rdv-date {
+        flex: none;
+        flex-direction: row;
+        align-self: stretch;
+        justify-content: center;
+        gap: 0.6rem;
+        padding: 0.5rem;
+    }
+    .next-rdv-date strong {
+        font-size: 1.6rem;
+    }
+}

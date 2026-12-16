@@ -806,8 +806,14 @@ class AuthController extends Controller
         if (mb_strlen($fullName) < 3 || mb_strlen($fullName) > 120) {
             $errors[] = 'Le nom complet doit comporter entre 3 et 120 caractères.';
         }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 120) {
             $errors[] = 'Adresse email invalide.';
+        }
+        if (mb_strlen($address) > 255) {
+            $errors[] = 'L\'adresse ne doit pas dépasser 255 caractères.';
+        }
+        if (abs($latitude ?? 0.0) > 90 || abs($longitude ?? 0.0) > 180) {
+            $errors[] = 'Coordonnées GPS invalides.';
         }
         $cleanPhone = preg_replace('/\s+/', '', $phone);
         if ($cleanPhone !== '' && !preg_match('/^[0-9]{8}$/', $cleanPhone)) {

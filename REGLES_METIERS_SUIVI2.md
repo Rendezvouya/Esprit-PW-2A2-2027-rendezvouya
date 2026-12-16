@@ -36,7 +36,11 @@ Chaque binôme d'entités est relié par clé étrangère (`FOREIGN KEY ... ON D
    - Protection du dernier administrateur : impossible de supprimer son propre compte admin connecté ni de supprimer/rétrograder le dernier administrateur actif.
 2. **Contraintes Calendrier RDV (`FrontController`)** :
    - Date de rendez-vous obligatoirement >= date du jour.
-   - **Anti-double réservation** : blocage automatique si le médecin possède déjà un RDV non annulé sur le même couple `(appointment_date, appointment_time)` (vérifié à la création ET lors de la reprogrammation).
+   - **Anti-double réservation** : blocage automatique si le médecin possède déjà un RDV non annulé sur le même couple `(appointment_date, appointment_time)` (vérifié à la création ET lors de la reprogrammation). La vérification et l'écriture sont dans une même transaction, avec `SELECT ... FOR UPDATE` sur la ligne du médecin : si deux patients valident en même temps, un seul obtient le créneau.
+   - **Créneaux** : ils suivent la durée de la spécialité (20 à 60 min), et un créneau déjà passé est refusé. Un rendez-vous annulé ou terminé ne peut plus être déplacé.
+   - **Type de visite** : cabinet, téléconsultation ou domicile, limité aux services cochés par le médecin. Il est écrit en première ligne de `appointments.notes`.
+   - **Référence** : `RDV-000042`, calculée depuis l'id (`AppointmentModel::getReference()`), sans colonne en base.
+   - **Export agenda** (`appointment_ics`) : fichier `.ics` réservé au patient, au médecin du rendez-vous et à l'admin. Le motif et les notes n'y figurent pas.
 3. **Contraintes E-Commerce & Stock (`FrontController` / `AdminController`)** :
    - Vérification du stock avant ajout au panier et décrémentation atomique sous transaction PDO (`beginTransaction` / `commit` / `rollBack`) lors du paiement.
    - Validation stricte téléphone tunisien (8 chiffres), format carte bancaire/e-Dinar (12-19 chiffres, `MM/AA`, CVV 3-4 chiffres).

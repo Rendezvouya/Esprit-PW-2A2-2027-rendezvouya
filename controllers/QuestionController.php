@@ -83,6 +83,25 @@ class QuestionController extends Controller
         return array_map([QuestionModel::class, 'fromArray'], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
+    /**
+     * Questions publiques auxquelles ce médecin a répondu, pour son profil.
+     * @return QuestionModel[]
+     */
+    public function getQuestionsAnsweredBy(int $doctorId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT DISTINCT q.*
+             FROM questions q
+             JOIN question_answers qa ON qa.question_id = q.id
+             WHERE qa.doctor_id = :doctor_id AND qa.status = 'published'
+               AND q.status IN ('published', 'answered', 'closed')
+             ORDER BY q.created_at DESC
+             LIMIT 5"
+        );
+        $stmt->execute([':doctor_id' => $doctorId]);
+        return array_map([QuestionModel::class, 'fromArray'], $stmt->fetchAll());
+    }
+
     /** Une question en attente est visible seulement par son auteur et par l'admin. */
     public function findVisibleQuestion(int $id, int $viewerId, bool $isAdmin): ?QuestionModel
     {

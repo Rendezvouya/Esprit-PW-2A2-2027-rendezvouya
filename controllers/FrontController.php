@@ -33,6 +33,30 @@ class FrontController extends Controller
         'open_24_7'        => 'Disponible 24h/24',
     ];
 
+    /** Types de visite proposés à la réservation : valeur du formulaire => libellé affiché. */
+    public const VISIT_TYPES = [
+        'cabinet'          => 'Cabinet (présentiel)',
+        'teleconsultation' => 'Téléconsultation',
+        'home_visit'       => 'Visite à domicile',
+    ];
+
+    /** Le type de visite est écrit en première ligne des notes (pas de nouvelle colonne en base). */
+    private const VISIT_TYPE_PREFIX = 'Type de visite : ';
+
+    /** Horaires de réservation, tous les jours : [début, fin]. Lus par les créneaux et par le profil. */
+    public const OPENING_WINDOWS = [['08:30', '12:30'], ['14:00', '17:30']];
+
+    /** Statuts d'un rendez-vous : valeur en base => [libellé, classe du badge]. */
+    public const APPOINTMENT_STATUSES = [
+        'confirmed' => ['Confirmé', 'badge-success'],
+        'pending'   => ['En attente', 'badge-warning'],
+        'completed' => ['Terminé', 'badge-info'],
+        'cancelled' => ['Annulé', 'badge-danger'],
+    ];
+
+    public const DAYS_FR = [1 => 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+    public const MONTHS_FR = [1 => 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
     /** Médecins + services proposés + moyenne des avis approuvés (2 LEFT JOIN). */
     private const DOCTOR_SELECT = "SELECT u.*, s.teleconsultation, s.home_visit, s.open_24_7, r.rating_avg, r.rating_count
         FROM users u
@@ -76,6 +100,40 @@ class FrontController extends Controller
             'Neurologie'         => ['icon' => 'fa-head-side-virus',  'simple_fr' => 'Migraines, nerfs et système nerveux.'],
             'Psychothérapie'     => ['icon' => 'fa-comments',         'simple_fr' => 'Thérapie comportementale et suivi psychologique.'],
         ];
+    }
+
+    /**
+     * Actes courants d'une spécialité (information générale affichée sur le profil).
+     * @return string[]
+     */
+    public static function getSpecialtyActs(string $specialty): array
+    {
+        return [
+            'Médecine Générale'  => ['Consultation et examen clinique', 'Suivi des maladies chroniques', 'Vaccination', 'Certificat médical'],
+            'Cardiologie'        => ['Électrocardiogramme (ECG)', 'Échographie cardiaque', 'Holter tensionnel ou rythmique', 'Suivi de l\'hypertension'],
+            'Dermatologie'       => ['Dermatoscopie des grains de beauté', 'Traitement de l\'acné et de l\'eczéma', 'Cryothérapie', 'Biopsie cutanée'],
+            'Pédiatrie'          => ['Suivi de croissance', 'Vaccination de l\'enfant', 'Consultation du nouveau-né', 'Maladies infantiles'],
+            'Ophtalmologie'      => ['Examen de la vue', 'Fond d\'œil', 'Mesure de la tension oculaire', 'Prescription de lunettes'],
+            'ORL'                => ['Audiogramme', 'Examen des vertiges', 'Traitement des otites et sinusites', 'Nasofibroscopie'],
+            'Gynécologie'        => ['Suivi de grossesse', 'Échographie pelvienne et obstétricale', 'Frottis de dépistage', 'Contraception'],
+            'Orthopédie'         => ['Traitement des fractures et entorses', 'Infiltration articulaire', 'Suivi de l\'arthrose', 'Avis chirurgical'],
+            'Gastro-entérologie' => ['Fibroscopie', 'Coloscopie', 'Suivi des maladies du foie', 'Traitement du reflux'],
+            'Endocrinologie'     => ['Suivi du diabète', 'Bilan de la thyroïde', 'Échographie thyroïdienne', 'Troubles hormonaux'],
+            'Psychiatrie'        => ['Première évaluation', 'Suivi de l\'anxiété et de la dépression', 'Troubles du sommeil', 'Suivi du traitement'],
+            'Neurologie'         => ['Consultation migraine', 'Électroencéphalogramme (EEG)', 'Électromyogramme (EMG)', 'Suivi de l\'épilepsie'],
+            'Psychothérapie'     => ['Premier entretien', 'Thérapie comportementale et cognitive', 'Gestion du stress', 'Suivi individuel'],
+        ][$specialty] ?? ['Consultation et examen clinique', 'Suivi médical', 'Certificat médical'];
+    }
+
+    /** « 2026-12-29 » => « mardi 29 décembre 2026 ». */
+    public static function formatDateFr(string $date): string
+    {
+        $time = strtotime($date);
+        if ($time === false) {
+            return $date;
+        }
+        return self::DAYS_FR[(int) date('N', $time)] . ' ' . date('j', $time) . ' '
+            . self::MONTHS_FR[(int) date('n', $time)] . ' ' . date('Y', $time);
     }
 
     /**
@@ -228,8 +286,9 @@ class FrontController extends Controller
     }
 
     /**
-     * Génère les créneaux horaires exacts (matin 08:30–12:30, après-midi 14:00–17:30)
+     * Génère les créneaux horaires exacts (OPENING_WINDOWS : matin 08:30–12:30, après-midi 14:00–17:30)
      * espacés de la durée de la spécialité, avec état libre / occupé pour une date donnée.
+     * Les créneaux déjà passés ne sont pas proposés.
      */
     public function getDoctorScheduleSlots(int $doctorId, string $specialty, string $date): array
     {
@@ -248,16 +307,17 @@ class FrontController extends Controller
         }
 
         $slots = [];
-        $windows = [
-            [8 * 60 + 30, 12 * 60 + 30],  // 08:30 -> 12:30
-            [14 * 60,     17 * 60 + 30],  // 14:00 -> 17:30
-        ];
+        $now = date('Y-m-d H:i');
 
-        foreach ($windows as [$startMin, $endMin]) {
+        foreach (self::OPENING_WINDOWS as [$start, $end]) {
+            // Heures converties en minutes depuis minuit : '08:30' => 510
+            $startMin = (int) substr($start, 0, 2) * 60 + (int) substr($start, 3, 2);
+            $endMin = (int) substr($end, 0, 2) * 60 + (int) substr($end, 3, 2);
             for ($m = $startMin; $m + $duration <= $endMin; $m += $duration) {
-                $h = str_pad((string) intdiv($m, 60), 2, '0', STR_PAD_LEFT);
-                $min = str_pad((string) ($m % 60), 2, '0', STR_PAD_LEFT);
-                $timeStr = "{$h}:{$min}";
+                $timeStr = sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
+                if ("{$date} {$timeStr}" <= $now) {
+                    continue;
+                }
                 $slots[] = [
                     'time'      => $timeStr,
                     'available' => !isset($booked[$timeStr]),
@@ -272,51 +332,96 @@ class FrontController extends Controller
         ];
     }
 
+    /** Date réelle au format AAAA-MM-JJ (refuse 2026-02-31), aujourd'hui ou future. */
+    private function isBookableDate(string $date): bool
+    {
+        $parsed = DateTime::createFromFormat('!Y-m-d', $date);
+        return $parsed !== false && $parsed->format('Y-m-d') === $date && $date >= date('Y-m-d');
+    }
+
+    /**
+     * Verrouille la ligne du médecin jusqu'au commit : deux patients qui valident
+     * le même créneau en même temps passent l'un après l'autre.
+     */
+    private function lockDoctorAgenda(int $doctorId): void
+    {
+        $this->db->prepare('SELECT id FROM users WHERE id = :id FOR UPDATE')->execute([':id' => $doctorId]);
+    }
+
+    /** Créneau déjà pris par un rendez-vous non annulé ($ignoreId : le rendez-vous que l'on déplace). */
+    private function isSlotTaken(int $doctorId, string $date, string $time, int $ignoreId = 0): bool
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) FROM appointments
+             WHERE doctor_id = :doc_id AND appointment_date = :dt AND appointment_time = :tm
+               AND status != 'cancelled' AND id != :ignore_id"
+        );
+        $stmt->execute([':doc_id' => $doctorId, ':dt' => $date, ':tm' => $time, ':ignore_id' => $ignoreId]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    /**
+     * Types de visite acceptés par ce médecin (le cabinet est toujours proposé).
+     * @return array<string, string> valeur => libellé
+     */
+    public static function getSupportedVisitTypes(UserModel $doctor): array
+    {
+        $types = self::VISIT_TYPES;
+        if (!$doctor->isTeleconsultation()) {
+            unset($types['teleconsultation']);
+        }
+        if (!$doctor->isHomeVisit()) {
+            unset($types['home_visit']);
+        }
+        return $types;
+    }
+
+    /** Libellé du type de visite d'un rendez-vous, lu en première ligne des notes. */
+    public static function getVisitTypeLabel(AppointmentModel $rdv): string
+    {
+        $firstLine = explode("\n", $rdv->getNotes())[0];
+        return str_starts_with($firstLine, self::VISIT_TYPE_PREFIX)
+            ? substr($firstLine, strlen(self::VISIT_TYPE_PREFIX))
+            : self::VISIT_TYPES['cabinet'];
+    }
+
     public function bookAppointment(int $patientId, array $post): array
     {
         $errors = [];
         $doctorId = (int) ($post['doctor_id'] ?? 0);
         $date = trim((string) ($post['appointment_date'] ?? ''));
         $time = trim((string) ($post['appointment_time'] ?? ''));
+        $visitType = trim((string) ($post['visit_type'] ?? 'cabinet'));
         $reason = trim((string) ($post['visit_reason'] ?? ''));
         $cnamCard = trim((string) ($post['cnam_card_type'] ?? 'jaune'));
         $notes = trim((string) ($post['notes'] ?? ''));
 
-        $doctor = $this->auth->findById($doctorId);
-        if ($doctor === null || $doctor->getRole() !== 'doctor') {
+        $doctor = $this->getDoctorById($doctorId);
+        if ($doctor === null) {
             $errors[] = 'Médecin sélectionné introuvable.';
+        } elseif (!isset(self::getSupportedVisitTypes($doctor)[$visitType])) {
+            $errors[] = 'Ce médecin ne propose pas ce type de visite.';
         }
 
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date < date('Y-m-d')) {
+        if (!$this->isBookableDate($date)) {
             $errors[] = 'La date du rendez-vous doit être aujourd\'hui ou une date future.';
-        }
-
-        if ($doctor !== null) {
+        } elseif ($doctor !== null) {
             $schedule = $this->getDoctorScheduleSlots($doctorId, $doctor->getSpecialty(), $date);
             $allowedSlots = array_column($schedule['slots'], 'time');
             if (!in_array($time, $allowedSlots, true)) {
-                $errors[] = 'Créneau horaire invalide pour la durée de consultation (' . $schedule['duration'] . ' min) de cette spécialité.';
+                $errors[] = 'Créneau horaire invalide ou déjà passé (séances de ' . $schedule['duration'] . ' min pour cette spécialité).';
             }
         }
 
         if (mb_strlen($reason) < 3 || mb_strlen($reason) > 150) {
             $errors[] = 'Veuillez préciser le motif de la consultation (3 à 150 caractères).';
         }
+        if (mb_strlen($notes) > 500) {
+            $errors[] = 'Les notes ne doivent pas dépasser 500 caractères.';
+        }
 
         if (!in_array($cnamCard, ['jaune', 'rouge', 'apci', 'none'], true)) {
             $cnamCard = 'jaune';
-        }
-
-        // Vérifie l'absence de double réservation pour ce médecin sur ce créneau actif
-        if (empty($errors)) {
-            $check = $this->db->prepare(
-                "SELECT COUNT(*) FROM appointments
-                 WHERE doctor_id = :doc_id AND appointment_date = :dt AND appointment_time = :tm AND status != 'cancelled'"
-            );
-            $check->execute([':doc_id' => $doctorId, ':dt' => $date, ':tm' => $time]);
-            if ((int) $check->fetchColumn() > 0) {
-                $errors[] = 'Ce créneau est déjà réservé chez ce médecin. Choisissez un autre horaire.';
-            }
         }
 
         if (!empty($errors)) {
@@ -324,6 +429,14 @@ class FrontController extends Controller
         }
 
         $sim = $this->simulateCnam($doctor->getConsultationFee(), $cnamCard);
+
+        // Vérification du créneau et insertion dans la même transaction : pas de double réservation
+        $this->db->beginTransaction();
+        $this->lockDoctorAgenda($doctorId);
+        if ($this->isSlotTaken($doctorId, $date, $time)) {
+            $this->db->rollBack();
+            return ['success' => false, 'errors' => ['Ce créneau est déjà réservé chez ce médecin. Choisissez un autre horaire.']];
+        }
 
         $stmt = $this->db->prepare(
             "INSERT INTO appointments (patient_id, doctor_id, appointment_date, appointment_time, visit_reason, cnam_card_type, estimated_reimbursement, patient_pay_rest, status, notes)
@@ -338,16 +451,22 @@ class FrontController extends Controller
             ':card'       => $cnamCard,
             ':reimb'      => $sim['reimbursement'],
             ':rest'       => $sim['patient_pay'],
-            ':notes'      => $notes,
+            ':notes'      => trim(self::VISIT_TYPE_PREFIX . self::VISIT_TYPES[$visitType] . "\n" . $notes),
         ]);
+        $reference = AppointmentModel::formatReference((int) $this->db->lastInsertId());
+        $this->db->commit();
 
         $this->auth->logHistory(
             $patientId,
             'RDV_BOOKED',
-            'RDV confirmé le ' . $date . ' à ' . $time . ' avec ' . $doctor->getDisplayName()
+            'RDV ' . $reference . ' confirmé le ' . $date . ' à ' . $time . ' avec ' . $doctor->getDisplayName()
         );
 
-        return ['success' => true, 'message' => 'Rendez-vous confirmé avec ' . $doctor->getDisplayName() . " le {$date} à {$time}."];
+        return [
+            'success' => true,
+            'message' => 'Rendez-vous confirmé avec ' . $doctor->getDisplayName() . ' le ' . self::formatDateFr($date)
+                . " à {$time}. Votre référence : {$reference}.",
+        ];
     }
 
     public function rescheduleAppointment(int $appointmentId, int $userId, array $post): array
@@ -356,31 +475,38 @@ class FrontController extends Controller
         $time = trim((string) ($post['appointment_time'] ?? ''));
         $reason = trim((string) ($post['visit_reason'] ?? ''));
 
-        $allowedSlots = ['08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date < date('Y-m-d')) {
+        if (!$this->isBookableDate($date)) {
             return ['success' => false, 'errors' => ['La nouvelle date doit être aujourd\'hui ou future.']];
-        }
-        if (!in_array($time, $allowedSlots, true)) {
-            return ['success' => false, 'errors' => ['Créneau horaire invalide.']];
         }
         if (mb_strlen($reason) < 3 || mb_strlen($reason) > 150) {
             return ['success' => false, 'errors' => ['Motif invalide (3 à 150 caractères).']];
         }
 
-        $find = $this->db->prepare('SELECT doctor_id FROM appointments WHERE id = :id AND patient_id = :uid LIMIT 1');
+        // Un rendez-vous annulé ou terminé ne se déplace plus
+        $find = $this->db->prepare(
+            "SELECT a.doctor_id, d.specialty
+             FROM appointments a
+             JOIN users d ON a.doctor_id = d.id
+             WHERE a.id = :id AND a.patient_id = :uid AND a.status IN ('pending', 'confirmed')"
+        );
         $find->execute([':id' => $appointmentId, ':uid' => $userId]);
         $row = $find->fetch();
         if (!$row) {
-            return ['success' => false, 'errors' => ['Rendez-vous introuvable ou non autorisé.']];
+            return ['success' => false, 'errors' => ['Rendez-vous introuvable, déjà clôturé ou non autorisé.']];
+        }
+
+        // Mêmes créneaux que la réservation : ils dépendent de la durée de la spécialité
+        $doctorId = (int) $row['doctor_id'];
+        $schedule = $this->getDoctorScheduleSlots($doctorId, (string) $row['specialty'], $date);
+        if (!in_array($time, array_column($schedule['slots'], 'time'), true)) {
+            return ['success' => false, 'errors' => ['Créneau horaire invalide ou déjà passé.']];
         }
 
         // Règle métier : anti-double réservation sur le nouveau créneau
-        $check = $this->db->prepare(
-            "SELECT COUNT(*) FROM appointments
-             WHERE doctor_id = :doc_id AND appointment_date = :dt AND appointment_time = :tm AND status != 'cancelled' AND id != :id"
-        );
-        $check->execute([':doc_id' => (int) $row['doctor_id'], ':dt' => $date, ':tm' => $time, ':id' => $appointmentId]);
-        if ((int) $check->fetchColumn() > 0) {
+        $this->db->beginTransaction();
+        $this->lockDoctorAgenda($doctorId);
+        if ($this->isSlotTaken($doctorId, $date, $time, $appointmentId)) {
+            $this->db->rollBack();
             return ['success' => false, 'errors' => ['Ce créneau est déjà occupé chez ce médecin.']];
         }
 
@@ -390,11 +516,108 @@ class FrontController extends Controller
              WHERE id = :id AND patient_id = :uid"
         );
         $stmt->execute([':dt' => $date, ':tm' => $time, ':reason' => $reason, ':id' => $appointmentId, ':uid' => $userId]);
+        $this->db->commit();
 
-        $this->auth->logHistory($userId, 'RDV_UPDATED', "Reprogrammation du RDV #{$appointmentId} au {$date} à {$time}");
-        return ['success' => true, 'message' => "Rendez-vous #{$appointmentId} reprogrammé au {$date} à {$time}."];
+        $reference = AppointmentModel::formatReference($appointmentId);
+        $this->auth->logHistory($userId, 'RDV_UPDATED', "Reprogrammation du RDV {$reference} au {$date} à {$time}");
+        return ['success' => true, 'message' => "Rendez-vous {$reference} déplacé au " . self::formatDateFr($date) . " à {$time}."];
     }
 
+    /** Rendez-vous lisible par son patient, son médecin ou un administrateur ; sinon null. */
+    public function findAppointmentForUser(int $appointmentId, int $userId, bool $isAdmin): ?AppointmentModel
+    {
+        $stmt = $this->db->prepare(
+            "SELECT a.*, p.full_name AS patient_name, TRIM(CONCAT(d.doctor_title, ' ', d.full_name)) AS doctor_name, d.specialty AS doctor_specialty, d.governorate AS doctor_governorate
+             FROM appointments a
+             JOIN users p ON a.patient_id = p.id
+             JOIN users d ON a.doctor_id = d.id
+             WHERE a.id = :id"
+        );
+        $stmt->execute([':id' => $appointmentId]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            return null;
+        }
+        $rdv = AppointmentModel::fromArray($row);
+        $isConcerned = $rdv->getPatientId() === $userId || $rdv->getDoctorId() === $userId;
+        return $isConcerned || $isAdmin ? $rdv : null;
+    }
+
+    /**
+     * Fichier iCalendar (RFC 5545) d'un rendez-vous, lisible par Google Agenda, Apple Calendrier et Outlook.
+     * Le motif et les notes n'y figurent pas : un agenda est souvent partagé.
+     */
+    public static function buildAppointmentIcs(AppointmentModel $rdv, UserModel $doctor): string
+    {
+        // Les caractères \ ; , et les retours à la ligne ont un sens dans ce format
+        $escape = static fn (string $text): string => str_replace(
+            ['\\', ';', ',', "\r\n", "\n", "\r"],
+            ['\\\\', '\\;', '\\,', '\\n', '\\n', ''],
+            $text
+        );
+
+        $utc = new DateTimeZone('UTC');
+        $start = new DateTimeImmutable($rdv->getAppointmentDate() . ' ' . $rdv->getAppointmentTime(), new DateTimeZone('Africa/Tunis'));
+        $end = $start->modify('+' . self::getSpecialtyDurationMinutes($doctor->getSpecialty()) . ' minutes');
+
+        $visitType = self::getVisitTypeLabel($rdv);
+        $location = $visitType === self::VISIT_TYPES['cabinet']
+            ? ($doctor->getAddress() ?: $doctor->getGovernorate())
+            : $visitType;
+        $status = ['pending' => 'TENTATIVE', 'cancelled' => 'CANCELLED'][$rdv->getStatus()] ?? 'CONFIRMED';
+
+        $lines = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//Rendezvouya//Rendez-vous medical//FR',
+            'CALSCALE:GREGORIAN',
+            'METHOD:PUBLISH',
+            'BEGIN:VEVENT',
+            'UID:rdv-' . $rdv->getId() . '@rendezvouya.tn',
+            'DTSTAMP:' . gmdate('Ymd\THis\Z'),
+            'DTSTART:' . $start->setTimezone($utc)->format('Ymd\THis\Z'),
+            'DTEND:' . $end->setTimezone($utc)->format('Ymd\THis\Z'),
+            'SUMMARY:' . $escape('Rendez-vous médical — ' . $doctor->getDisplayName()),
+            'LOCATION:' . $escape($location),
+            'DESCRIPTION:' . $escape('Référence : ' . $rdv->getReference() . "\nType de visite : " . $visitType . "\nTéléphone : " . ($doctor->getPhone() ?: 'non renseigné')),
+            'STATUS:' . $status,
+            'END:VEVENT',
+            'END:VCALENDAR',
+        ];
+
+        // Une ligne dépasse rarement 75 octets : la suite commence alors par une espace
+        $output = '';
+        foreach ($lines as $line) {
+            while (strlen($line) > 75) {
+                $part = mb_strcut($line, 0, 75, 'UTF-8');
+                $output .= $part . "\r\n";
+                $line = ' ' . substr($line, strlen($part));
+            }
+            $output .= $line . "\r\n";
+        }
+        return $output;
+    }
+
+    /**
+     * Sépare les rendez-vous à venir (du plus proche au plus lointain) de l'historique (du plus récent au plus ancien).
+     * @param AppointmentModel[] $appointments triés par date croissante
+     * @return array{0: AppointmentModel[], 1: AppointmentModel[]}
+     */
+    public static function splitUpcomingAndPast(array $appointments): array
+    {
+        $now = date('Y-m-d H:i');
+        $upcoming = [];
+        $past = [];
+        foreach ($appointments as $rdv) {
+            $isActive = in_array($rdv->getStatus(), ['confirmed', 'pending'], true);
+            if ($isActive && $rdv->getAppointmentDate() . ' ' . $rdv->getAppointmentTime() >= $now) {
+                $upcoming[] = $rdv;
+            } else {
+                $past[] = $rdv;
+            }
+        }
+        return [$upcoming, array_reverse($past)];
+    }
     public function cancelAppointment(int $appointmentId, int $userId): array
     {
         $stmt = $this->db->prepare(

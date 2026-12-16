@@ -1,78 +1,111 @@
 /**
  * Rendezvouya — Sélecteur dynamique des créneaux disponibles par médecin & spécialité
  * Charge les créneaux réels (libres / occupés) depuis index.php?action=doctor_slots
+ * La date vient d'un <input type="date"> (annuaire) ou des 14 jours à cocher (profil médecin).
  */
 document.addEventListener('DOMContentLoaded', () => {
-    const pickers = document.querySelectorAll('.js-slot-picker[data-doctor-id]');
-    if (!pickers.length) return;
+    const showMessage = (grid, text) => {
+        grid.innerHTML = '<span class="muted" style="font-size:0.82rem;"></span>';
+        grid.firstChild.textContent = text;
+    };
 
-    const loadSlots = async (picker) => {
-        const doctorId = picker.dataset.doctorId;
-        const form = picker.closest('form');
-        if (!form || !doctorId) return;
+    // Récapitulatif « mardi 29 décembre 2026 à 10:00, Téléconsultation » (profil médecin)
+    const updateSummary = (form) => {
+        const summary = form.querySelector('.js-booking-summary');
+        if (!summary) return;
+        const time = form.elements.appointment_time.value;
+        const day = form.querySelector('input[name="appointment_date"]:checked').dataset.label;
+        const type = form.querySelector('input[name="visit_type"]:checked').dataset.label;
+        summary.textContent = time ? `${day} à ${time}, ${type}` : 'Choisissez un créneau libre.';
+    };
 
-        const dateInput = form.querySelector('input[name="appointment_date"]');
-        const timeInput = form.querySelector('input[name="appointment_time"]');
-        const durationLabel = picker.querySelector('.js-slot-duration');
+    const loadSlots = async (picker, form) => {
+        const timeInput = form.elements.appointment_time;
+        const durationLabel = form.querySelector('.js-slot-duration');
         const grid = picker.querySelector('.js-slot-grid');
-        if (!dateInput || !timeInput || !grid) return;
+        const dateVal = form.elements.appointment_date.value;
+        if (!grid || !dateVal) return;
 
-        const dateVal = dateInput.value;
-        if (!dateVal) return;
+        const selectSlot = (button, time) => {
+            grid.querySelectorAll('.slot-chip').forEach((chip) => {
+                chip.classList.toggle('slot-chip--selected', chip === button);
+                chip.setAttribute('aria-pressed', String(chip === button));
+            });
+            timeInput.value = time;
+            timeInput.dispatchEvent(new Event('input')); // efface l'erreur « champ obligatoire »
+            updateSummary(form);
+        };
 
-        grid.innerHTML = '<span class="muted" style="font-size:0.8rem;">Chargement des créneaux...</span>';
+        // Garde le jour choisi au milieu du bandeau (profil médecin)
+        const pill = picker.querySelector('.date-pill:has(input:checked)');
+        if (pill) {
+            const strip = pill.parentElement;
+            strip.scrollLeft = pill.offsetLeft - (strip.clientWidth - pill.offsetWidth) / 2;
+        }
+
+        showMessage(grid, 'Chargement des créneaux...');
         timeInput.value = '';
+        updateSummary(form);
 
         try {
             const resp = await fetch(
-                `index.php?action=doctor_slots&doctor_id=${encodeURIComponent(doctorId)}&date=${encodeURIComponent(dateVal)}`,
+                `index.php?action=doctor_slots&doctor_id=${encodeURIComponent(picker.dataset.doctorId)}&date=${encodeURIComponent(dateVal)}`,
                 { credentials: 'same-origin' }
             );
             const data = await resp.json();
+            // L'utilisateur a changé de date pendant le chargement : cette réponse est périmée
+            if (form.elements.appointment_date.value !== dateVal) return;
+
             if (durationLabel && data.duration) {
                 durationLabel.textContent = `Séance : ${data.duration} min`;
             }
 
             const slots = Array.isArray(data.slots) ? data.slots : [];
-            grid.innerHTML = '';
-            let firstSelected = false;
+            const freeSlots = slots.filter((slot) => slot.available);
+            if (!freeSlots.length) {
+                showMessage(grid, 'Aucun créneau libre à cette date. Choisissez un autre jour.');
+                return;
+            }
+            // Créneau présélectionné : celui déjà choisi avant une erreur, sinon le premier libre
+            const preferred = freeSlots.find((slot) => slot.time === picker.dataset.selectedTime) || freeSlots[0];
 
+            grid.innerHTML = '';
             slots.forEach((slot) => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'slot-chip' + (slot.available ? '' : ' slot-chip--booked');
-                btn.textContent = slot.available ? slot.time : `${slot.time} (Occupé)`;
+                btn.textContent = slot.time;
                 btn.disabled = !slot.available;
+                grid.appendChild(btn);
 
                 if (slot.available) {
-                    if (!firstSelected) {
-                        btn.classList.add('slot-chip--selected');
-                        timeInput.value = slot.time;
-                        firstSelected = true;
-                    }
-                    btn.addEventListener('click', () => {
-                        grid.querySelectorAll('.slot-chip--selected').forEach((el) => el.classList.remove('slot-chip--selected'));
-                        btn.classList.add('slot-chip--selected');
-                        timeInput.value = slot.time;
-                    });
+                    btn.addEventListener('click', () => selectSlot(btn, slot.time));
+                    if (slot === preferred) selectSlot(btn, slot.time);
+                } else {
+                    btn.title = 'Déjà réservé';
+                    btn.setAttribute('aria-label', `${slot.time}, déjà réservé`);
                 }
-                grid.appendChild(btn);
             });
-
-            if (!firstSelected) {
-                grid.innerHTML = '<span class="muted" style="font-size:0.82rem;">Aucun créneau libre à cette date. Choisissez un autre jour.</span>';
-            }
         } catch (err) {
-            grid.innerHTML = '<span class="muted" style="font-size:0.82rem;">Impossible de charger les créneaux.</span>';
+            showMessage(grid, 'Impossible de charger les créneaux. Rechargez la page.');
         }
     };
 
-    pickers.forEach((picker) => {
+    document.querySelectorAll('.js-slot-picker[data-doctor-id]').forEach((picker) => {
         const form = picker.closest('form');
-        const dateInput = form ? form.querySelector('input[name="appointment_date"]') : null;
-        if (dateInput) {
-            dateInput.addEventListener('change', () => loadSlots(picker));
+        if (!form) return;
+
+        form.addEventListener('change', (event) => {
+            if (event.target.name === 'appointment_date') loadSlots(picker, form);
+            if (event.target.name === 'visit_type') updateSummary(form);
+        });
+
+        // Formulaire replié (« Déplacer ce rendez-vous ») : on charge seulement à l'ouverture
+        const details = picker.closest('details');
+        if (details && !details.open) {
+            details.addEventListener('toggle', () => loadSlots(picker, form), { once: true });
+        } else {
+            loadSlots(picker, form);
         }
-        loadSlots(picker);
     });
 });
