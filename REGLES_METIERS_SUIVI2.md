@@ -16,6 +16,14 @@ Chaque binôme d'entités est relié par clé étrangère (`FOREIGN KEY ... ON D
 | **`clinic_offers` ↔ `candidatures`** (`JOIN clinic_offers o ON c.offer_id = o.id`) | **C** : Déposer une candidature (`apply_offer`) <br>**R** : Filtrer les offres & suivre mes candidatures (`offers`) | **C** : Publier une offre clinique (`admin_offer_create`) <br>**R / U** : Superviser & accepter/refuser les candidatures (`admin_candidature_status`). |
 | **`product_categories` ↔ `products`** (`JOIN product_categories c ON p.category_id = c.id`) | **R** : Parcourir catalogue filtré par catégorie (`store`) <br>**C / U / D** : Panier & commande (`cart_add`, `cart_remove`, `checkout`) | **C** : Ajouter catégorie (`admin_category_create`) & produit (`admin_product_create`) <br>**R / U / D** : Modifier prix/stock (`admin_product_update`) & supprimer produit (`admin_product_delete`). |
 
+### Modules inspirés de Med.tn
+
+| Entités liées | Front Office | Back Office (`requireRole('admin')`) |
+| :--- | :--- | :--- |
+| **`questions` ↔ `question_answers` ↔ `users`** | **C** : poser une question (`question_save`), répondre (`answer_save`, médecin) <br>**R** : rechercher et lire (`questions`, `question_show`) <br>**U** : modifier sa question ou sa réponse <br>**D** : supprimer la sienne (`question_delete`, `answer_delete`) | **C / R / U / D** des deux entités (`admin_question_save`, `admin_question_delete`, `admin_answer_save`, `admin_answer_delete`) + modération (`admin_question_status`). |
+| **`facilities` ↔ `pharmacy_duties`** (`JOIN facilities f ON d.facility_id = f.id`) | **R** : gardes et annuaire (`pharmacies`, `facilities`) <br>**C / U / D** : un compte clinique gère ses établissements et ses gardes (`facility_save`, `facility_delete`, `duty_save`, `duty_delete`) | **C / R / U / D** des deux entités (`admin_facility_*`, `admin_duty_*`). |
+| **`medication_categories` ↔ `medications`** | **R** : recherche et fiche (`medications`, `medication_show`) <br>**C / U / D** : un médecin gère ses propres fiches (`medication_save`, `medication_delete`) | **C / R / U / D** des deux entités (`admin_medication_*`, `admin_medcat_*`). |
+| **`reviews` ↔ `appointments` ↔ `users`** + `favorites` | **C / U / D** : son avis (`review_save`, `review_delete`), favoris (`favorite_toggle`) <br>**R** : avis approuvés sur le profil du médecin | **C / R / U / D** (`admin_review_*`) + modération (`admin_review_status`). |
 ---
 
 ## 2. Règles Métiers (Simples & Avancées)
@@ -34,6 +42,23 @@ Chaque binôme d'entités est relié par clé étrangère (`FOREIGN KEY ... ON D
    - Validation stricte téléphone tunisien (8 chiffres), format carte bancaire/e-Dinar (12-19 chiffres, `MM/AA`, CVV 3-4 chiffres).
 4. **Contraintes Recrutement Clinique (`FrontController`)** :
    - Candidature refusée si l'offre est clôturée, motivation < 15 caractères, ou années d'expérience hors `[0..50]`.
+
+5. **Questions médicales (`QuestionController`)** :
+   - Une question envoyée ou modifiée par un patient passe en `pending` : l'admin la relit avant publication.
+   - L'auteur peut la modifier tant qu'aucun médecin n'a répondu. Il peut la supprimer à tout moment.
+   - Seul un médecin peut répondre, et seulement à une question publiée. La question devient alors `answered`. Si la dernière réponse visible est supprimée ou masquée, elle redevient `published`.
+   - Question anonyme : la requête SQL renvoie « Patient anonyme » à la place du nom.
+6. **Gardes de pharmacie (`FacilityController`)** :
+   - Une garde appartient à un établissement de type `pharmacy`, avec une seule garde par pharmacie, date et type (`UNIQUE`).
+   - Une garde de nuit peut passer minuit. Avant 08:00, « Cette nuit » affiche donc la nuit commencée la veille.
+   - Un compte clinique ne modifie que ses établissements (`owner_id`).
+7. **Médicaments (`MedicationController`)** :
+   - Pas de doublon nom + dosage + forme. Un médecin ne modifie que ses fiches (`created_by`).
+   - Une classe thérapeutique qui contient des médicaments ne peut pas être supprimée.
+8. **Avis vérifiés (`ReviewController`)** :
+   - Un avis exige un rendez-vous `completed` du patient, et un seul avis est possible par rendez-vous (`UNIQUE`).
+   - Un avis nouveau ou modifié est `pending`. Seuls les avis `approved` comptent dans la moyenne `★ 4,5 (2)`, calculée par `AVG()` et `COUNT()` en SQL.
+   - Un rendez-vous terminé ne peut plus être annulé.
 
 ### B. Règles Métiers Avancées (Valeur Ajoutée Thématique Santé Tunisie)
 1. **Simulateur Intelligent de Remboursement CNAM (Implémenté)** :

@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rendezvouya — Commercial Poster | ESPRIT Bal des Projets 2026–2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --emerald: #0B4F3F;
+      --emerald-deep: #07382C;
+      --emerald-soft: #E6EFEA;
+      --ivory: #F8F6F1;
+      --paper: #FFFFFF;
+      --coral: #D94E34;
+      --coral-soft: #FBECE8;
+      --ink: #16211D;
+      --muted: #52635D;
+      --rule: #D8D3C8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    @page {
+      size: A3 portrait;
+      margin: 0;
+    }
+
+    html, body {
+      background: #232A27;
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* A3 Poster Canvas: 297mm x 420mm */
+    .poster {
+      width: 297mm;
+      height: 420mm;
+      background: var(--ivory);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Subtle editorial hairline frame */
+    .poster::before {
+      content: "";
+      position: absolute;
+      inset: 9mm;
+      border: 1px solid rgba(11, 79, 63, 0.18);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* TOP META BAR */
+    .masthead-bar {
+      background: var(--emerald-deep);
+      color: var(--ivory);
+      padding: 7mm 16mm;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9.5pt;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .masthead-bar .sdg-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(248, 246, 241, 0.12);
+      border: 1px solid rgba(248, 246, 241, 0.28);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 8.5pt;
+      letter-spacing: 0.1em;
+    }
+
+    .masthead-bar .sdg-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--coral);
+    }
+
+    /* HERO SECTION */
+    .hero {
+      padding: 15mm 16mm 12mm;
+      display: grid;
+      grid-template-columns: 1.32fr 0.88fr;
+      gap: 12mm;
+      align-items: center;
+      border-bottom: 1.5px solid var(--rule);
+      position: relative;
+    }
+
+    .brand-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 10.5pt;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--coral);
+      margin-bottom: 5mm;
+    }
+
+    .brand-eyebrow::before {
+      content: "";
+      width: 24px;
+      height: 2.5px;
+      background: var(--coral);
+    }
+
+    h1 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 52pt;
+      line-height: 0.98;
+      letter-spacing: -0.025em;
+      color: var(--emerald);
+      font-weight: 700;
+      margin-bottom: 5mm;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--coral);
+      font-weight: 500;
+    }
+
+    .hero-lead {
+      font-size: 13pt;
+      line-height: 1.55;
+      color: var(--muted);
+      max-width: 96%;
+      margin-bottom: 7mm;
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 9pt;
+      font-weight: 700;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--emerald);
+      color: var(--emerald);
+      background: transparent;
+      letter-spacing: 0.03em;
+    }
+
+    .badge.solid {
+      background: var(--emerald);
+      color: var(--ivory);
+    }
+
+    .badge.coral {
+      background: var(--coral);
+      border-color: var(--coral);
+      color: #FFFFFF;
+    }
+
+    /* HERO VISUAL: CLINICAL LUXURY EDITORIAL CARD */
+    .hero-visual {
+      background: var(--emerald);
+      color: var(--ivory);
+      border-radius: 14px;
+      padding: 8mm;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(11, 79, 63, 0.22);
+    }
+
+    .hero-visual::after {
+      content: "";
+      position: absolute;
+      right: -28px;
+      bottom: -28px;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 1px solid rgba(248, 246, 241, 0.14);
+    }
+
+    .visual-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.5pt;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: rgba(248, 246, 241, 0.72);
+      border-bottom: 1px solid rgba(248, 246, 241, 0.16);
+      padding-bottom: 3.5mm;
+      margin-bottom: 4.5mm;
+    }
+
+    .live-tag {
+      color: #FFFFFF;
+      background: var(--coral);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 7.5pt;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+    }
+
+    .anatomy-stage {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 5mm;
+      align-items: center;
+    }
+
+    .anatomy-svg-box {
+      background: rgba(7, 56, 44, 0.65);
+      border: 1px solid rgba(248, 246, 241, 0.16);
+      border-radius: 10px;
+      padding: 4mm;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .triage-readout h3 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 15pt;
+      font-weight: 600;
+      margin-bottom: 2.5mm;
+      color: #FFFFFF;
+    }
+
+    .triage-readout p {
+      font-size: 8.8pt;
+      line-height: 1.48;
+      color: rgba(248, 246, 241, 0.82);
+      margin-bottom: 4mm;
+    }
+
+    .triage-chip {
+      display: block;
+      background: rgba(248, 246, 241, 0.1);
+      border-left: 3px solid var(--coral);
+      padding: 2.5mm 3.5mm;
+      border-radius: 0 6px 6px 0;
+      font-size: 8.3pt;
+      line-height: 1.4;
+      color: #FFFFFF;
+    }
+
+    /* METRICS STRIP */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1.5px solid var(--rule);
+      background: var(--paper);
+    }
+
+    .metric {
+      padding: 7mm 8mm;
+      border-right: 1px solid var(--rule);
+      text-align: center;
+    }
+
+    .metric:last-child {
+      border-right: none;
+    }
+
+    .metric-val {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 28pt;
+      font-weight: 700;
+      color: var(--emerald);
+      line-height: 1.05;
+    }
+
+    .metric-val span {
+      color: var(--coral);
+    }
+
+    .metric-label {
+      margin-top: 2mm;
+      font-size: 8.8pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+
+    /* CORE CAPABILITIES GRID */
+    .section {
+      padding: 11mm 16mm;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 7mm;
+    }
+
+    .section-kicker {
+      font-size: 8.8pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--coral);
+    }
+
+    .section-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 23pt;
+      font-weight: 700;
+      color: var(--emerald);
+      letter-spacing: -0.015em;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6mm;
+    }
+
+    .feature-card {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-top: 3.5px solid var(--emerald);
+      border-radius: 10px;
+      padding: 6.5mm;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5mm;
+    }
+
+    .feature-card.accent {
+      border-top-color: var(--coral);
+    }
+
+    .feature-num {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 13pt;
+      font-weight: 700;
+      color: var(--coral);
+    }
+
+    .feature-card h3 {
+      font-size: 12.2pt;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .feature-card p {
+      font-size: 9.2pt;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    /* ARCHITECTURE & SECURITY BAND */
+    .arch-band {
+      margin: 0 16mm;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(11, 79, 63, 0.22);
+      border-radius: 12px;
+      padding: 8mm 9mm;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 9mm;
+      align-items: center;
+    }
+
+    .arch-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 18pt;
+      font-weight: 700;
+      color: var(--emerald);
+      margin-bottom: 3mm;
+    }
+
+    .arch-flow {
+      display: flex;
+      align-items: center;
+      gap: 2.5mm;
+      margin-top: 4mm;
+      flex-wrap: nowrap;
+    }
+
+    .arch-node {
+      background: var(--paper);
+      border: 1px solid rgba(11, 79, 63, 0.25);
+      border-radius: 8px;
+      padding: 3mm 3.5mm;
+      text-align: center;
+      flex: 1;
+    }
+
+    .arch-node strong {
+      display: block;
+      font-size: 8.8pt;
+      color: var(--emerald);
+      font-weight: 800;
+    }
+
+    .arch-node span {
+      display: block;
+      font-size: 7.5pt;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .arch-arrow {
+      color: var(--coral);
+      font-weight: 800;
+      font-size: 12pt;
+    }
+
+    .security-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.8mm 4mm;
+    }
+
+    .security-list li {
+      font-size: 8.6pt;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .security-list li::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      background: var(--emerald);
+      flex-shrink: 0;
+    }
+
+    /* FOOTER */
+    .poster-footer {
+      margin-top: auto;
+      background: var(--emerald-deep);
+      color: var(--ivory);
+      padding: 9mm 16mm;
+      display: grid;
+      grid-template-columns: 1.4fr 0.9fr auto;
+      gap: 8mm;
+      align-items: center;
+    }
+
+    .footer-brand {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 20pt;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .footer-brand span {
+      color: var(--coral);
+    }
+
+    .footer-sub {
+      font-size: 8.8pt;
+      color: rgba(248, 246, 241, 0.78);
+      margin-top: 2mm;
+      line-height: 1.45;
+    }
+
+    .footer-meta {
+      font-size: 8.8pt;
+      line-height: 1.6;
+      border-left: 1px solid rgba(248, 246, 241, 0.2);
+      padding-left: 6mm;
+    }
+
+    .footer-meta strong {
+      color: #FFFFFF;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 8pt;
+      display: block;
+    }
+
+    .qr-box {
+      width: 24mm;
+      height: 24mm;
+      background: var(--ivory);
+      border-radius: 8px;
+      padding: 2mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--emerald-deep);
+      text-align: center;
+      font-size: 6.5pt;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    @media print {
+      html, body {
+        background: none;
+        padding: 0;
+      }
+      .poster {
+        box-shadow: none;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <article class="poster" aria-label="Rendezvouya Commercial Poster">
+    <!-- TOP MASTHEAD -->
+    <header class="masthead-bar">
+      <span>ESPRIT School of Engineering &middot; Bal des Projets 2026–2027</span>
+      <span class="sdg-pill">
+        <span class="sdg-dot"></span>
+        UN SDG 3 &mdash; Good Health &amp; Well-Being
+      </span>
+    </header>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div>
+        <div class="brand-eyebrow">Tunisian Digital Healthcare Platform</div>
+        <h1>Rendez<em>vouya</em></h1>
+        <p class="hero-lead">
+          One unified clinical platform connecting Tunisian patients, verified physicians,
+          clinics, and on-duty pharmacies — from interactive 3D symptom triage to
+          conflict-free appointment booking.
+        </p>
+        <div class="hero-badges">
+          <span class="badge solid">PHP 8 Native MVC</span>
+          <span class="badge">24 Tunisian Governorates</span>
+          <span class="badge">CNAM &amp; CNOM Regulated</span>
+          <span class="badge coral">SAMU 190 Emergency Triage</span>
+        </div>
+      </div>
+
+      <!-- 3D ANATOMY TRIAGE SPOTLIGHT -->
+      <aside class="hero-visual">
+        <div class="visual-header">
+          <span>Signature Innovation</span>
+          <span class="live-tag">3D Triage</span>
+        </div>
+        <div class="anatomy-stage">
+          <div class="anatomy-svg-box">
+            <!-- Minimalist clinical vector silhouette: skeleton-to-muscle layers -->
+            <svg width="96" height="156" viewBox="0 0 96 156" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <!-- Outer anatomical aura -->
+              <circle cx="48" cy="20" r="12" stroke="#F8F6F1" stroke-width="1.6" stroke-dasharray="3 2" opacity="0.55"/>
+              <circle cx="48" cy="20" r="8.5" stroke="#F8F6F1" stroke-width="1.8"/>
+              <!-- Spine & ribcage (skeletal layer) -->
+              <line x1="48" y1="30" x2="48" y2="86" stroke="#F8F6F1" stroke-width="2" stroke-linecap="round"/>
+              <path d="M33 42 C40 38, 56 38, 63 42" stroke="#F8F6F1" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M31 50 C40 46, 56 46, 65 50" stroke="#F8F6F1" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M34 58 C41 55, 55 55, 62 58" stroke="#F8F6F1" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M37 66 C42 64, 54 64, 59 66" stroke="#F8F6F1" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>
+              <!-- Muscular silhouette overlay -->
+              <path d="M26 42 L18 76 M70 42 L78 76" stroke="#F8F6F1" stroke-width="2.2" stroke-linecap="round" opacity="0.7"/>
+              <path d="M35 84 L61 84 L55 96 L41 96 Z" stroke="#F8F6F1" stroke-width="1.6" opacity="0.85"/>
+              <path d="M40 96 L35 144 M56 96 L61 144" stroke="#F8F6F1" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+              <!-- Active Coral Diagnostic Target (Thorax / Cardiac Zone) -->
+              <circle cx="53" cy="51" r="12" fill="#D94E34" fill-opacity="0.24" stroke="#D94E34" stroke-width="1.8"/>
+              <circle cx="53" cy="51" r="4" fill="#D94E34"/>
+            </svg>
+          </div>
+          <div class="triage-readout">
+            <h3>Skeleton-to-Muscle 3D Triage</h3>
+            <p>
+              Patients inspect skeletal and muscular layers, click the exact zone of pain,
+              and receive instant specialist orientation.
+            </p>
+            <div class="triage-chip">
+              <strong>Red-Flag Protocol:</strong> Critical cardiac or neurological symptoms
+              trigger an immediate <strong>SAMU 190</strong> emergency alert.
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- METRICS STRIP -->
+    <section class="metrics-strip" aria-label="Platform Metrics">
+      <div class="metric">
+        <div class="metric-val">24<span>/24</span></div>
+        <div class="metric-label">Tunisian Governorates</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">22</div>
+        <div class="metric-label">InnoDB Relational Tables</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">5</div>
+        <div class="metric-label">RBAC Access Roles</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">100<span>%</span></div>
+        <div class="metric-label">Prepared PDO &amp; CSRF</div>
+      </div>
+    </section>
+
+    <!-- 6 CORE MODULES -->
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">End-to-End Clinical Ecosystem</div>
+          <h2 class="section-title">Six Integrated Pillars of Patient Care</h2>
+        </div>
+        <span style="font-size:9pt; color:var(--muted); font-weight:600;">Front Office &amp; Back Office</span>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-card">
+          <span class="feature-num">01</span>
+          <h3>Multi-Mode Search &amp; Doctor Directory</h3>
+          <p>
+            Filter verified doctors by specialty, governorate, and CNAM status. Displays
+            CNOM-regulated tariffs (C, CS, CNPSY, PSY) and interactive Leaflet practice maps.
+          </p>
+        </div>
+
+        <div class="feature-card accent">
+          <span class="feature-num">02</span>
+          <h3>3D Anatomy Symptom Triage</h3>
+          <p>
+            Interactive 3D body explorer switching between skeletal and muscular views.
+            Maps symptoms to the right specialty, logs history, and flags SAMU 190 emergencies.
+          </p>
+        </div>
+
+        <div class="feature-card">
+          <span class="feature-num">03</span>
+          <h3>Conflict-Free Booking &amp; Calendars</h3>
+          <p>
+            Database-guarded slot scheduling prevents double-booking. Syncs monthly calendars
+            for patients, doctors, and clinic secretaries with digital medical records.
+          </p>
+        </div>
+
+        <div class="feature-card">
+          <span class="feature-num">04</span>
+          <h3>Pharmacies de Garde &amp; Drug Directory</h3>
+          <p>
+            Live day and night pharmacy duty rosters by governorate paired with a structured
+            medication database detailing dosage, therapeutic class, and contraindications.
+          </p>
+        </div>
+
+        <div class="feature-card">
+          <span class="feature-num">05</span>
+          <h3>Anonymous Medical Q&amp;A &amp; Verified Reviews</h3>
+          <p>
+            Patients ask health questions anonymously while verified doctors publish clinical
+            answers. Star ratings are strictly gated to completed appointments.
+          </p>
+        </div>
+
+        <div class="feature-card accent">
+          <span class="feature-num">06</span>
+          <h3>Clinic Recruitment &amp; Parapharmacy Store</h3>
+          <p>
+            Clinics publish offers and review candidatures in their governorate; patients
+            shop parapharmacy catalogs with stock tracking and e-Dinar / card checkout.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE & SECURITY BAND -->
+    <section class="arch-band" aria-label="Architecture and Security">
+      <div>
+        <div class="section-kicker" style="margin-bottom:2mm;">Clean 3-Layer Engineering</div>
+        <h3 class="arch-title">Zero-Framework PHP 8 MVC Architecture</h3>
+        <p style="font-size:9pt; color:var(--muted); line-height:1.5;">
+          A single hardened Front Controller (<code>index.php</code>) enforces session hygiene,
+          security headers, and CSRF validation before dispatching to modular Controllers, pure OOP
+          Models, and XSS-safe Views.
+        </p>
+        <div class="arch-flow">
+          <div class="arch-node">
+            <strong>Front Controller</strong>
+            <span>index.php &middot; PRG</span>
+          </div>
+          <span class="arch-arrow">&rarr;</span>
+          <div class="arch-node">
+            <strong>7 Controllers</strong>
+            <span>RBAC &amp; Validation</span>
+          </div>
+          <span class="arch-arrow">&rarr;</span>
+          <div class="arch-node">
+            <strong>13 OOP Models</strong>
+            <span>Typed Entities</span>
+          </div>
+          <span class="arch-arrow">&rarr;</span>
+          <div class="arch-node">
+            <strong>MySQL PDO</strong>
+            <span>22 InnoDB Tables</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-kicker" style="margin-bottom:3mm;">Security by Design</div>
+        <ul class="security-list">
+          <li>PDO Emulated Prepares OFF</li>
+          <li>CSRF <code>hash_equals()</code></li>
+          <li>XSS <code>htmlspecialchars()</code></li>
+          <li><code>password_hash()</code> Salted</li>
+          <li><code>HttpOnly</code> + <code>SameSite=Lax</code></li>
+          <li><code>session_regenerate_id()</code></li>
+          <li>30-Min Session Timeout</li>
+          <li>Strict HTTP 403 RBAC</li>
+          <li>Content-Security-Policy</li>
+          <li>Dual JS + PHP Validation</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="poster-footer">
+      <div>
+        <div class="footer-brand">Rendez<span>vouya</span></div>
+        <p class="footer-sub">
+          Projet Technologies Web 2A &mdash; Academic Year 2026–2027<br />
+          Designed &amp; Engineered at ESPRIT School of Engineering, Tunisia
+        </p>
+      </div>
+
+      <div class="footer-meta">
+        <strong>Supervision &amp; Stack</strong>
+        Tutor: Oumeima Ibn Elfekih<br />
+        PHP 8 &middot; MySQL InnoDB &middot; Vanilla JS &middot; Three.js &middot; Leaflet<br />
+        XAMPP &amp; Docker Ready
+      </div>
+
+      <div class="qr-box" aria-label="QR Code Placeholder">
+        <svg width="46" height="46" viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="2" y="2" width="14" height="14" stroke="#07382C" stroke-width="2.5"/>
+          <rect x="6" y="6" width="6" height="6" fill="#07382C"/>
+          <rect x="30" y="2" width="14" height="14" stroke="#07382C" stroke-width="2.5"/>
+          <rect x="34" y="6" width="6" height="6" fill="#07382C"/>
+          <rect x="2" y="30" width="14" height="14" stroke="#07382C" stroke-width="2.5"/>
+          <rect x="6" y="34" width="6" height="6" fill="#07382C"/>
+          <rect x="20" y="20" width="6" height="6" fill="#D94E34"/>
+          <rect x="30" y="22" width="4" height="4" fill="#07382C"/>
+          <rect x="38" y="30" width="6" height="6" fill="#07382C"/>
+          <rect x="22" y="34" width="6" height="6" fill="#07382C"/>
+          <rect x="30" y="38" width="4" height="6" fill="#07382C"/>
+        </svg>
+        <span style="margin-top:3px;">Live Demo</span>
+      </div>
+    </footer>
+  </article>
+</body>
+</html>
