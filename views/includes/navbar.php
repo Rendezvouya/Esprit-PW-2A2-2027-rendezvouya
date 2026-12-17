@@ -5,14 +5,13 @@ $role = (string) ($_SESSION['role'] ?? '');
 $displayName = htmlspecialchars((string) ($_SESSION['full_name'] ?? ($_SESSION['username'] ?? '')), ENT_QUOTES, 'UTF-8');
 $cartCount = (int) ($cartCount ?? 0);
 
-// Liens publics : action => libellé
+// Liens publics : action => [icône, libellé]
 $publicLinks = [
-    'directory'   => 'Médecins',
-    'body_map'    => 'Corps 3D',
-    'pharmacies'  => 'Pharmacies de garde',
-    'facilities'  => 'Cliniques & labos',
-    'medications' => 'Médicaments',
-    'questions'   => 'Questions',
+    'directory'   => ['fa-user-doctor', 'Médecins'],
+    'body_map'    => ['fa-cube', 'Corps 3D'],
+    'pharmacies'  => ['fa-prescription-bottle-medical', 'Pharmacies'],
+    'medications' => ['fa-pills', 'Médicaments'],
+    'questions'   => ['fa-comments', 'Questions'],
 ];
 
 // Liens du menu « Mon espace » : action => [icône, libellé], selon le rôle
@@ -43,10 +42,13 @@ $spaceLinks['profile'] = ['fa-user-pen', 'Mon profil'];
         </button>
 
         <nav id="primary-nav-links" class="nav-links" aria-label="Navigation principale">
-            <?php foreach ($publicLinks as $page => $label): ?>
+            <?php foreach ($publicLinks as $page => [$icon, $label]): ?>
                 <a href="index.php?action=<?= $page ?>"
                    class="nav-link <?= $page === 'pharmacies' ? 'nav-link--garde' : '' ?> <?= $page === $currentPage ? 'active' : '' ?>"
-                   <?= $page === $currentPage ? 'aria-current="page"' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></a>
+                   <?= $page === $currentPage ? 'aria-current="page"' : '' ?>>
+                    <i class="fa-solid <?= $icon ?>" aria-hidden="true"></i>
+                    <span><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></span>
+                </a>
             <?php endforeach; ?>
         </nav>
 
@@ -71,8 +73,8 @@ $spaceLinks['profile'] = ['fa-user-pen', 'Mon profil'];
                     </div>
                 </details>
             <?php else: ?>
-                <a href="index.php?action=login" class="btn btn-outline btn-sm">Connexion</a>
-                <a href="index.php?action=register" class="btn btn-primary btn-sm">Créer un compte</a>
+                <a href="index.php?action=login" class="btn btn-outline btn-sm btn-pill">Connexion</a>
+                <a href="index.php?action=register" class="btn btn-primary btn-sm btn-pill">Créer un compte</a>
             <?php endif; ?>
         </div>
     </div>

@@ -94,100 +94,6 @@ $ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int =>
 </header>
 
 <div class="profile-columns">
-    <!-- PRISE DE RENDEZ-VOUS (colonne de droite, fixe au défilement) -->
-    <aside class="booking-card" id="reserver" aria-labelledby="booking-title">
-        <?php
-        // Restaurer la saisie uniquement si l'erreur venait de ce formulaire pour ce médecin
-        $oldBooking = (int) ($old['doctor_id'] ?? 0) === $doctor->getId() ? $old : [];
-
-        $visitTypes   = FrontController::getSupportedVisitTypes($doctor);
-        $selectedType = isset($visitTypes[$oldBooking['visit_type'] ?? '']) ? $oldBooking['visit_type'] : 'cabinet';
-
-        // Les 14 prochains jours ; demain est choisi par défaut
-        $days = [];
-        for ($i = 0; $i < 14; $i++) {
-            $days[] = date('Y-m-d', strtotime("+{$i} day"));
-        }
-        $selectedDay = in_array($oldBooking['appointment_date'] ?? '', $days, true) ? $oldBooking['appointment_date'] : $days[1];
-        ?>
-        <form method="POST" action="index.php?action=book_rdv" data-validate="true" novalidate>
-            <div class="booking-head">
-                <h2 id="booking-title">Prendre rendez-vous</h2>
-                <span class="muted js-slot-duration">Séance : <?= $duration ?> min</span>
-            </div>
-
-            <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
-            <input type="hidden" name="doctor_id" value="<?= $doctor->getId() ?>">
-            <input type="hidden" name="back" value="profile">
-
-            <fieldset class="booking-step form-group">
-                <legend>Type de visite</legend>
-                <div class="visit-types">
-                    <?php foreach ($visitTypes as $value => $label): ?>
-                        <label class="toggle">
-                            <input type="radio" name="visit_type" value="<?= $e($value) ?>" data-label="<?= $e($label) ?>" <?= $value === $selectedType ? 'checked' : '' ?>>
-                            <?= $e($label) ?>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-            </fieldset>
-
-            <fieldset class="booking-step form-group js-slot-picker" data-doctor-id="<?= $doctor->getId() ?>" data-selected-time="<?= $e($oldBooking['appointment_time'] ?? '') ?>">
-                <legend>Date et heure</legend>
-                <div class="date-strip">
-                    <?php foreach ($days as $day): ?>
-                        <?php
-                        $dayTime = strtotime($day);
-                        $dayName = FrontController::DAYS_FR[(int) date('N', $dayTime)];
-                        $month   = FrontController::MONTHS_FR[(int) date('n', $dayTime)];
-                        ?>
-                        <label class="date-pill">
-                            <input type="radio" name="appointment_date" value="<?= $day ?>"
-                                   data-label="<?= $e(FrontController::formatDateFr($day)) ?>"
-                                   aria-label="<?= $e(FrontController::formatDateFr($day)) ?>"
-                                   data-validate-type="future_date" <?= $day === $selectedDay ? 'checked' : '' ?>>
-                            <span><?= $e(mb_substr($dayName, 0, 3)) ?></span>
-                            <strong><?= date('j', $dayTime) ?></strong>
-                            <span><?= $e($month) ?></span>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-                <input type="hidden" name="appointment_time" value="" required>
-                <div class="slot-grid js-slot-grid" role="group" aria-label="Créneaux horaires"></div>
-                <small class="muted">Les horaires barrés sont déjà réservés.</small>
-                <small class="field-error" aria-live="polite"></small>
-            </fieldset>
-
-            <?php if (!$isLogged): ?>
-                <div class="booking-submit">
-                    <a href="index.php?action=login" class="btn btn-primary btn-block">Se connecter pour réserver</a>
-                    <p class="muted">Pas encore de compte ? <a href="index.php?action=register">Créer un compte patient</a></p>
-                </div>
-            <?php else: ?>
-                <fieldset class="booking-step">
-                    <legend>Motif de la consultation</legend>
-                    <div class="form-group">
-                        <label for="dp_reason">Motif *</label>
-                        <input type="text" id="dp_reason" name="visit_reason" value="<?= $e($oldBooking['visit_reason'] ?? '') ?>"
-                               placeholder="Ex : bilan annuel, suivi, douleur" required data-validate-minlen="3" data-validate-maxlen="150">
-                        <small class="field-error" aria-live="polite"></small>
-                    </div>
-                    <div class="form-group">
-                        <label for="dp_notes">Notes pour le médecin (facultatif)</label>
-                        <textarea id="dp_notes" name="notes" rows="2" data-validate-maxlen="500"
-                                  placeholder="Traitement en cours, adresse si visite à domicile"><?= $e($oldBooking['notes'] ?? '') ?></textarea>
-                        <small class="field-error" aria-live="polite"></small>
-                    </div>
-                </fieldset>
-
-                <div class="booking-submit">
-                    <p class="js-booking-summary booking-summary" aria-live="polite"></p>
-                    <button type="submit" class="btn btn-primary btn-block">Confirmer le rendez-vous</button>
-                </div>
-            <?php endif; ?>
-        </form>
-    </aside>
-
     <div class="profile-main">
         <!-- 1. PRESENTATION -->
         <section class="profile-section">
@@ -352,4 +258,98 @@ $ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int =>
             <?php endif; ?>
         </section>
     </div>
+
+    <!-- PRISE DE RENDEZ-VOUS (colonne de droite, fixe au défilement) -->
+    <aside class="booking-card" id="reserver" aria-labelledby="booking-title">
+        <?php
+        // Restaurer la saisie uniquement si l'erreur venait de ce formulaire pour ce médecin
+        $oldBooking = (int) ($old['doctor_id'] ?? 0) === $doctor->getId() ? $old : [];
+
+        $visitTypes   = FrontController::getSupportedVisitTypes($doctor);
+        $selectedType = isset($visitTypes[$oldBooking['visit_type'] ?? '']) ? $oldBooking['visit_type'] : 'cabinet';
+
+        // Les 14 prochains jours ; demain est choisi par défaut
+        $days = [];
+        for ($i = 0; $i < 14; $i++) {
+            $days[] = date('Y-m-d', strtotime("+{$i} day"));
+        }
+        $selectedDay = in_array($oldBooking['appointment_date'] ?? '', $days, true) ? $oldBooking['appointment_date'] : $days[1];
+        ?>
+        <form method="POST" action="index.php?action=book_rdv" data-validate="true" novalidate>
+            <div class="booking-head">
+                <h2 id="booking-title">Prendre rendez-vous</h2>
+                <span class="muted js-slot-duration">Séance : <?= $duration ?> min</span>
+            </div>
+
+            <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+            <input type="hidden" name="doctor_id" value="<?= $doctor->getId() ?>">
+            <input type="hidden" name="back" value="profile">
+
+            <fieldset class="booking-step form-group">
+                <legend>Type de visite</legend>
+                <div class="visit-types">
+                    <?php foreach ($visitTypes as $value => $label): ?>
+                        <label class="toggle">
+                            <input type="radio" name="visit_type" value="<?= $e($value) ?>" data-label="<?= $e($label) ?>" <?= $value === $selectedType ? 'checked' : '' ?>>
+                            <?= $e($label) ?>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+
+            <fieldset class="booking-step form-group js-slot-picker" data-doctor-id="<?= $doctor->getId() ?>" data-selected-time="<?= $e($oldBooking['appointment_time'] ?? '') ?>">
+                <legend>Date et heure</legend>
+                <div class="date-strip">
+                    <?php foreach ($days as $day): ?>
+                        <?php
+                        $dayTime = strtotime($day);
+                        $dayName = FrontController::DAYS_FR[(int) date('N', $dayTime)];
+                        $month   = FrontController::MONTHS_FR[(int) date('n', $dayTime)];
+                        ?>
+                        <label class="date-pill">
+                            <input type="radio" name="appointment_date" value="<?= $day ?>"
+                                   data-label="<?= $e(FrontController::formatDateFr($day)) ?>"
+                                   aria-label="<?= $e(FrontController::formatDateFr($day)) ?>"
+                                   data-validate-type="future_date" <?= $day === $selectedDay ? 'checked' : '' ?>>
+                            <span><?= $e(mb_substr($dayName, 0, 3)) ?></span>
+                            <strong><?= date('j', $dayTime) ?></strong>
+                            <span><?= $e($month) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+                <input type="hidden" name="appointment_time" value="" required>
+                <div class="slot-grid js-slot-grid" role="group" aria-label="Créneaux horaires"></div>
+                <small class="muted">Les horaires barrés sont déjà réservés.</small>
+                <small class="field-error" aria-live="polite"></small>
+            </fieldset>
+
+            <?php if (!$isLogged): ?>
+                <div class="booking-submit">
+                    <a href="index.php?action=login" class="btn btn-primary btn-block">Se connecter pour réserver</a>
+                    <p class="muted">Pas encore de compte ? <a href="index.php?action=register">Créer un compte patient</a></p>
+                </div>
+            <?php else: ?>
+                <fieldset class="booking-step">
+                    <legend>Motif de la consultation</legend>
+                    <div class="form-group">
+                        <label for="dp_reason">Motif *</label>
+                        <input type="text" id="dp_reason" name="visit_reason" value="<?= $e($oldBooking['visit_reason'] ?? '') ?>"
+                               placeholder="Ex : bilan annuel, suivi, douleur" required data-validate-minlen="3" data-validate-maxlen="150">
+                        <small class="field-error" aria-live="polite"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="dp_notes">Notes pour le médecin (facultatif)</label>
+                        <textarea id="dp_notes" name="notes" rows="2" data-validate-maxlen="500"
+                                  placeholder="Traitement en cours, adresse si visite à domicile"><?= $e($oldBooking['notes'] ?? '') ?></textarea>
+                        <small class="field-error" aria-live="polite"></small>
+                    </div>
+                </fieldset>
+
+                <div class="booking-submit">
+                    <p class="js-booking-summary booking-summary" aria-live="polite"></p>
+                    <button type="submit" class="btn btn-primary btn-block">Confirmer le rendez-vous</button>
+                </div>
+            <?php endif; ?>
+        </form>
+    </aside>
 </div>

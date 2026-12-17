@@ -3,62 +3,123 @@
    (recherche à onglets, gardes, établissements, médicaments, questions, avis)
    ========================================================================== */
 
-/* --- Accueil : en-tête en deux colonnes --- */
-.home-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-    gap: 3rem;
-    align-items: end;
-    padding-block: 2.5rem 2rem;
+/* --- Accueil : Hero médical pleine largeur (Blanc & Rouge Rendezvouya) --- */
+.home-hero-card {
+    background: linear-gradient(145deg, #ffffff 0%, #fff8f8 55%, #fef2f2 100%);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--primary);
+    border-radius: 16px;
+    padding: 2.25rem 2.25rem 1.75rem;
+    margin-bottom: 2.25rem;
+    box-shadow: var(--shadow-card);
 }
 
-.home-hero h1 {
-    margin: 0 0 1.1rem;
-    font-size: clamp(2.5rem, 5.6vw, 4.4rem);
-    line-height: 1.02;
-    letter-spacing: -0.03em;
+.hero-top {
+    max-width: 780px;
+    margin-bottom: 1.75rem;
 }
 
-.home-hero h1 em {
+.hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.32rem 0.85rem;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
     color: var(--primary);
-    font-weight: 400;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    margin-bottom: 1rem;
 }
 
-.lead {
-    max-width: 56ch;
+.hero-eyebrow-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary-vivid);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+}
+
+.home-hero-card h1 {
+    margin: 0 0 0.85rem;
+    font-size: clamp(1.95rem, 4vw, 2.95rem);
+    line-height: 1.12;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text);
+}
+
+.home-hero-card h1 span {
+    color: var(--primary);
+}
+
+.hero-lead {
     margin: 0;
-    font-size: 1.08rem;
+    max-width: 64ch;
+    font-size: 1.02rem;
     color: var(--text-muted);
 }
 
-/* --- Recherche à onglets --- */
+/* --- Recherche unifiée à onglets (Style Med.tn) --- */
 .search-switcher {
-    margin-bottom: 4rem;
     background: var(--surface);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.1);
+    overflow: hidden;
+}
+
+.search-tabs-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 1.25rem;
+    background: #fcfcfd;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+}
+
+.search-tabs-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    white-space: nowrap;
+    padding-right: 0.5rem;
+    border-right: 1px solid var(--border);
 }
 
 .search-tabs {
     position: relative;
     display: flex;
-    overflow-x: auto;
-    border-bottom: 1px solid var(--border);
+    gap: 0.25rem;
 }
 
 .search-tab {
-    padding: 1rem 1.35rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.9rem 1.05rem;
     border: 0;
     background: none;
     color: var(--text-muted);
-    font: 600 0.95rem var(--font-body);
+    font: 600 0.9rem var(--font-body);
     white-space: nowrap;
     cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.search-tab i {
+    color: var(--primary);
+    font-size: 0.85rem;
 }
 
 .search-tab:hover,
 .search-tab[aria-selected="true"] {
-    color: var(--text);
+    color: var(--primary);
 }
 
 /* Trait qui glisse sous l'onglet actif (position calculée dans app.js) */
@@ -69,19 +130,418 @@
     width: 100px;
     height: 3px;
     background: var(--primary);
+    border-radius: 3px 3px 0 0;
     transform-origin: left;
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .search-panel-body {
-    padding: 1.35rem;
+    padding: 1.2rem 1.25rem 1.25rem;
 }
 
-.search-row {
+.search-pill-row {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 0.9rem;
-    align-items: end;
+    grid-template-columns: 1.35fr 1.1fr 1fr auto;
+    gap: 0.7rem;
+    align-items: center;
+}
+
+.search-pill-row--3 {
+    grid-template-columns: 1.4fr 1.1fr auto;
+}
+
+.search-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-input-wrap > i {
+    position: absolute;
+    left: 0.9rem;
+    color: var(--primary);
+    font-size: 0.9rem;
+    pointer-events: none;
+}
+
+.search-input-wrap input,
+.search-input-wrap select {
+    padding: 0.72rem 0.9rem 0.72rem 2.45rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    font-size: 0.92rem;
+    height: 46px;
+}
+
+.btn-search {
+    height: 46px;
+    padding: 0 1.45rem;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    white-space: nowrap;
+    background: var(--primary);
+    box-shadow: 0 6px 16px -6px rgba(185, 28, 28, 0.55);
+}
+
+.btn-search:hover {
+    background: var(--primary-hover);
+}
+
+/* Bandeau de confiance sous la barre de recherche */
+.trust-metrics-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem 1.5rem;
+    list-style: none;
+    margin: 1.35rem 0 0;
+    padding: 1.1rem 0 0;
+    border-top: 1px solid var(--primary-border);
+    font-size: 0.88rem;
+    color: var(--text-muted);
+}
+
+.trust-metrics-strip li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.48rem;
+}
+
+.trust-metrics-strip i {
+    color: var(--primary);
+    font-size: 0.95rem;
+}
+
+.trust-metrics-strip strong {
+    color: var(--text);
+}
+
+/* --- 4 Cartes d'accès rapide (Style Med.tn) --- */
+.quick-services-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.15rem;
+}
+
+.service-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 1.35rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: var(--text);
+    text-decoration: none;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.service-card:hover {
+    text-decoration: none;
+    border-color: var(--primary-border);
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-3px);
+}
+
+.service-card--featured {
+    border-color: var(--primary-border);
+    background: linear-gradient(180deg, #ffffff 0%, #fff9f9 100%);
+}
+
+.service-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+}
+
+.service-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    color: var(--primary);
+    display: grid;
+    place-items: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
+
+.service-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.22rem 0.62rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.service-pill--new {
+    background: var(--primary);
+    color: #ffffff;
+}
+
+.service-pill--live {
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    color: var(--primary);
+}
+
+.service-pill--soft {
+    background: var(--surface-subtle);
+    color: var(--text-muted);
+}
+
+.live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary-vivid);
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.6);
+    animation: pulse-red 1.8s infinite;
+}
+
+@keyframes pulse-red {
+    0%   { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.6); }
+    70%  { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+
+.service-card h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.service-card p {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+    flex: 1;
+}
+
+.service-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.35rem;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+/* --- Grille de pilules Spécialités --- */
+.specialty-pills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 0.75rem;
+}
+
+.specialty-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.7rem 0.95rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text);
+    font-size: 0.88rem;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.specialty-pill-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary);
+    display: grid;
+    place-items: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+
+.specialty-pill:hover {
+    text-decoration: none;
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
+    transform: translateY(-1px);
+}
+
+/* --- Enrichissements Cartes Médecin (Accueil) --- */
+.verified-mark-sm {
+    color: var(--primary);
+    font-size: 0.85rem;
+    margin-left: 0.2rem;
+}
+
+.doc-spec-badge {
+    display: inline-block;
+    padding: 0.16rem 0.55rem;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.doc-preview-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.4rem;
+    padding-top: 0.55rem;
+    border-top: 1px dashed var(--border);
+}
+
+/* --- Section basse équilibrée 2 colonnes (Pharmacies & Q&A) --- */
+.home-bottom-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    align-items: stretch;
+}
+
+.home-panel-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.duty-panel-card {
+    border-top: 3px solid var(--primary);
+}
+
+.home-panel-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.home-panel-head h2 {
+    margin: 0.5rem 0 0;
+    font-size: 1.25rem;
+}
+
+.duty-list,
+.qa-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.duty-list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem 0.95rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.duty-list-item p {
+    margin: 0.15rem 0 0;
+    font-size: 0.84rem;
+}
+
+.duty-list-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+    flex-shrink: 0;
+}
+
+.duty-phone {
+    font-weight: 700;
+    color: var(--primary);
+    font-size: 0.88rem;
+}
+
+.duty-until {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+.qa-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.78rem 0.95rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.qa-link strong {
+    display: block;
+    font-size: 0.92rem;
+    line-height: 1.35;
+}
+
+.qa-link:hover {
+    text-decoration: none;
+    border-color: var(--primary-border);
+    background: var(--primary-soft);
+}
+
+.qa-count {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--surface);
+    border: 1px solid var(--primary-border);
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.home-panel-foot {
+    margin-top: auto;
+    padding-top: 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.section-sub {
+    margin: 0.25rem 0 0;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+}
+
+.section-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--primary);
+    white-space: nowrap;
 }
 
 /* --- Cases à cocher présentées en étiquettes --- */
@@ -121,21 +581,21 @@
 
 /* --- Sections de page --- */
 .section {
-    margin-bottom: 4.5rem;
+    margin-bottom: 3rem;
 }
 
 .section-title {
     display: flex;
-    align-items: baseline;
+    align-items: flex-end;
     justify-content: space-between;
     gap: 1rem;
     flex-wrap: wrap;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.25rem;
 }
 
 .section-title h2 {
     margin: 0;
-    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    font-size: clamp(1.45rem, 2.6vw, 1.9rem);
 }
 
 /* Liste séparée par des filets (spécialités, services, questions) */
@@ -206,25 +666,32 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 1.5rem;
-    padding: 2.5rem;
-    border-radius: var(--radius);
-    background: var(--primary);
+    padding: 2.25rem 2.5rem;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-vivid) 100%);
     color: #fff;
+    box-shadow: 0 16px 32px -18px rgba(185, 28, 28, 0.55);
 }
 
 .cta-banner h2 {
     margin: 0 0 0.35rem;
-    font-size: clamp(1.5rem, 3vw, 2.1rem);
+    color: #ffffff;
+    font-size: clamp(1.45rem, 2.8vw, 1.95rem);
 }
 
 .cta-banner p {
     margin: 0;
-    color: #cfe2d9;
+    color: #fee2e2;
 }
 
 .cta-banner .btn {
-    background: var(--bg);
+    background: #ffffff;
     color: var(--primary);
+    font-weight: 700;
+}
+
+.cta-banner .btn:hover {
+    background: var(--primary-soft);
 }
 
 /* --- Pharmacies de garde : la seule zone corail du site --- */
@@ -259,12 +726,12 @@
 }
 
 .btn-accent {
-    background: var(--accent-text);
+    background: var(--primary-vivid);
     color: #fff;
 }
 
 .btn-accent:hover {
-    background: #8c2f19;
+    background: var(--primary-hover);
 }
 
 /* Boutons segmentés (Aujourd'hui / Cette nuit / Demain, Clinique / Labo...) */
@@ -408,14 +875,39 @@
     color: var(--accent);
 }
 
+@media (max-width: 1024px) {
+    .quick-services-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .search-pill-row,
+    .search-pill-row--3 {
+        grid-template-columns: 1fr 1fr;
+    }
+    .search-pill-row .btn-search,
+    .search-pill-row--3 .btn-search {
+        grid-column: 1 / -1;
+    }
+}
+
 @media (max-width: 860px) {
     .home-hero,
-    .home-split {
+    .home-split,
+    .home-bottom-grid {
         grid-template-columns: 1fr;
-        gap: 2rem;
+        gap: 1.5rem;
+    }
+    .home-hero-card {
+        padding: 1.5rem 1.25rem;
+    }
+    .search-pill-row,
+    .search-pill-row--3 {
+        grid-template-columns: 1fr;
+    }
+    .quick-services-grid {
+        grid-template-columns: 1fr;
     }
     .section {
-        margin-bottom: 3rem;
+        margin-bottom: 2.5rem;
     }
     .detail-list {
         grid-template-columns: 1fr;
@@ -437,28 +929,32 @@
 .profile-hero {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 1.75rem;
+    gap: 1.5rem;
     align-items: start;
-    padding-bottom: 2rem;
-    margin-bottom: 2rem;
-    border-bottom: 1px solid var(--border-strong);
+    padding: 1.6rem;
+    margin-bottom: 1.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--primary);
+    border-radius: 14px;
+    box-shadow: var(--shadow-card);
 }
 
 .profile-photo {
     display: grid;
     place-items: center;
-    width: 128px;
-    height: 128px;
-    border-radius: var(--radius);
+    width: 112px;
+    height: 112px;
+    border-radius: 14px;
     object-fit: cover;
     background: var(--primary);
     color: #fff;
-    font: 500 3rem var(--font-display);
+    font: 700 2.6rem var(--font-display);
 }
 
 .profile-identity h1 {
-    margin: 0.6rem 0 0.5rem;
-    font-size: clamp(2rem, 4.4vw, 3.1rem);
+    margin: 0.5rem 0 0.45rem;
+    font-size: clamp(1.75rem, 3.6vw, 2.45rem);
     overflow-wrap: anywhere;
 }
 
@@ -525,12 +1021,19 @@ a.favorite-btn:hover {
 /* --- Profil médecin : contenu à gauche, réservation fixe à droite --- */
 .profile-columns {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 390px;
-    gap: 3rem;
+    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+    gap: 24px;
     align-items: start;
 }
 
-/* La réservation est en premier dans le HTML : sur mobile elle suit l'en-tête */
+.profile-main {
+    grid-column: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
 .booking-card {
     grid-column: 2;
     position: sticky;
@@ -538,17 +1041,12 @@ a.favorite-btn:hover {
     max-height: calc(100vh - 100px);
     overflow-y: auto;
     scroll-margin-top: 84px;
-    padding: 1.25rem 1.25rem 0;
+    padding: 1.35rem 1.35rem 0;
     background: var(--surface);
-    border: 1px solid var(--border-strong);
-    border-top: 3px solid var(--primary);
-    border-radius: var(--radius);
-}
-
-.profile-main {
-    grid-column: 1;
-    grid-row: 1;
-    min-width: 0;
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--primary);
+    border-radius: 14px;
+    box-shadow: var(--shadow-card);
 }
 
 .booking-head {
@@ -698,20 +1196,17 @@ a.favorite-btn:hover {
 }
 
 .profile-section {
-    margin-bottom: 2.5rem;
-    padding-bottom: 2.5rem;
-    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow-card);
     scroll-margin-top: 84px;
-}
-
-.profile-section:last-child {
-    margin-bottom: 0;
-    border-bottom: 0;
 }
 
 .profile-section h2 {
     margin: 0 0 1rem;
-    font-size: 1.65rem;
+    font-size: 1.35rem;
 }
 
 .profile-section h3 {
@@ -1013,7 +1508,7 @@ a.favorite-btn:hover {
     .profile-columns,
     .account-columns {
         grid-template-columns: minmax(0, 1fr);
-        gap: 2rem;
+        gap: 1.5rem;
     }
     .booking-card,
     .profile-main {
@@ -1021,6 +1516,7 @@ a.favorite-btn:hover {
         grid-row: auto;
     }
     .booking-card {
+        order: -1;
         position: static;
         max-height: none;
     }
