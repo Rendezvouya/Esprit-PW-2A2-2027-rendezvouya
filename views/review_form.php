@@ -10,7 +10,7 @@ $isEdit      = $review !== null;
 ?>
 
 <div class="mb-16">
-    <a href="index.php?action=user_space#avis" class="btn btn-outline btn-sm">&larr; Retour à mon espace</a>
+    <a href="index.php?action=user_space&tab=avis" class="btn btn-outline btn-sm">&larr; Retour à mon espace</a>
 </div>
 
 <div class="page-header">
@@ -77,7 +77,7 @@ $isEdit      = $review !== null;
         <?php endif; ?>
 
         <div class="action-row">
-            <a href="index.php?action=user_space#avis" class="btn btn-outline">Annuler</a>
+            <a href="index.php?action=user_space&tab=avis" class="btn btn-outline">Annuler</a>
             <button type="submit" class="btn btn-primary">
                 <?= $isEdit ? 'Enregistrer la modification' : 'Envoyer mon avis' ?>
             </button>

@@ -58,7 +58,7 @@ $old = $old ?? [];
                             <tr>
                                 <th scope="row"><?= $e($rdv->getPatientName()) ?></th>
                                 <td data-label="Date"><?= $e($rdv->getAppointmentDate()) ?> à <?= $e($rdv->getAppointmentTime()) ?></td>
-                                <td data-label="Motif"><?= $e($rdv->getVisitReason()) ?></td>
+                                <td data-label="Motif"><?= $e($rdv->getVisitReason()) ?><?php if ($rdv->getNotes() !== ''): ?><small class="rdv-notes muted"><?= $e($rdv->getNotes()) ?></small><?php endif; ?></td>
                                 <td data-label="Statut"><span class="badge"><?= $e($st) ?></span></td>
                                 <td data-label="Action">
                                     <form method="POST" action="index.php?action=secretary_rdv_status" class="inline-form">

@@ -2,105 +2,215 @@
 $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8');
 /** @var UserModel $doctor */
 /** @var ReviewModel[] $reviews */
-$certificates = $certificates ?? [];
-$tariffInfo   = $tariffInfo ?? AuthController::getRegulatedConsultationFee($doctor->getSpecialty());
-$reviews      = $reviews ?? [];
-$isFavorite   = (bool) ($isFavorite ?? false);
-$old          = $old ?? [];
-$initials     = mb_strtoupper(mb_substr($doctor->getFullName() ?: 'MD', 0, 2));
-$isLogged     = isset($_SESSION['user_id'], $_SESSION['role']);
+/** @var QuestionModel[] $answeredQuestions */
+/** @var ?AppointmentModel $reviewableRdv */
+$certificates      = $certificates ?? [];
+$reviews           = $reviews ?? [];
+$answeredQuestions = $answeredQuestions ?? [];
+$reviewableRdv     = $reviewableRdv ?? null;
+$isFavorite        = (bool) ($isFavorite ?? false);
+$old               = $old ?? [];
+$isLogged          = isset($_SESSION['user_id'], $_SESSION['role']);
+
+$specialty  = $doctor->getSpecialty() ?: 'Médecine Générale';
+$tariffInfo = $tariffInfo ?? AuthController::getRegulatedConsultationFee($specialty);
+$duration   = FrontController::getSpecialtyDurationMinutes($specialty);
+$acceptsCnamCard = in_array($doctor->getCnamMode(), ['Conventionné CNAM', 'Tiers Payant CNAM'], true);
+
+// Monogramme : première lettre des deux premiers mots du nom
+$initials = '';
+foreach (array_slice(preg_split('/\s+/u', trim($doctor->getFullName() ?: 'MD')), 0, 2) as $word) {
+    $initials .= mb_strtoupper(mb_substr($word, 0, 1));
+}
+
+// Nombre d'avis par note : [5 => 3, 4 => 1, ...]
+$ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int => $rv->getRating(), $reviews));
 ?>
 
-<div class="mb-16">
-    <a href="index.php?action=directory" class="btn btn-outline btn-sm">&larr; Retour à l'annuaire</a>
-</div>
+<a href="index.php?action=directory" class="back-link">&larr; Retour à l'annuaire</a>
 
 <?php require __DIR__ . '/includes/flash.php'; ?>
 
-<!-- EN-TETE PROFIL PROFESSIONNEL (STYLE LINKEDIN) -->
-<section class="card mb-24">
-    <div class="linkedin-hero">
-        <?php if ($doctor->getAvatarPath() !== ''): ?>
-            <img src="<?= $e($doctor->getAvatarPath()) ?>" alt="<?= $e($doctor->getDisplayName()) ?>" class="linkedin-avatar">
-        <?php else: ?>
-            <div class="linkedin-avatar" aria-hidden="true"><?= $e($initials) ?></div>
-        <?php endif; ?>
+<!-- EN-TETE DU PROFIL -->
+<header class="profile-hero">
+    <?php if ($doctor->getAvatarPath() !== ''): ?>
+        <img src="<?= $e($doctor->getAvatarPath()) ?>" alt="Photo de <?= $e($doctor->getDisplayName()) ?>" class="profile-photo">
+    <?php else: ?>
+        <div class="profile-photo" aria-hidden="true"><?= $e($initials) ?></div>
+    <?php endif; ?>
 
-        <div style="flex:1;min-width:240px;">
-            <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-                <h1 style="margin:0;font-size:1.55rem;"><?= $e($doctor->getDisplayName()) ?></h1>
-                <?php if ($doctor->getDoctorTitle() === 'Pr.'): ?>
-                    <span class="badge badge-warning">Professeur</span>
-                <?php endif; ?>
-                <span class="badge badge-info"><?= $e($doctor->getSpecialty() ?: 'Médecine Générale') ?></span>
-                <?php if ($doctor->getRatingCount() > 0): ?>
-                    <span class="badge badge-warning" title="<?= $doctor->getRatingCount() ?> avis approuvés">
-                        ★ <?= number_format($doctor->getRatingAverage(), 1) ?> (<?= $doctor->getRatingCount() ?>)
-                    </span>
-                <?php endif; ?>
-            </div>
-
-            <div class="doctor-meta" style="margin-top:0.5rem;">
-                <span class="badge"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <?= $e($doctor->getGovernorate()) ?></span>
-                <span class="badge badge-success"><?= $e($doctor->getCnamMode()) ?></span>
-                <span id="single-doc-distance" class="distance-badge is-hidden"></span>
-            </div>
-
-            <!-- Services proposés -->
-            <?php if ($doctor->isTeleconsultation() || $doctor->isHomeVisit() || $doctor->isOpen247()): ?>
-                <div class="badge-row" style="margin-top:0.4rem;">
-                    <?php if ($doctor->isTeleconsultation()): ?>
-                        <span class="badge badge-info">Téléconsultation</span>
-                    <?php endif; ?>
-                    <?php if ($doctor->isHomeVisit()): ?>
-                        <span class="badge badge-info">Visite à domicile</span>
-                    <?php endif; ?>
-                    <?php if ($doctor->isOpen247()): ?>
-                        <span class="badge badge-info">24h/24</span>
-                    <?php endif; ?>
-                </div>
+    <div class="profile-identity">
+        <div class="badge-row">
+            <span class="badge badge-info"><?= $e($specialty) ?></span>
+            <?php if ($doctor->getDoctorTitle() === 'Pr.'): ?>
+                <span class="badge badge-warning">Professeur</span>
             <?php endif; ?>
-
-            <p class="muted" style="margin:0.5rem 0 0;font-size:0.9rem;">
-                <?php if ($doctor->getAddress() !== ''): ?>
-                    <i class="fa-solid fa-building" aria-hidden="true"></i> <?= $e($doctor->getAddress()) ?> &bull;
-                <?php endif; ?>
-                <i class="fa-solid fa-phone" aria-hidden="true"></i> <?= $e($doctor->getPhone() ?: 'Non renseigné') ?>
-            </p>
-
-            <?php if ($isLogged): ?>
-                <?php
-                $favoriteDoctorId = $doctor->getId();
-                $favoriteBack     = 'profile';
-                require __DIR__ . '/includes/favorite_button.php';
-                ?>
+            <?php if ($doctor->getRatingCount() > 0): ?>
+                <a href="#avis" class="rating">★ <?= number_format($doctor->getRatingAverage(), 1, ',') ?> (<?= $doctor->getRatingCount() ?>)<span class="visually-hidden"> avis vérifiés</span></a>
             <?php endif; ?>
         </div>
 
-        <div class="price-pill">
-            <strong><?= number_format((float) $tariffInfo['fee'], 0) ?> TND</strong>
-            <span>Tarif CNOM <?= $e($tariffInfo['code']) ?> (<?= $e($tariffInfo['range']) ?>)</span>
+        <h1>
+            <bdi><?= $e($doctor->getDisplayName()) ?></bdi>
+            <i class="fa-solid fa-circle-check verified-mark" role="img" aria-label="Compte médecin ouvert par l'administration Rendezvouya" title="Compte médecin ouvert par l'administration Rendezvouya"></i>
+        </h1>
+
+        <p class="profile-contact">
+            <span><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <bdi><?= $e($doctor->getAddress() ?: $doctor->getGovernorate()) ?></bdi></span>
+            <?php if ($doctor->getAddress() !== '' && !str_contains($doctor->getAddress(), $doctor->getGovernorate())): ?>
+                <span><?= $e($doctor->getGovernorate()) ?></span>
+            <?php endif; ?>
+            <?php if ($doctor->getPhone() !== ''): ?>
+                <a href="tel:+216<?= $e(preg_replace('/\D+/', '', $doctor->getPhone())) ?>" class="mono"><i class="fa-solid fa-phone" aria-hidden="true"></i> <?= $e($doctor->getPhone()) ?></a>
+            <?php endif; ?>
+            <span id="single-doc-distance" class="distance-badge is-hidden"></span>
+        </p>
+
+        <ul class="trust-badges" aria-label="Services et prise en charge">
+            <li><?= $e($doctor->getCnamMode()) ?></li>
+            <?php if ($acceptsCnamCard): ?><li title="Carte de soins CNAM : carnet jaune, rouge ou APCI">CARTE CNAM</li><?php endif; ?>
+            <?php if ($doctor->isTeleconsultation()): ?><li>Téléconsultation</li><?php endif; ?>
+            <?php if ($doctor->isHomeVisit()): ?><li>Visite à domicile</li><?php endif; ?>
+            <?php if ($doctor->isOpen247()): ?><li>24h/24</li><?php endif; ?>
+        </ul>
+    </div>
+
+    <div class="profile-aside">
+        <?php if ($isLogged): ?>
+            <?php
+            $favoriteDoctorId = $doctor->getId();
+            $favoriteBack     = 'profile';
+            require __DIR__ . '/includes/favorite_button.php';
+            ?>
+        <?php else: ?>
+            <a href="index.php?action=login" class="favorite-btn" aria-label="Se connecter pour ajouter ce médecin à mes favoris"><i class="fa-regular fa-heart" aria-hidden="true"></i></a>
+        <?php endif; ?>
+        <div class="profile-tariff">
+            <strong class="mono"><?= number_format((float) $tariffInfo['fee'], 0) ?> TND</strong>
+            <span>Tarif CNOM <?= $e($tariffInfo['code']) ?></span>
+            <span>Grille : <?= $e($tariffInfo['range']) ?></span>
         </div>
     </div>
-</section>
+</header>
 
-<div class="grid-2 mb-24">
-    <div class="form-stack">
-        <!-- A PROPOS -->
-        <section class="card">
-            <h2><i class="fa-solid fa-user-doctor" aria-hidden="true"></i> À propos &amp; Parcours</h2>
-            <?php if ($doctor->getBio() !== ''): ?>
-                <p style="margin:0;white-space:pre-line;"><?= $e($doctor->getBio()) ?></p>
+<div class="profile-columns">
+    <!-- PRISE DE RENDEZ-VOUS (colonne de droite, fixe au défilement) -->
+    <aside class="booking-card" id="reserver" aria-labelledby="booking-title">
+        <?php
+        // Restaurer la saisie uniquement si l'erreur venait de ce formulaire pour ce médecin
+        $oldBooking = (int) ($old['doctor_id'] ?? 0) === $doctor->getId() ? $old : [];
+
+        $visitTypes   = FrontController::getSupportedVisitTypes($doctor);
+        $selectedType = isset($visitTypes[$oldBooking['visit_type'] ?? '']) ? $oldBooking['visit_type'] : 'cabinet';
+
+        // Les 14 prochains jours ; demain est choisi par défaut
+        $days = [];
+        for ($i = 0; $i < 14; $i++) {
+            $days[] = date('Y-m-d', strtotime("+{$i} day"));
+        }
+        $selectedDay = in_array($oldBooking['appointment_date'] ?? '', $days, true) ? $oldBooking['appointment_date'] : $days[1];
+        ?>
+        <form method="POST" action="index.php?action=book_rdv" data-validate="true" novalidate>
+            <div class="booking-head">
+                <h2 id="booking-title">Prendre rendez-vous</h2>
+                <span class="muted js-slot-duration">Séance : <?= $duration ?> min</span>
+            </div>
+
+            <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+            <input type="hidden" name="doctor_id" value="<?= $doctor->getId() ?>">
+            <input type="hidden" name="back" value="profile">
+
+            <fieldset class="booking-step form-group">
+                <legend>Type de visite</legend>
+                <div class="visit-types">
+                    <?php foreach ($visitTypes as $value => $label): ?>
+                        <label class="toggle">
+                            <input type="radio" name="visit_type" value="<?= $e($value) ?>" data-label="<?= $e($label) ?>" <?= $value === $selectedType ? 'checked' : '' ?>>
+                            <?= $e($label) ?>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+
+            <fieldset class="booking-step form-group js-slot-picker" data-doctor-id="<?= $doctor->getId() ?>" data-selected-time="<?= $e($oldBooking['appointment_time'] ?? '') ?>">
+                <legend>Date et heure</legend>
+                <div class="date-strip">
+                    <?php foreach ($days as $day): ?>
+                        <?php
+                        $dayTime = strtotime($day);
+                        $dayName = FrontController::DAYS_FR[(int) date('N', $dayTime)];
+                        $month   = FrontController::MONTHS_FR[(int) date('n', $dayTime)];
+                        ?>
+                        <label class="date-pill">
+                            <input type="radio" name="appointment_date" value="<?= $day ?>"
+                                   data-label="<?= $e(FrontController::formatDateFr($day)) ?>"
+                                   aria-label="<?= $e(FrontController::formatDateFr($day)) ?>"
+                                   data-validate-type="future_date" <?= $day === $selectedDay ? 'checked' : '' ?>>
+                            <span><?= $e(mb_substr($dayName, 0, 3)) ?></span>
+                            <strong><?= date('j', $dayTime) ?></strong>
+                            <span><?= $e($month) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+                <input type="hidden" name="appointment_time" value="" required>
+                <div class="slot-grid js-slot-grid" role="group" aria-label="Créneaux horaires"></div>
+                <small class="muted">Les horaires barrés sont déjà réservés.</small>
+                <small class="field-error" aria-live="polite"></small>
+            </fieldset>
+
+            <?php if (!$isLogged): ?>
+                <div class="booking-submit">
+                    <a href="index.php?action=login" class="btn btn-primary btn-block">Se connecter pour réserver</a>
+                    <p class="muted">Pas encore de compte ? <a href="index.php?action=register">Créer un compte patient</a></p>
+                </div>
             <?php else: ?>
-                <p class="muted" style="margin:0;">Ce praticien n'a pas encore renseigné sa biographie professionnelle.</p>
-            <?php endif; ?>
-        </section>
+                <fieldset class="booking-step">
+                    <legend>Motif de la consultation</legend>
+                    <div class="form-group">
+                        <label for="dp_reason">Motif *</label>
+                        <input type="text" id="dp_reason" name="visit_reason" value="<?= $e($oldBooking['visit_reason'] ?? '') ?>"
+                               placeholder="Ex : bilan annuel, suivi, douleur" required data-validate-minlen="3" data-validate-maxlen="150">
+                        <small class="field-error" aria-live="polite"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="dp_notes">Notes pour le médecin (facultatif)</label>
+                        <textarea id="dp_notes" name="notes" rows="2" data-validate-maxlen="500"
+                                  placeholder="Traitement en cours, adresse si visite à domicile"><?= $e($oldBooking['notes'] ?? '') ?></textarea>
+                        <small class="field-error" aria-live="polite"></small>
+                    </div>
+                </fieldset>
 
-        <!-- DIPLOMES & CERTIFICATS -->
-        <section class="card">
-            <h2><i class="fa-solid fa-award" aria-hidden="true"></i> Diplômes &amp; Certificats</h2>
+                <div class="booking-submit">
+                    <p class="js-booking-summary booking-summary" aria-live="polite"></p>
+                    <button type="submit" class="btn btn-primary btn-block">Confirmer le rendez-vous</button>
+                </div>
+            <?php endif; ?>
+        </form>
+    </aside>
+
+    <div class="profile-main">
+        <!-- 1. PRESENTATION -->
+        <section class="profile-section">
+            <h2>Présentation</h2>
+            <?php if ($doctor->getBio() !== ''): ?>
+                <p class="prose" dir="auto"><?= $e($doctor->getBio()) ?></p>
+            <?php else: ?>
+                <p class="muted">Ce médecin n'a pas encore rédigé sa présentation.</p>
+            <?php endif; ?>
+
+            <dl class="detail-list">
+                <dt>Langues parlées</dt>
+                <dd>Arabe, français <small class="muted">(langues usuelles des consultations, à confirmer avec le cabinet)</small></dd>
+                <dt>Assurances acceptées</dt>
+                <dd>
+                    <?= $e($doctor->getCnamMode()) ?>
+                    <?php if ($acceptsCnamCard): ?><small class="muted">(carnet jaune, rouge et APCI)</small><?php endif; ?>
+                </dd>
+            </dl>
+
+            <h3>Diplômes et certificats</h3>
             <?php if (empty($certificates)): ?>
-                <p class="muted" style="margin:0;">Aucun diplôme ou certificat ajouté pour le moment.</p>
+                <p class="muted">Aucun diplôme publié pour le moment.</p>
             <?php else: ?>
                 <div class="cert-grid">
                     <?php foreach ($certificates as $cert): ?>
@@ -114,7 +224,7 @@ $isLogged     = isset($_SESSION['user_id'], $_SESSION['role']);
                                     <small class="muted"><?= $e($cert['institution']) ?></small>
                                 <?php endif; ?>
                                 <?php if (!empty($cert['year_obtained'])): ?>
-                                    <span class="badge" style="align-self:flex-start;"><?= $e($cert['year_obtained']) ?></span>
+                                    <small class="muted mono"><?= $e($cert['year_obtained']) ?></small>
                                 <?php endif; ?>
                             </div>
                         </article>
@@ -122,92 +232,124 @@ $isLogged     = isset($_SESSION['user_id'], $_SESSION['role']);
                 </div>
             <?php endif; ?>
         </section>
-    </div>
 
-    <div class="form-stack">
-        <!-- LOCALISATION DU CABINET -->
-        <?php if ($doctor->getLatitude() !== null && $doctor->getLongitude() !== null): ?>
-            <section class="card">
-                <h2><i class="fa-solid fa-map-pin" aria-hidden="true"></i> Localisation du cabinet</h2>
+        <!-- 2. ACTES & SOINS -->
+        <section class="profile-section">
+            <h2>Actes et soins</h2>
+            <details class="accordion" open>
+                <summary>Actes courants : <?= $e($specialty) ?></summary>
+                <ul>
+                    <?php foreach (FrontController::getSpecialtyActs($specialty) as $act): ?>
+                        <li><?= $e($act) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+                <p class="muted">Liste indicative de la spécialité. Le cabinet confirme les actes réalisés sur place.</p>
+            </details>
+            <details class="accordion">
+                <summary>Tarif et durée de la consultation</summary>
+                <dl class="detail-list">
+                    <dt>Consultation</dt>
+                    <dd><?= number_format((float) $tariffInfo['fee'], 0) ?> TND (<?= $e($tariffInfo['category']) ?>, code <?= $e($tariffInfo['code']) ?>)</dd>
+                    <dt>Grille CNOM</dt>
+                    <dd><?= $e($tariffInfo['range']) ?></dd>
+                    <dt>Durée</dt>
+                    <dd><?= $duration ?> minutes</dd>
+                </dl>
+            </details>
+        </section>
+
+        <!-- 3. HORAIRES & CARTE -->
+        <section class="profile-section">
+            <h2>Horaires et accès</h2>
+            <table class="hours-table">
+                <caption class="visually-hidden">Horaires de réservation de la semaine</caption>
+                <tbody>
+                    <?php foreach (FrontController::DAYS_FR as $number => $dayName): ?>
+                        <?php $isToday = $number === (int) date('N'); ?>
+                        <tr <?= $isToday ? 'class="is-today"' : '' ?>>
+                            <th scope="row"><?= $e(ucfirst($dayName)) ?><?php if ($isToday): ?> <span class="badge badge-success">Ouvert aujourd'hui</span><?php endif; ?></th>
+                            <td class="mono">
+                                <?php foreach (FrontController::OPENING_WINDOWS as [$start, $end]): ?>
+                                    <span><?= $start ?>–<?= $end ?></span>
+                                <?php endforeach; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+            <?php if ($doctor->isOpen247()): ?>
+                <p class="muted">Ce médecin se déclare aussi disponible 24h/24 : en dehors de ces horaires, appelez le cabinet.</p>
+            <?php endif; ?>
+
+            <?php if ($doctor->getLatitude() !== null && $doctor->getLongitude() !== null): ?>
                 <div id="doctor-single-map"
                      class="mini-map mini-map--sm"
                      data-lat="<?= $e((string) $doctor->getLatitude()) ?>"
                      data-lng="<?= $e((string) $doctor->getLongitude()) ?>"
                      data-label="<?= $e($doctor->getDisplayName() . ' — ' . ($doctor->getAddress() ?: $doctor->getGovernorate())) ?>">
                 </div>
-            </section>
-        <?php endif; ?>
+            <?php endif; ?>
+        </section>
 
-        <!-- PRISE DE RDV -->
-        <section class="card">
-            <h2><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Prendre Rendez-vous</h2>
-            <?php if (!$isLogged): ?>
-                <p class="muted">Connectez-vous pour réserver un créneau avec <?= $e($doctor->getDisplayName()) ?>.</p>
-                <a href="index.php?action=login" class="btn btn-primary btn-block">Se connecter</a>
+        <!-- 4. AVIS VERIFIES -->
+        <section class="profile-section" id="avis">
+            <div class="section-title">
+                <h2>Avis patients vérifiés</h2>
+                <?php if ($reviewableRdv !== null): ?>
+                    <a href="index.php?action=review_form&appointment_id=<?= $reviewableRdv->getId() ?>" class="btn btn-accent btn-sm">Donner mon avis</a>
+                <?php endif; ?>
+            </div>
+
+            <?php if (empty($reviews)): ?>
+                <p class="muted">Aucun avis publié pour l'instant. Seuls les patients ayant terminé un rendez-vous peuvent en laisser un.</p>
             <?php else: ?>
-                <?php
-                // Restaurer la saisie uniquement si l'erreur venait de ce formulaire pour ce médecin
-                $bookOldDate   = (int) ($old['doctor_id'] ?? 0) === $doctor->getId() ? (string) ($old['appointment_date'] ?? '') : '';
-                $bookOldReason = (int) ($old['doctor_id'] ?? 0) === $doctor->getId() ? (string) ($old['visit_reason']    ?? '') : '';
-                $defaultDate   = $bookOldDate !== '' ? $bookOldDate : date('Y-m-d', strtotime('+1 day'));
-                ?>
-                <form method="POST" action="index.php?action=book_rdv" class="form-stack" data-validate="true" novalidate>
-                    <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
-                    <input type="hidden" name="doctor_id" value="<?= $doctor->getId() ?>">
+                <div class="rating-summary">
+                    <p class="rating-average">
+                        <strong><?= number_format($doctor->getRatingAverage(), 1, ',') ?></strong>
+                        <span class="muted">sur 5, <?= count($reviews) ?> avis</span>
+                    </p>
+                    <ul class="rating-bars">
+                        <?php for ($stars = 5; $stars >= 1; $stars--): ?>
+                            <?php $count = $ratingCounts[$stars] ?? 0; ?>
+                            <li>
+                                <span class="mono"><?= $stars ?>★</span>
+                                <span class="rating-track" aria-hidden="true"><span style="width:<?= (int) round($count / count($reviews) * 100) ?>%"></span></span>
+                                <span class="mono"><?= $count ?><span class="visually-hidden"> avis</span></span>
+                            </li>
+                        <?php endfor; ?>
+                    </ul>
+                </div>
 
-                    <div class="form-group">
-                        <label for="dp_date">Date du rendez-vous *</label>
-                        <input type="date" id="dp_date" name="appointment_date" min="<?= date('Y-m-d') ?>"
-                               value="<?= $e($defaultDate) ?>" required data-validate-type="future_date">
-                        <small class="field-error" aria-live="polite"></small>
-                    </div>
+                <?php foreach ($reviews as $rv): ?>
+                    <article class="review">
+                        <header>
+                            <strong><?= $e($rv->getPatientName()) ?></strong>
+                            <span class="rating" role="img" aria-label="<?= $rv->getRating() ?> sur 5"><?= str_repeat('★', $rv->getRating()) . str_repeat('☆', 5 - $rv->getRating()) ?></span>
+                            <small class="muted">Consultation du <?= $e(FrontController::formatDateFr($rv->getAppointmentDate())) ?></small>
+                        </header>
+                        <p class="prose" dir="auto"><?= $e($rv->getComment()) ?></p>
+                    </article>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </section>
 
-                    <div class="form-group js-slot-picker" data-doctor-id="<?= $doctor->getId() ?>">
-                        <div class="slot-picker-header">
-                            <label style="margin:0;">Créneau disponible *</label>
-                            <span class="badge badge-info js-slot-duration">Séance : <?= FrontController::getSpecialtyDurationMinutes($doctor->getSpecialty()) ?> min</span>
-                        </div>
-                        <input type="hidden" name="appointment_time" value="" required>
-                        <div class="slot-grid js-slot-grid"></div>
-                        <small class="field-error" aria-live="polite"></small>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="dp_reason">Motif de la consultation *</label>
-                        <input type="text" id="dp_reason" name="visit_reason"
-                               value="<?= $e($bookOldReason) ?>"
-                               placeholder="Ex: Consultation, bilan, suivi..." required data-validate-minlen="3">
-                        <small class="field-error" aria-live="polite"></small>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary btn-block">Confirmer le rendez-vous</button>
-                </form>
+        <!-- 5. QUESTIONS REPONDUES -->
+        <section class="profile-section">
+            <h2>Questions médicales répondues par ce médecin</h2>
+            <?php if (empty($answeredQuestions)): ?>
+                <p class="muted">Ce médecin n'a pas encore répondu à une question publique.</p>
+            <?php else: ?>
+                <ul class="rule-list">
+                    <?php foreach ($answeredQuestions as $question): ?>
+                        <li>
+                            <a href="index.php?action=question_show&id=<?= $question->getId() ?>" class="rule-link">
+                                <span><?= $e($question->getTitle()) ?></span>
+                                <small class="muted"><?= $e($question->getSpecialty()) ?></small>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
             <?php endif; ?>
         </section>
     </div>
 </div>
-
-<!-- AVIS DES PATIENTS -->
-<section class="card mb-24">
-    <h2><i class="fa-solid fa-star-half-stroke" aria-hidden="true"></i> Avis des patients</h2>
-    <?php if (empty($reviews)): ?>
-        <p class="muted">Aucun avis approuvé pour ce médecin pour l'instant.</p>
-    <?php else: ?>
-        <div class="form-stack">
-            <?php foreach ($reviews as $rv): ?>
-                <article class="item-card">
-                    <div class="badge-row">
-                        <span class="rating">
-                            <?php for ($i = 1; $i <= 5; $i++): ?>
-                                <span class="<?= $i <= $rv->getRating() ? 'fa-solid' : 'fa-regular' ?> fa fa-star" aria-hidden="true"></span>
-                            <?php endfor; ?>
-                        </span>
-                        <small class="muted mono"><?= $e($rv->getCreatedAt()) ?></small>
-                    </div>
-                    <p class="prose" style="margin:0.4rem 0;"><?= $e($rv->getComment()) ?></p>
-                    <span class="answer-author"><?= $e($rv->getPatientName()) ?></span>
-                </article>
-            <?php endforeach; ?>
-        </div>
-    <?php endif; ?>
-</section>

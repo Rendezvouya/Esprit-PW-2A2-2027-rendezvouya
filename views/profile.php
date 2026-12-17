@@ -12,30 +12,63 @@ $flashSuccess = $flashSuccess ?? '';
 $old = $old ?? [];
 
 $roleLabel = match ($user->getRole()) {
-    'doctor' => 'Médecin',
-    'clinic' => 'Clinique',
-    'admin'  => 'Administrateur',
-    default  => 'Patient',
+    'doctor'    => 'Médecin',
+    'secretary' => 'Secrétaire médicale',
+    'clinic'    => 'Clinique',
+    'admin'     => 'Administrateur',
+    default     => 'Patient',
 };
+// Lu sur le hash réel du compte : password_hash() utilise bcrypt par défaut
+$passwordAlgo = password_get_info($user->getPassword())['algoName'];
 ?>
 <div class="page-header">
     <div>
-        <h1>Mon Profil</h1>
-        <p>Personnalisez vos informations, votre photo et vos diplômes (optionnel).</p>
+        <h1>Mon profil</h1>
+        <p>Vos coordonnées et la sécurité de votre compte.</p>
     </div>
-    <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-        <span class="badge badge-info"><?= $e($roleLabel) ?></span>
-        <span class="badge">@<?= $e($user->getUsername()) ?></span>
-        <?php if ($user->getRole() === 'doctor'): ?>
-            <a href="index.php?action=doctor_profile&id=<?= $user->getId() ?>" class="btn btn-outline btn-sm">
-                <i class="fa-solid fa-id-card" aria-hidden="true"></i> Voir mon profil public
-            </a>
-        <?php endif; ?>
-    </div>
+    <?php if ($user->getRole() === 'doctor'): ?>
+        <a href="index.php?action=doctor_profile&id=<?= $user->getId() ?>" class="btn btn-outline btn-sm">
+            <i class="fa-solid fa-id-card" aria-hidden="true"></i> Voir mon profil public
+        </a>
+    <?php endif; ?>
 </div>
-
 <?php require __DIR__ . '/includes/flash.php'; ?>
 
+<div class="account-columns">
+<aside class="account-aside">
+    <section class="card account-card">
+        <?php if ($user->getAvatarPath() !== ''): ?>
+            <img src="<?= $e($user->getAvatarPath()) ?>" alt="Photo de profil" class="profile-photo">
+        <?php else: ?>
+            <div class="profile-photo" aria-hidden="true"><?= $e(mb_strtoupper(mb_substr($user->getFullName() ?: $user->getUsername(), 0, 1))) ?></div>
+        <?php endif; ?>
+        <h2><bdi><?= $e($user->getDisplayName()) ?></bdi></h2>
+        <span class="badge badge-info"><?= $e($roleLabel) ?></span>
+        <dl>
+            <dt>Identifiant</dt>
+            <dd><?= $e($user->getUsername()) ?></dd>
+            <dt>Email</dt>
+            <dd><?= $e($user->getEmail()) ?></dd>
+            <dt>Téléphone</dt>
+            <dd class="mono"><?= $e($user->getPhone() ?: 'Non renseigné') ?></dd>
+            <dt>Gouvernorat</dt>
+            <dd><?= $e($user->getGovernorate()) ?></dd>
+            <dt>Membre depuis</dt>
+            <dd><?= $e(FrontController::formatDateFr($user->getCreatedAt())) ?></dd>
+        </dl>
+    </section>
+
+    <section class="card security-card">
+        <h2><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Sécurité du compte</h2>
+        <ul>
+            <li><strong>Mot de passe haché</strong> <span class="badge badge-success"><?= $e($passwordAlgo) ?></span></li>
+            <li><strong>Déconnexion automatique</strong> <span class="badge badge-success"><?= (int) ($sessionMinutes ?? 30) ?> min</span></li>
+            <li><strong>Formulaires protégés</strong> <span class="badge badge-success">jeton CSRF</span></li>
+        </ul>
+    </section>
+</aside>
+
+<div class="account-main">
 <section class="card mb-24">
     <h2>Informations du compte</h2>
     <?php $isProf = ($old['form'] ?? '') === 'update_profile'; ?>
@@ -45,13 +78,7 @@ $roleLabel = match ($user->getRole()) {
 
         <?php if ($user->getRole() === 'doctor'): ?>
             <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
-                <?php if ($user->getAvatarPath() !== ''): ?>
-                    <img src="<?= $e($user->getAvatarPath()) ?>" alt="Photo de profil" class="linkedin-avatar" style="width:72px;height:72px;">
-                <?php else: ?>
-                    <div class="linkedin-avatar" style="width:72px;height:72px;font-size:1.4rem;">
-                        <?= $e(mb_strtoupper(mb_substr($user->getFullName() ?: 'MD', 0, 2))) ?>
-                    </div>
-                <?php endif; ?>
+
                 <div class="form-group" style="flex:1;min-width:220px;">
                     <label for="prof_avatar">Photo de profil (optionnel — JPG, PNG, WEBP, max 2 Mo)</label>
                     <input type="file" id="prof_avatar" name="avatar" accept="image/jpeg,image/png,image/webp">
@@ -101,7 +128,7 @@ $roleLabel = match ($user->getRole()) {
         <div class="form-row-2">
             <div class="form-group">
                 <label for="prof_fullname"><?= $user->getRole() === 'clinic' ? 'Nom de la clinique *' : 'Nom complet *' ?></label>
-                <input type="text" id="prof_fullname" name="full_name" value="<?= $isProf ? $e($old['full_name'] ?? $user->getFullName()) : $e($user->getFullName()) ?>" required data-validate-minlen="3">
+                <input type="text" id="prof_fullname" name="full_name" value="<?= $isProf ? $e($old['full_name'] ?? $user->getFullName()) : $e($user->getFullName()) ?>" required data-validate-minlen="3" data-validate-maxlen="120">
                 <small class="field-error" aria-live="polite"></small>
             </div>
 
@@ -115,7 +142,7 @@ $roleLabel = match ($user->getRole()) {
         <div class="form-row-2">
             <div class="form-group">
                 <label for="prof_email">Adresse Email *</label>
-                <input type="email" id="prof_email" name="email" value="<?= $isProf ? $e($old['email'] ?? $user->getEmail()) : $e($user->getEmail()) ?>" required data-validate-type="email">
+                <input type="email" id="prof_email" name="email" value="<?= $isProf ? $e($old['email'] ?? $user->getEmail()) : $e($user->getEmail()) ?>" required data-validate-type="email" data-validate-maxlen="120">
                 <small class="field-error" aria-live="polite"></small>
             </div>
 
@@ -145,23 +172,26 @@ $roleLabel = match ($user->getRole()) {
 
                 <div class="form-group">
                     <label for="prof_address">Adresse du cabinet (optionnel)</label>
-                    <input type="text" id="prof_address" name="address" value="<?= $isProf ? $e($old['address'] ?? $user->getAddress()) : $e($user->getAddress()) ?>" placeholder="Ex: Centre Urbain Nord, Tunis">
+                    <input type="text" id="prof_address" name="address" value="<?= $isProf ? $e($old['address'] ?? $user->getAddress()) : $e($user->getAddress()) ?>" placeholder="Ex: Centre Urbain Nord, Tunis" data-validate-maxlen="255">
+                    <small class="field-error" aria-live="polite"></small>
                 </div>
             </div>
 
             <div class="form-row-2">
                 <div class="form-group">
                     <label for="prof_lat">Latitude GPS (optionnel pour la carte)</label>
-                    <input type="text" id="prof_lat" name="latitude" value="<?= $isProf ? $e($old['latitude'] ?? ($user->getLatitude() !== null ? (string) $user->getLatitude() : '')) : $e($user->getLatitude() !== null ? (string) $user->getLatitude() : '') ?>" placeholder="36.846500">
+                    <input type="text" id="prof_lat" name="latitude" value="<?= $isProf ? $e($old['latitude'] ?? ($user->getLatitude() !== null ? (string) $user->getLatitude() : '')) : $e($user->getLatitude() !== null ? (string) $user->getLatitude() : '') ?>" placeholder="36.846500" data-validate-range="-90,90">
+                    <small class="field-error" aria-live="polite"></small>
                 </div>
                 <div class="form-group">
                     <label for="prof_lng">Longitude GPS (optionnel pour la carte)</label>
                     <div style="display:flex;gap:0.5rem;">
-                        <input type="text" id="prof_lng" name="longitude" value="<?= $isProf ? $e($old['longitude'] ?? ($user->getLongitude() !== null ? (string) $user->getLongitude() : '')) : $e($user->getLongitude() !== null ? (string) $user->getLongitude() : '') ?>" placeholder="10.197200">
+                        <input type="text" id="prof_lng" name="longitude" value="<?= $isProf ? $e($old['longitude'] ?? ($user->getLongitude() !== null ? (string) $user->getLongitude() : '')) : $e($user->getLongitude() !== null ? (string) $user->getLongitude() : '') ?>" placeholder="10.197200" data-validate-range="-180,180">
                         <button type="button" id="btn-use-my-coords" class="btn btn-outline btn-sm" style="white-space:nowrap;">
                             <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Ma position
                         </button>
                     </div>
+                    <small class="field-error" aria-live="polite"></small>
                 </div>
             </div>
 
@@ -178,7 +208,7 @@ $roleLabel = match ($user->getRole()) {
         <div class="form-row-2">
             <div class="form-group">
                 <label for="prof_current_pw">Mot de passe actuel</label>
-                <input type="password" id="prof_current_pw" name="current_password" autocomplete="current-password">
+                <input type="password" id="prof_current_pw" name="current_password" autocomplete="current-password" data-validate-required-with="prof_new_pw">
                 <small class="field-error" aria-live="polite"></small>
             </div>
             <div class="form-group">
@@ -280,3 +310,5 @@ $roleLabel = match ($user->getRole()) {
         <?php endif; ?>
     </section>
 <?php endif; ?>
+</div>
+</div>
