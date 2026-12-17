@@ -209,10 +209,137 @@
     box-shadow: 0 4px 14px rgba(11, 79, 63, 0.55);
 }
 
+.bm-mode-pill[data-mode="organs"].is-active {
+    background: #8f2232;
+    color: #fff5f6;
+    box-shadow: 0 4px 14px rgba(143, 34, 50, 0.5);
+}
+
 .bm-mode-pill[data-mode="xray"].is-active {
     background: #0d6e5c;
     color: #d8fff5;
     box-shadow: 0 0 18px rgba(40, 224, 181, 0.35);
+}
+
+/* Floating Selected Structure & Peel-Layer HUD (Bottom-Left of 3D Stage) */
+.bm-structure-hud {
+    position: absolute;
+    left: 1rem;
+    bottom: 1rem;
+    z-index: 6;
+    max-width: min(340px, calc(100% - 2rem));
+    background: rgba(9, 19, 17, 0.84);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(24, 184, 140, 0.3);
+    border-radius: 12px;
+    padding: 0.72rem 0.9rem;
+    color: #eef6f3;
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.bm-structure-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #79f2cf;
+    font-weight: 700;
+}
+
+.bm-structure-system {
+    padding: 0.14rem 0.48rem;
+    border-radius: 999px;
+    background: rgba(24, 184, 140, 0.16);
+    border: 1px solid rgba(24, 184, 140, 0.3);
+    color: #a9fbe4;
+    font-size: 0.68rem;
+}
+
+.bm-structure-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.25;
+}
+
+.bm-structure-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.bm-peel-btn {
+    appearance: none;
+    border: 1px solid rgba(238, 246, 243, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #eef6f3;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.34rem 0.65rem;
+    border-radius: 7px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.36rem;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.bm-peel-btn:hover:not(:disabled) {
+    background: rgba(217, 78, 52, 0.24);
+    border-color: rgba(217, 78, 52, 0.65);
+    color: #ffffff;
+}
+
+.bm-peel-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+.bm-peel-btn--restore:hover:not(:disabled) {
+    background: rgba(24, 184, 140, 0.24);
+    border-color: rgba(24, 184, 140, 0.65);
+}
+
+/* Selected Structure Pill inside Right Triage Card */
+.bm-selected-structure-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.55rem 0.78rem;
+    border-radius: 9px;
+    background: var(--bm-ivory);
+    border: 1px solid var(--bm-hairline);
+    margin-bottom: 0.85rem;
+    font-size: 0.83rem;
+    color: var(--bm-ink);
+}
+
+.bm-selected-structure-banner i {
+    color: var(--bm-coral);
+    flex-shrink: 0;
+}
+
+.bm-selected-structure-banner strong {
+    color: var(--bm-emerald-deep);
+}
+
+.bm-attribution {
+    font-size: 0.71rem;
+    color: rgba(216, 236, 228, 0.55);
+}
+
+.bm-attribution a {
+    color: #79f2cf;
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
 .bm-icon-btn {
