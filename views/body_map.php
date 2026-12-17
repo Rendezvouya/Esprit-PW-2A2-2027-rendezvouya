@@ -47,12 +47,21 @@ ob_start();
 <div class="bm-studio-grid">
     <!-- LEFT: Interactive 3D Human Skeleton -> Muscle Build-Up Viewport -->
     <section class="bm-viewport-card" aria-label="Modèle anatomique 3D interactif">
-        <div id="bm-canvas-stage" class="bm-canvas-stage">
+        <div
+            id="bm-canvas-stage"
+            class="bm-canvas-stage"
+            data-skeleton-url="<?= $safeBasePath ?>/assets/models/skeletal.glb"
+            data-muscles-url="<?= $safeBasePath ?>/assets/models/muscular.glb"
+            data-visceral-url="<?= $safeBasePath ?>/assets/models/visceral.glb"
+        >
             <!-- Top Floating HUD -->
             <div class="bm-hud-top">
                 <div class="bm-mode-pills" role="group" aria-label="Mode d'affichage anatomique">
                     <button type="button" class="bm-mode-pill" data-mode="skeleton" aria-pressed="false">
                         <i class="fa-solid fa-bone" aria-hidden="true"></i> Squelette
+                    </button>
+                    <button type="button" class="bm-mode-pill" data-mode="organs" aria-pressed="false">
+                        <i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Organes
                     </button>
                     <button type="button" class="bm-mode-pill is-active" data-mode="muscles" aria-pressed="true">
                         <i class="fa-solid fa-person" aria-hidden="true"></i> Anatomie complète
@@ -69,13 +78,32 @@ ob_start();
                 </div>
             </div>
 
-            <!-- Hover Tooltip for 3D Hotspots -->
+            <!-- Hover Tooltip for Exact Anatomical Structure -->
             <div id="bm-3d-tooltip" class="bm-3d-tooltip" role="tooltip" aria-hidden="true"></div>
+
+            <!-- Floating Selected Structure & Peel-Layer HUD -->
+            <div id="bm-structure-hud" class="bm-structure-hud" aria-live="polite">
+                <div class="bm-structure-meta">
+                    <span>Structure sélectionnée</span>
+                    <span id="bm-structure-system" class="bm-structure-system">Atlas 3D</span>
+                </div>
+                <div id="bm-structure-name" class="bm-structure-name">Cliquez sur un os, muscle ou organe</div>
+                <div class="bm-structure-actions">
+                    <button type="button" id="bm-peel-btn" class="bm-peel-btn" disabled>
+                        <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+                        Masquer cette couche
+                    </button>
+                    <button type="button" id="bm-restore-peel-btn" class="bm-peel-btn bm-peel-btn--restore" style="display: none;">
+                        <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                        Tout réafficher (<span id="bm-peel-count">0</span>)
+                    </button>
+                </div>
+            </div>
 
             <!-- Loading / WebGL Fallback Overlay -->
             <div id="bm-stage-status" class="bm-stage-status">
                 <div class="bm-loader-ring" aria-hidden="true"></div>
-                <span>Initialisation du modèle anatomique 3D...</span>
+                <span id="bm-stage-status-text">Chargement de l'atlas anatomique Z-Anatomy 3D...</span>
             </div>
         </div>
 
@@ -105,8 +133,8 @@ ob_start();
             </div>
 
             <div class="bm-viewport-hint">
-                <span><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> Cliquez sur un point lumineux pour cibler une zone</span>
-                <span><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Zone active : <strong id="bm-active-zone-label">Poitrine &amp; Cœur</strong></span>
+                <span><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> Cliquez directement sur n'importe quel os, muscle ou organe</span>
+                <span class="bm-attribution">Atlas anatomique : <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener noreferrer">Z-Anatomy</a> (CC BY-SA 4.0) · Zone : <strong id="bm-active-zone-label">Poitrine &amp; Cœur</strong></span>
             </div>
         </div>
     </section>
@@ -198,6 +226,11 @@ ob_start();
                 <span class="bm-step-tag">03 / TRIAGE</span>
             </div>
 
+            <div id="bm-selected-structure-banner" class="bm-selected-structure-banner" style="display: none;">
+                <i class="fa-solid fa-bullseye" aria-hidden="true"></i>
+                <span>Structure sélectionnée : <strong id="bm-triage-structure-name"></strong></span>
+            </div>
+
             <div id="bm-urgency-badge" class="bm-urgency-badge urgency-routine">
                 <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                 <span>Routine — Consultation programmée</span>
@@ -244,11 +277,13 @@ ob_start();
     </aside>
 </div>
 
-<!-- Three.js, OrbitControls & GSAP from jsDelivr CDN -->
+<!-- Three.js, OrbitControls, GLTFLoader, DRACOLoader & GSAP from jsDelivr CDN -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/DRACOLoader.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
-<script src="<?= $safeBasePath ?>/assets/js/body-map-3d.js?v=1" defer></script>
+<script src="<?= $safeBasePath ?>/assets/js/body-map-3d.js?v=3" defer></script>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/layout.php';

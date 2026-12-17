@@ -25,7 +25,9 @@ header('Referrer-Policy: strict-origin-when-cross-origin');
 // CSP : liste blanche des origines autorisées. unpkg = Leaflet + GSAP, jsdelivr = Three.js + GSAP, cdnjs = Font Awesome.
 header('Content-Security-Policy: ' . implode('; ', [
     "default-src 'self'",
-    "script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://challenges.cloudflare.com",
+    "script-src 'self' 'wasm-unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net https://challenges.cloudflare.com",
+    "worker-src 'self' blob:",
+    "connect-src 'self' https://cdn.jsdelivr.net",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com",
     "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com",
     "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com",
@@ -296,6 +298,7 @@ switch ($action) {
             'doctorTitles' => AuthController::ALLOWED_DOCTOR_TITLES,
             'cnamModes'    => AuthController::ALLOWED_CNAM_MODES,
             'services'     => $user->getRole() === 'doctor' ? $front->getDoctorById($uid) : null,
+            'sessionMinutes' => intdiv($sessionLifetime, 60),
             'flashSuccess' => $flashSuccess,
             'errors'       => $flashErrors,
             'old'          => $flashOld,
@@ -354,6 +357,11 @@ switch ($action) {
             header('Location: index.php?action=directory');
             exit;
         }
+        // Rendez-vous terminé avec ce médecin et pas encore noté : affiche « Donner mon avis »
+        $reviewableHere = array_filter(
+            $reviews->getReviewableAppointments($currentUserId),
+            static fn (AppointmentModel $rdv): bool => $rdv->getDoctorId() === $docId
+        );
         $front->render('doctor_profile', [
             'pageTitle'    => $doctor->getDisplayName() . ' — Profil Médecin Rendezvouya',
             'currentPage'  => 'directory',
@@ -364,6 +372,8 @@ switch ($action) {
             'tariffInfo'   => AuthController::getRegulatedConsultationFee($doctor->getSpecialty()),
             'reviews'      => $reviews->getDoctorReviews($docId),
             'isFavorite'   => in_array($docId, $reviews->getFavoriteIds($currentUserId), true),
+            'reviewableRdv' => reset($reviewableHere) ?: null,
+            'answeredQuestions' => $questions->getQuestionsAnsweredBy($docId),
         ] + $common, 'layout');
         break;
 
@@ -386,7 +396,12 @@ switch ($action) {
             header('Location: index.php?action=login');
             exit;
         }
+        $tab = $getText('tab');
+        if (!in_array($tab, ['rdv', 'favoris', 'questions', 'avis'], true)) {
+            $tab = 'rdv';
+        }
         $front->render('user_space', [
+            'tab'          => $tab,
             'pageTitle'    => 'Ma Fiche Santé — Rendezvouya',
             'currentPage'  => 'user_space',
             'csrfToken'    => $csrfToken,
@@ -400,6 +415,7 @@ switch ($action) {
             'favorites'    => $reviews->getFavoriteDoctors($uid),
             'myReviews'    => $reviews->getPatientReviews($uid),
             'reviewable'   => $reviews->getReviewableAppointments($uid),
+            'myQuestions'  => $questions->searchQuestions('', '', '', $uid),
         ] + $common, 'layout');
         break;
 
@@ -476,10 +492,29 @@ switch ($action) {
         $auth->requireAuth();
         if ($method === 'POST') {
             $res = $front->bookAppointment((int) $_SESSION['user_id'], $_POST);
-            $redirectWithFlash('index.php?action=' . (!empty($res['success']) ? 'user_space' : 'directory'), $res);
+            // En cas d'erreur, retour au formulaire d'origine (profil du médecin ou annuaire)
+            $formUrl = ($_POST['back'] ?? '') === 'profile'
+                ? 'index.php?action=doctor_profile&id=' . (int) ($_POST['doctor_id'] ?? 0)
+                : 'index.php?action=directory';
+            $redirectWithFlash(!empty($res['success']) ? 'index.php?action=user_space' : $formUrl, $res);
         }
         header('Location: index.php?action=directory');
         break;
+
+    // Télécharge le rendez-vous au format .ics (Google Agenda, Apple Calendrier, Outlook)
+    case 'appointment_ics':
+        $auth->requireAuth();
+        $rdv = $front->findAppointmentForUser((int) $getText('id'), $currentUserId, $auth->hasRole('admin'));
+        $rdvDoctor = $rdv !== null ? $auth->findById($rdv->getDoctorId()) : null;
+        if ($rdv === null || $rdvDoctor === null) {
+            http_response_code(404);
+            exit('Rendez-vous introuvable ou non autorisé (404).');
+        }
+        header('Content-Type: text/calendar; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $rdv->getReference() . '.ics"');
+        header('Cache-Control: private, no-store');
+        echo FrontController::buildAppointmentIcs($rdv, $rdvDoctor);
+        exit;
 
     case 'reschedule_rdv':
         $auth->requireAuth();
@@ -1311,13 +1346,13 @@ switch ($action) {
         $res = $reviews->saveReview($_POST, $currentUserId);
         $reviewId = (int) ($_POST['review_id'] ?? 0);
         $formUrl = 'index.php?action=review_form&' . ($reviewId > 0 ? 'id=' . $reviewId : 'appointment_id=' . (int) ($_POST['appointment_id'] ?? 0));
-        $redirectWithFlash(!empty($res['success']) ? 'index.php?action=user_space#avis' : $formUrl, $res);
+        $redirectWithFlash(!empty($res['success']) ? 'index.php?action=user_space&tab=avis' : $formUrl, $res);
         break;
 
     case 'review_delete':
         $auth->requireAuth();
         $requirePost('index.php?action=user_space');
-        $redirectWithFlash('index.php?action=user_space#avis', $reviews->deleteReview((int) ($_POST['review_id'] ?? 0), $currentUserId));
+        $redirectWithFlash('index.php?action=user_space&tab=avis', $reviews->deleteReview((int) ($_POST['review_id'] ?? 0), $currentUserId));
         break;
 
     case 'favorite_toggle':
@@ -1326,7 +1361,7 @@ switch ($action) {
         $doctorId = (int) ($_POST['doctor_id'] ?? 0);
         $backUrl = match ((string) ($_POST['back'] ?? '')) {
             'profile'    => 'index.php?action=doctor_profile&id=' . $doctorId,
-            'user_space' => 'index.php?action=user_space#favoris',
+            'user_space' => 'index.php?action=user_space&tab=favoris',
             default      => 'index.php?action=directory',
         };
         $redirectWithFlash($backUrl, $reviews->toggleFavorite($currentUserId, $doctorId));
