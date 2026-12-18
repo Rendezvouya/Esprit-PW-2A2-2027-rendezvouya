@@ -89,10 +89,24 @@ $action = (string) ($_GET['action'] ?? $defaultAction);
 $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
 // 4. VERIFICATION CSRF SYSTEMATIQUE SUR TOUTES LES REQUETES POST
+$jsonBody = null;
 if ($method === 'POST') {
-    $submittedToken = $_POST['csrf_token'] ?? null;
+    $submittedToken = $_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
+    if (!is_string($submittedToken) || $submittedToken === '') {
+        $rawInput = file_get_contents('php://input');
+        $decoded = is_string($rawInput) && $rawInput !== '' ? json_decode($rawInput, true) : null;
+        if (is_array($decoded)) {
+            $jsonBody = $decoded;
+            $submittedToken = $decoded['csrf_token'] ?? null;
+        }
+    }
     if (!$auth->verifyCsrfToken(is_string($submittedToken) ? $submittedToken : null)) {
         http_response_code(403);
+        if (str_starts_with($action, 'api_')) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['error' => 'Erreur de sécurité (403) : jeton CSRF invalide ou expiré. Rechargez la page et réessayez.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
         exit('Erreur de sécurité (403) : jeton CSRF invalide ou expiré. Rechargez la page et réessayez.');
     }
 }
@@ -1463,6 +1477,18 @@ switch ($action) {
             'specialty' => $mappedSpec !== '' ? $mappedSpec : $rawSpec,
             'doctors'   => $payload,
         ], JSON_UNESCAPED_UNICODE);
+        exit;
+
+    case 'api_ai_triage':
+        header('Content-Type: application/json; charset=utf-8');
+        $payload = is_array($jsonBody) ? $jsonBody : null;
+        if ($payload === null) {
+            $rawInput = file_get_contents('php://input');
+            $decoded = is_string($rawInput) && $rawInput !== '' ? json_decode($rawInput, true) : null;
+            $payload = is_array($decoded) ? $decoded : $_POST;
+        }
+        $result = $front->analyzeAnatomyTriage($payload);
+        echo json_encode($result, JSON_UNESCAPED_UNICODE);
         exit;
 
     default:

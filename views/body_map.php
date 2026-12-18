@@ -1,34 +1,35 @@
 <?php
 $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8');
-$pageTitle = (string) ($pageTitle ?? 'Studio Anatomie 3D & Triage Symptômes — Rendezvouya');
+$pageTitle = (string) ($pageTitle ?? 'Studio Anatomie 3D & Assistant IA — Rendezvouya');
 $currentPage = (string) ($currentPage ?? 'body_map');
 $basePath = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php'))), '/');
 $safeBasePath = $e($basePath);
+$safeCsrf = $e((string) ($csrfToken ?? ($_SESSION['csrf_token'] ?? '')));
 
-$zones = [
-    ['id' => 'head',    'label' => 'Tête & Cerveau',       'icon' => 'fa-brain'],
-    ['id' => 'ent',     'label' => 'ORL, Yeux & Dents',    'icon' => 'fa-ear-listen'],
-    ['id' => 'heart',   'label' => 'Poitrine & Cœur',      'icon' => 'fa-heart-pulse'],
-    ['id' => 'lungs',   'label' => 'Poumons & Souffle',    'icon' => 'fa-lungs'],
-    ['id' => 'abdomen', 'label' => 'Estomac & Abdomen',    'icon' => 'fa-bacteria'],
-    ['id' => 'back',    'label' => 'Colonne & Dos',        'icon' => 'fa-bone'],
-    ['id' => 'joints',  'label' => 'Épaules, Bras, Genoux','icon' => 'fa-person-walking'],
-    ['id' => 'skin',    'label' => 'Peau & Surface',       'icon' => 'fa-hand-dots'],
+$quickSymptoms = [
+    'Douleur lancinante',
+    'Oppression / gêne',
+    'Engourdissement / fourmillements',
+    'Gonflement / inflammation',
+    'Fièvre / frissons',
+    'Essoufflement',
+    'Raideur / blocage',
+    'Vertiges / nausées',
 ];
 
 ob_start();
 ?>
-<link rel="stylesheet" href="<?= $safeBasePath ?>/assets/css/body-map.css?v=1">
+<link rel="stylesheet" href="<?= $safeBasePath ?>/assets/css/body-map.css?v=4">
 
 <section class="bm-studio-header" aria-labelledby="bm-heading">
     <div>
         <span class="bm-eyebrow">
-            <span class="live-radar-pulse" aria-hidden="true"></span>
-            Studio Anatomie 3D &amp; Triage Clinique
+            <span class="live-radar-pulse live-radar-pulse--coral" aria-hidden="true"></span>
+            Atlas Z-Anatomy 7 Systèmes &amp; Assistant Clinique IA
         </span>
-        <h1 id="bm-heading">Localisez votre douleur en 3D</h1>
+        <h1 id="bm-heading">Studio Anatomie 3D &amp; Triage IA</h1>
         <p class="bm-studio-subtitle">
-            Explorez le squelette humain et la reconstruction musculaire interactive, sélectionnez la zone douloureuse et obtenez immédiatement la spécialité médicale recommandée.
+            Explorez les 7 systèmes anatomiques (squelette, muscles, organes, cerveau &amp; nerfs, cœur &amp; vaisseaux, articulations, lymphatique), sélectionnez une ou plusieurs structures exactes et lancez l'analyse IA.
         </p>
     </div>
 
@@ -45,28 +46,66 @@ ob_start();
 </section>
 
 <div class="bm-studio-grid">
-    <!-- LEFT: Interactive 3D Human Skeleton -> Muscle Build-Up Viewport -->
-    <section class="bm-viewport-card" aria-label="Modèle anatomique 3D interactif">
+    <!-- LEFT: 7-Layer Z-Anatomy 3D Viewport -->
+    <section class="bm-viewport-card" aria-label="Atlas anatomique 3D interactif Z-Anatomy">
+        <!-- Instant Body Part Search Bar -->
+        <div class="bm-search-bar">
+            <div class="bm-search-input-wrap">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input
+                    type="search"
+                    id="bm-part-search"
+                    class="bm-search-input"
+                    placeholder="Rechercher une partie du corps (ex : cerveau, cœur, fémur, genou, estomac, pectoral...)"
+                    autocomplete="off"
+                    aria-label="Rechercher une structure anatomique en 3D"
+                    aria-autocomplete="list"
+                    aria-controls="bm-search-dropdown"
+                >
+                <button type="button" id="bm-search-clear" class="bm-search-clear" aria-label="Effacer la recherche">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div id="bm-search-dropdown" class="bm-search-dropdown" role="listbox" aria-label="Résultats anatomiques"></div>
+        </div>
+
         <div
             id="bm-canvas-stage"
             class="bm-canvas-stage"
-            data-skeleton-url="<?= $safeBasePath ?>/assets/models/skeletal.glb"
-            data-muscles-url="<?= $safeBasePath ?>/assets/models/muscular.glb"
+            data-csrf-token="<?= $safeCsrf ?>"
+            data-skeletal-url="<?= $safeBasePath ?>/assets/models/skeletal.glb"
+            data-muscular-url="<?= $safeBasePath ?>/assets/models/muscular.glb"
             data-visceral-url="<?= $safeBasePath ?>/assets/models/visceral.glb"
+            data-nervous-url="<?= $safeBasePath ?>/assets/models/nervous.glb"
+            data-cardiovascular-url="<?= $safeBasePath ?>/assets/models/cardiovascular.glb"
+            data-joints-url="<?= $safeBasePath ?>/assets/models/joints.glb"
+            data-lymphatic-url="<?= $safeBasePath ?>/assets/models/lymphatic.glb"
         >
-            <!-- Top Floating HUD -->
+            <!-- Top Floating HUD: 7 Toggleable Anatomical Layers + X-Ray -->
             <div class="bm-hud-top">
-                <div class="bm-mode-pills" role="group" aria-label="Mode d'affichage anatomique">
-                    <button type="button" class="bm-mode-pill" data-mode="skeleton" aria-pressed="false">
+                <div class="bm-layer-pills" role="group" aria-label="Systèmes anatomiques affichés">
+                    <button type="button" class="bm-layer-pill is-active" data-layer="skeletal" aria-pressed="true">
                         <i class="fa-solid fa-bone" aria-hidden="true"></i> Squelette
                     </button>
-                    <button type="button" class="bm-mode-pill" data-mode="organs" aria-pressed="false">
-                        <i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Organes
+                    <button type="button" class="bm-layer-pill is-active" data-layer="muscular" aria-pressed="true">
+                        <i class="fa-solid fa-person" aria-hidden="true"></i> Muscles
                     </button>
-                    <button type="button" class="bm-mode-pill is-active" data-mode="muscles" aria-pressed="true">
-                        <i class="fa-solid fa-person" aria-hidden="true"></i> Anatomie complète
+                    <button type="button" class="bm-layer-pill" data-layer="visceral" aria-pressed="false">
+                        <i class="fa-solid fa-lungs" aria-hidden="true"></i> Organes
                     </button>
-                    <button type="button" class="bm-mode-pill" data-mode="xray" aria-pressed="false">
+                    <button type="button" class="bm-layer-pill" data-layer="nervous" aria-pressed="false">
+                        <i class="fa-solid fa-brain" aria-hidden="true"></i> Cerveau &amp; Nerfs
+                    </button>
+                    <button type="button" class="bm-layer-pill" data-layer="cardiovascular" aria-pressed="false">
+                        <i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Cœur &amp; Vaisseaux
+                    </button>
+                    <button type="button" class="bm-layer-pill" data-layer="joints" aria-pressed="false">
+                        <i class="fa-solid fa-link" aria-hidden="true"></i> Articulations
+                    </button>
+                    <button type="button" class="bm-layer-pill" data-layer="lymphatic" aria-pressed="false">
+                        <i class="fa-solid fa-shield-virus" aria-hidden="true"></i> Lymphatique
+                    </button>
+                    <button type="button" class="bm-layer-pill" data-layer="xray" aria-pressed="false">
                         <i class="fa-solid fa-radiation" aria-hidden="true"></i> Bio-Scan X-Ray
                     </button>
                 </div>
@@ -78,29 +117,40 @@ ob_start();
                 </div>
             </div>
 
+            <!-- On-Demand Layer Loading Indicator -->
+            <div id="bm-layer-loading-toast" class="bm-layer-loading-toast" role="status" aria-live="polite">
+                <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+                <span id="bm-layer-loading-text">Chargement de la couche...</span>
+            </div>
+
             <!-- Hover Tooltip for Exact Anatomical Structure -->
             <div id="bm-3d-tooltip" class="bm-3d-tooltip" role="tooltip" aria-hidden="true"></div>
 
-            <!-- Floating Selected Structure & Peel-Layer HUD -->
+            <!-- Floating Multi-Selection & Peel-Layer HUD -->
             <div id="bm-structure-hud" class="bm-structure-hud" aria-live="polite">
                 <div class="bm-structure-meta">
-                    <span>Structure sélectionnée</span>
-                    <span id="bm-structure-system" class="bm-structure-system">Atlas 3D</span>
+                    <span>Multi-sélection 3D (<span id="bm-hud-sel-count">0</span>)</span>
+                    <span id="bm-structure-system" class="bm-structure-system">Atlas 7 Systèmes</span>
                 </div>
-                <div id="bm-structure-name" class="bm-structure-name">Cliquez sur un os, muscle ou organe</div>
+                <div id="bm-structure-name" class="bm-structure-name">Cliquez sur une ou plusieurs structures</div>
+                <div id="bm-hud-chips" class="bm-selected-chips-tray"></div>
                 <div class="bm-structure-actions">
                     <button type="button" id="bm-peel-btn" class="bm-peel-btn" disabled>
                         <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
-                        Masquer cette couche
+                        Masquer dernière couche
                     </button>
                     <button type="button" id="bm-restore-peel-btn" class="bm-peel-btn bm-peel-btn--restore" style="display: none;">
                         <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
                         Tout réafficher (<span id="bm-peel-count">0</span>)
                     </button>
+                    <button type="button" id="bm-clear-sel-hud" class="bm-peel-btn" style="display: none;">
+                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                        Tout effacer
+                    </button>
                 </div>
             </div>
 
-            <!-- Loading / WebGL Fallback Overlay -->
+            <!-- Initial Boot Loading Overlay -->
             <div id="bm-stage-status" class="bm-stage-status">
                 <div class="bm-loader-ring" aria-hidden="true"></div>
                 <span id="bm-stage-status-text">Chargement de l'atlas anatomique Z-Anatomy 3D...</span>
@@ -112,8 +162,8 @@ ob_start();
             <div class="bm-muscle-control-row">
                 <div class="bm-slider-wrap">
                     <label for="bm-muscle-slider" class="bm-slider-label">
-                        <span>Couche musculaire (Build-Up)</span>
-                        <span id="bm-muscle-value" class="bm-slider-value">35%</span>
+                        <span>Couche musculaire (Build-Up pieds &rarr; tête)</span>
+                        <span id="bm-muscle-value" class="bm-slider-value">45%</span>
                     </label>
                     <input
                         type="range"
@@ -121,7 +171,7 @@ ob_start();
                         class="bm-range"
                         min="0"
                         max="100"
-                        value="35"
+                        value="45"
                         aria-label="Pourcentage de reconstruction musculaire"
                     >
                 </div>
@@ -133,53 +183,67 @@ ob_start();
             </div>
 
             <div class="bm-viewport-hint">
-                <span><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> Cliquez directement sur n'importe quel os, muscle ou organe</span>
-                <span class="bm-attribution">Atlas anatomique : <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener noreferrer">Z-Anatomy</a> (CC BY-SA 4.0) · Zone : <strong id="bm-active-zone-label">Poitrine &amp; Cœur</strong></span>
+                <span><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> Cliquez plusieurs structures pour les cumuler dans l'analyse IA</span>
+                <span class="bm-attribution">Atlas : <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener noreferrer">Z-Anatomy</a> (CC BY-SA 4.0)</span>
             </div>
         </div>
     </section>
 
-    <!-- RIGHT: Smart Clinical Triage Panel -->
-    <aside class="bm-triage-panel" aria-label="Évaluation des symptômes et orientation">
-        <!-- Step 1: Accessible 2D Zone Quick-Pick -->
+    <!-- RIGHT: Rendezvouya AI Clinical Assistant Panel -->
+    <aside class="bm-triage-panel" aria-label="Assistant clinique IA Rendezvouya">
+        <!-- Step 1: Multi-Selected 3D Parts for AI -->
         <section class="bm-card">
             <div class="bm-card-header">
                 <h2 class="bm-card-title">
-                    <i class="fa-solid fa-crosshairs" aria-hidden="true"></i>
-                    Zone anatomique
+                    <i class="fa-solid fa-bullseye" aria-hidden="true"></i>
+                    Parties sélectionnées pour l'IA (<span id="bm-ai-sel-count">0</span>)
                 </h2>
-                <span class="bm-step-tag">01 / ZONE</span>
+                <button type="button" id="bm-clear-sel-panel" class="bm-clear-all-link" style="display: none;">Tout effacer</button>
             </div>
 
-            <div class="bm-zone-grid" role="group" aria-label="Sélection rapide de la zone douloureuse">
-                <?php foreach ($zones as $z): ?>
-                    <button
-                        type="button"
-                        class="bm-zone-chip<?= $z['id'] === 'heart' ? ' is-active' : '' ?>"
-                        data-zone="<?= $e($z['id']) ?>"
-                        aria-pressed="<?= $z['id'] === 'heart' ? 'true' : 'false' ?>"
-                    >
-                        <i class="fa-solid <?= $e($z['icon']) ?>" aria-hidden="true"></i>
-                        <span><?= $e($z['label']) ?></span>
-                    </button>
-                <?php endforeach; ?>
+            <div id="bm-panel-chips" class="bm-selected-chips-tray">
+                <span class="bm-empty-selection-hint">Cliquez sur le modèle 3D ou utilisez la barre de recherche (ex : cerveau, cœur, genou...) pour sélectionner vos zones douloureuses.</span>
             </div>
         </section>
 
-        <!-- Step 2: Intensity, Duration & Symptom Chips -->
+        <!-- Step 2: Free-Text Symptoms + Intensity + Duration + Submit -->
         <section class="bm-card">
             <div class="bm-card-header">
                 <h2 class="bm-card-title">
-                    <i class="fa-solid fa-sliders" aria-hidden="true"></i>
-                    Caractéristiques
+                    <i class="fa-solid fa-notes-medical" aria-hidden="true"></i>
+                    Décrivez vos symptômes
                 </h2>
-                <span class="bm-step-tag">02 / SYMPTÔMES</span>
+                <span class="bm-step-tag">ASSISTANT IA</span>
+            </div>
+
+            <div class="bm-field">
+                <div class="bm-field-head">
+                    <label for="bm-ai-input">Ressenti détaillé</label>
+                </div>
+                <textarea
+                    id="bm-ai-input"
+                    class="bm-ai-textarea"
+                    placeholder="Décrivez ce que vous ressentez sur les parties sélectionnées (ex : douleur lancinante au cœur et engourdissement du bras gauche depuis ce matin, fièvre...)"
+                ></textarea>
+            </div>
+
+            <div class="bm-field">
+                <div class="bm-field-head">
+                    <span>Symptômes rapides (clic pour ajouter)</span>
+                </div>
+                <div id="bm-quick-symptoms" class="bm-symptom-chips" role="group" aria-label="Symptômes rapides">
+                    <?php foreach ($quickSymptoms as $sym): ?>
+                        <button type="button" class="bm-symptom-chip" data-symptom="<?= $e($sym) ?>" aria-pressed="false">
+                            <?= $e($sym) ?>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
             </div>
 
             <div class="bm-field">
                 <div class="bm-field-head">
                     <label for="bm-pain-slider">Intensité de la douleur</label>
-                    <span id="bm-pain-badge" class="bm-intensity-badge level-mid">4 / 10</span>
+                    <span id="bm-pain-badge" class="bm-intensity-badge level-mid">5 / 10</span>
                 </div>
                 <input
                     type="range"
@@ -187,7 +251,7 @@ ob_start();
                     class="bm-pain-range"
                     min="1"
                     max="10"
-                    value="4"
+                    value="5"
                     aria-label="Intensité de la douleur de 1 à 10"
                 >
                 <div class="bm-scale-marks" aria-hidden="true">
@@ -199,7 +263,7 @@ ob_start();
 
             <div class="bm-field">
                 <div class="bm-field-head">
-                    <span>Durée des symptômes</span>
+                    <span>Durée</span>
                 </div>
                 <div class="bm-duration-group" role="group" aria-label="Durée des symptômes">
                     <button type="button" class="bm-duration-btn" data-duration="today" aria-pressed="false">Aujourd'hui</button>
@@ -208,37 +272,26 @@ ob_start();
                 </div>
             </div>
 
-            <div class="bm-field">
-                <div class="bm-field-head">
-                    <span>Symptômes associés (optionnel)</span>
-                </div>
-                <div id="bm-symptom-chips" class="bm-symptom-chips" role="group" aria-label="Symptômes associés"></div>
-            </div>
+            <button type="button" id="bm-ai-analyze-btn" class="bm-ai-submit-btn">
+                <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                Analyser mes symptômes avec l'IA
+            </button>
         </section>
 
-        <!-- Step 3: Live Triage Guidance -->
-        <section id="bm-result-card" class="bm-card bm-result-card urgency-routine" aria-live="polite">
+        <!-- Step 3: Structured AI Clinical Triage Result -->
+        <section id="bm-result-card" class="bm-card bm-result-card urgency-routine" aria-live="polite" style="display: none;">
             <div class="bm-card-header">
                 <h2 class="bm-card-title">
                     <i class="fa-solid fa-stethoscope" aria-hidden="true"></i>
-                    Orientation recommandée
+                    Bilan d'orientation IA
                 </h2>
-                <span class="bm-step-tag">03 / TRIAGE</span>
-            </div>
-
-            <div id="bm-selected-structure-banner" class="bm-selected-structure-banner" style="display: none;">
-                <i class="fa-solid fa-bullseye" aria-hidden="true"></i>
-                <span>Structure sélectionnée : <strong id="bm-triage-structure-name"></strong></span>
+                <span class="bm-step-tag">RENDEZVOUYA IA</span>
             </div>
 
             <div id="bm-urgency-badge" class="bm-urgency-badge urgency-routine">
                 <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                 <span>Routine — Consultation programmée</span>
             </div>
-
-            <h3 id="bm-specialty-title" class="bm-specialty-headline">Cardiologue</h3>
-            <p id="bm-specialty-alt" class="bm-specialty-alt"></p>
-            <p id="bm-guidance-text" class="bm-guidance-text"></p>
 
             <div id="bm-urgent-actions" class="bm-urgent-actions" style="display: none;">
                 <a href="tel:190" class="bm-btn-samu">
@@ -251,14 +304,29 @@ ob_start();
                 </a>
             </div>
 
+            <h3 id="bm-specialty-title" class="bm-specialty-headline">Médecin Généraliste</h3>
+            <p id="bm-specialty-alt" class="bm-specialty-alt"></p>
+
+            <div id="bm-ai-analysis" class="bm-ai-analysis-box"></div>
+
+            <div id="bm-ai-advice-section" class="bm-ai-section" style="display: none;">
+                <h4 class="bm-ai-section-title"><i class="fa-solid fa-shield-heart" aria-hidden="true"></i> Conseils immédiats avant la consultation</h4>
+                <ul id="bm-ai-advice-list" class="bm-ai-list"></ul>
+            </div>
+
+            <div id="bm-ai-questions-section" class="bm-ai-section" style="display: none;">
+                <h4 class="bm-ai-section-title"><i class="fa-solid fa-clipboard-question" aria-hidden="true"></i> Questions utiles à poser au médecin</h4>
+                <ul id="bm-ai-questions-list" class="bm-ai-list"></ul>
+            </div>
+
             <p class="bm-disclaimer">
                 <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                Outil d'orientation clinique uniquement : ne remplace pas un diagnostic médical. En cas d'urgence vitale, appelez le <strong>190</strong>.
+                Outil d'orientation clinique IA uniquement : ne remplace pas un diagnostic médical. En cas d'urgence vitale, appelez le <strong>190</strong>.
             </p>
         </section>
 
-        <!-- Step 4: Live Matching Doctors from API -->
-        <section class="bm-card" aria-labelledby="bm-doctors-heading">
+        <!-- Step 4: Recommended Doctors from AI Triage -->
+        <section id="bm-doctors-card" class="bm-card" aria-labelledby="bm-doctors-heading" style="display: none;">
             <div class="bm-card-header">
                 <h2 id="bm-doctors-heading" class="bm-card-title">
                     <i class="fa-solid fa-user-doctor" aria-hidden="true"></i>
@@ -267,12 +335,7 @@ ob_start();
                 <span class="bm-step-tag">RDV EN LIGNE</span>
             </div>
 
-            <div id="bm-doctors-list" class="bm-doctors-list" aria-live="polite">
-                <div class="bm-doctors-loading">
-                    <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
-                    <span>Chargement des praticiens...</span>
-                </div>
-            </div>
+            <div id="bm-doctors-list" class="bm-doctors-list" aria-live="polite"></div>
         </section>
     </aside>
 </div>
@@ -283,7 +346,7 @@ ob_start();
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/DRACOLoader.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
-<script src="<?= $safeBasePath ?>/assets/js/body-map-3d.js?v=3" defer></script>
+<script src="<?= $safeBasePath ?>/assets/js/body-map-3d.js?v=4" defer></script>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/layout.php';

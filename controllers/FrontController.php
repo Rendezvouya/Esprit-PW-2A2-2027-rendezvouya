@@ -1489,4 +1489,423 @@ class FrontController extends Controller
         $this->auth->logHistory($doctor->getId(), 'SEC_HIRED', 'Secrétaire recrutée : ' . (string) $row['applicant_name']);
         return ['success' => true, 'message' => (string) $row['applicant_name'] . ' a été recrutée et rattachée comme secrétaire de votre cabinet !'];
     }
+
+    // ------------------------------------------------------------------------
+    // STUDIO ANATOMIE 3D : TRIAGE CLINIQUE MULTI-ZONES (MOTEUR PHP + GEMINI)
+    // ------------------------------------------------------------------------
+
+    /**
+     * Analyse les zones anatomiques 3D sélectionnées + le ressenti patient,
+     * détecte les signes d'alerte (drapeaux rouges), enrichit via Gemini si configuré,
+     * et retourne jusqu'à 4 médecins réels correspondants depuis MySQL.
+     */
+    public function analyzeAnatomyTriage(array $payload): array
+    {
+        // 1. Nettoyage et bornage des entrées
+        $rawParts = is_array($payload['parts'] ?? null) ? array_slice($payload['parts'], 0, 12) : [];
+        $parts = [];
+        foreach ($rawParts as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $name = trim(mb_substr((string) ($item['name'] ?? ''), 0, 120, 'UTF-8'));
+            $rawName = trim(mb_substr((string) ($item['rawName'] ?? ''), 0, 120, 'UTF-8'));
+            $system = trim(mb_substr((string) ($item['system'] ?? ''), 0, 60, 'UTF-8'));
+            $normY = isset($item['normY']) && is_numeric($item['normY']) ? (float) $item['normY'] : null;
+            if ($name === '' && $rawName === '') {
+                continue;
+            }
+            $parts[] = [
+                'name'    => $name !== '' ? $name : $rawName,
+                'rawName' => $rawName !== '' ? $rawName : $name,
+                'system'  => $system,
+                'normY'   => $normY,
+            ];
+        }
+
+        $description = trim(mb_substr((string) ($payload['description'] ?? ''), 0, 1200, 'UTF-8'));
+        $intensity = max(1, min(10, (int) ($payload['intensity'] ?? 5)));
+        $duration = (string) ($payload['duration'] ?? 'days');
+        if (!in_array($duration, ['today', 'days', 'chronic'], true)) {
+            $duration = 'days';
+        }
+
+        // 2. Orientation par spécialité selon les zones sélectionnées et le texte libre
+        $specialtyRules = [
+            'Neurologie'                   => ['brain', 'cerebr', 'nerv', 'head', 'crani', 'skull', 'cortex', 'cerveau', 'tête', 'tete', 'migraine', 'vertige', 'nerf', 'engourdissement'],
+            'Cardiologie'                  => ['heart', 'cardiac', 'aorta', 'coronary', 'pectoral', 'myocard', 'ventric', 'atrium', 'coeur', 'cœur', 'cardiaque', 'palpitation', 'thorax', 'poitrine'],
+            'Pneumologie'                  => ['lung', 'bronch', 'trachea', 'pleura', 'pulmon', 'diaphragm', 'poumon', 'bronche', 'toux', 'asthme', 'essoufflement', 'respir'],
+            'Gastro-entérologie'           => ['stomach', 'liver', 'colon', 'intestin', 'pancreas', 'abdomen', 'gastr', 'hepat', 'esophag', 'estomac', 'foie', 'ventre', 'digest', 'nausée', 'nausee', 'reflux'],
+            'Urologie / Néphrologie'       => ['kidney', 'renal', 'bladder', 'ureter', 'urethra', 'prostate', 'rein', 'vessie', 'urinaire', 'urine'],
+            'Ophtalmologie'                => ['eye', 'optic', 'retina', 'cornea', 'oeil', 'œil', 'yeux', 'vision', 'vue'],
+            'Dentiste'                     => ['tooth', 'teeth', 'dental', 'mandible', 'maxilla', 'dent', 'mâchoire', 'machoire', 'gencive'],
+            'ORL'                          => ['ear', 'nose', 'throat', 'larynx', 'pharynx', 'sinus', 'tonsil', 'oreille', 'nez', 'gorge', 'otite', 'sinusite', 'acouphène', 'acouphene'],
+            'Rhumatologie / Orthopédie'    => ['vertebra', 'spine', 'lumbar', 'cervical', 'sacrum', 'disc', 'coccyx', 'colonne', 'vertèbre', 'vertebre', 'lombaire', 'dos', 'sciatique'],
+            'Orthopédie / Kinésithérapie'  => ['muscle', 'tendon', 'femur', 'tibia', 'fibula', 'humerus', 'radius', 'ulna', 'patella', 'meniscus', 'joint', 'deltoid', 'biceps', 'triceps', 'ligament', 'clavicle', 'scapula', 'pelvis', 'genou', 'épaule', 'epaule', 'coude', 'poignet', 'cheville', 'hanche', 'articulation', 'entorse', 'fracture'],
+            'Médecine Interne / Hématologie' => ['lymph', 'spleen', 'thymus', 'marrow', 'ganglion', 'rate', 'lymphatique'],
+        ];
+
+        $systemFallback = [
+            'nervous'        => 'Neurologie',
+            'cardiovascular' => 'Cardiologie',
+            'respiratory'    => 'Pneumologie',
+            'digestive'      => 'Gastro-entérologie',
+            'urinary'        => 'Urologie / Néphrologie',
+            'skeletal'       => 'Orthopédie / Kinésithérapie',
+            'muscular'       => 'Orthopédie / Kinésithérapie',
+            'lymphatic'      => 'Médecine Interne / Hématologie',
+        ];
+
+        $scores = [];
+        $zonesText = '';
+        $hasCardiacZone = false;
+        $hasNeuroZone = false;
+        $hasRespZone = false;
+        $hasArmOrJawZone = false;
+
+        foreach ($parts as $part) {
+            $haystack = mb_strtolower($part['name'] . ' ' . $part['rawName'] . ' ' . $part['system'], 'UTF-8');
+            $zonesText .= ' ' . $haystack;
+            $matchedPart = false;
+
+            foreach ($specialtyRules as $spec => $keywords) {
+                foreach ($keywords as $kw) {
+                    if (str_contains($haystack, $kw)) {
+                        $scores[$spec] = ($scores[$spec] ?? 0) + 3;
+                        $matchedPart = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!$matchedPart) {
+                $sysKey = mb_strtolower($part['system'], 'UTF-8');
+                if (isset($systemFallback[$sysKey])) {
+                    $spec = $systemFallback[$sysKey];
+                    $scores[$spec] = ($scores[$spec] ?? 0) + 2;
+                }
+            }
+
+            if (preg_match('/heart|cardiac|aorta|coronary|pectoral|coeur|cœur|thorax|poitrine/u', $haystack)) {
+                $hasCardiacZone = true;
+            }
+            if (preg_match('/brain|cerebr|nerv|head|crani|skull|cerveau|tête|tete/u', $haystack)) {
+                $hasNeuroZone = true;
+            }
+            if (preg_match('/lung|bronch|trachea|pleura|pulmon|poumon|bronche/u', $haystack)) {
+                $hasRespZone = true;
+            }
+            if (preg_match('/humerus|biceps|deltoid|arm|bras|mandible|jaw|mâchoire|machoire/u', $haystack)) {
+                $hasArmOrJawZone = true;
+            }
+        }
+
+        $descLower = mb_strtolower($description, 'UTF-8');
+        if ($descLower !== '') {
+            foreach ($specialtyRules as $spec => $keywords) {
+                foreach ($keywords as $kw) {
+                    if (str_contains($descLower, $kw)) {
+                        $scores[$spec] = ($scores[$spec] ?? 0) + 1;
+                    }
+                }
+            }
+        }
+
+        arsort($scores);
+        $rankedSpecs = array_keys($scores);
+        $primarySpecialty = $rankedSpecs[0] ?? 'Médecine Générale';
+        $secondarySpecialties = array_slice($rankedSpecs, 1, 3);
+        if (empty($secondarySpecialties) && $primarySpecialty !== 'Médecine Générale') {
+            $secondarySpecialties = ['Médecine Générale'];
+        }
+
+        // 3. Détection des drapeaux rouges (Red Flags -> Urgence SAMU 190)
+        $redFlagReason = '';
+
+        $cardiacAlertWords = (bool) preg_match('/essouffl|dyspn|sueur|sweat|bras gauche|left arm|mâchoire|machoire|jaw|oppression|serrement|écrasement|crushing|malaise|syncope|shortness of breath|chest pain/u', $descLower);
+        $neuroAlertWords = (bool) preg_match('/brutal|coup de tonnerre|thunderclap|raideur.*nuque|stiff neck|perte.*vision|vision loss|paralys|faiblesse|engourdissement|numbness|confusion|parole|slurred|fièvre|fievre|fever/u', $descLower);
+        $respAlertWords = (bool) preg_match('/étouff|etouff|impossible de respirer|can\'t breathe|cannot breathe|détresse respiratoire|lèvres bleues|cyanose|crach.*sang|hemoptys/u', $descLower);
+        $acuteGeneralAlert = (bool) preg_match('/perte de connaissance|évanoui|evanoui|unconscious|fainting|hémorragie|hemorragie|severe bleeding/u', $descLower);
+
+        if ($hasCardiacZone && ($intensity >= 8 || $cardiacAlertWords || $hasArmOrJawZone)) {
+            $redFlagReason = 'douleur ou symptôme thoracique/cardiaque avec signes d\'alerte';
+        } elseif ($hasNeuroZone && ($intensity >= 9 || $neuroAlertWords)) {
+            $redFlagReason = 'symptôme neurologique ou céphalée sévère avec signe d\'alarme';
+        } elseif ($respAlertWords || ($hasRespZone && $intensity >= 8)) {
+            $redFlagReason = 'gêne respiratoire importante';
+        } elseif ($acuteGeneralAlert || ($intensity >= 9 && $duration === 'today')) {
+            $redFlagReason = 'symptôme aigu d\'intensité critique';
+        }
+
+        if ($redFlagReason !== '') {
+            $urgency = 'urgent';
+            $urgencyLabel = 'Urgence immédiate — Appelez le SAMU 190';
+        } elseif ($intensity >= 7 || $duration === 'chronic' || count($rankedSpecs) >= 3) {
+            $urgency = 'soon';
+            $urgencyLabel = 'Consultation recommandée sous 24–48h';
+        } else {
+            $urgency = 'routine';
+            $urgencyLabel = 'Consultation programmée (suivi habituel)';
+        }
+
+        // 4. Construction de la synthèse clinique en français
+        $partNames = array_values(array_unique(array_map(static fn (array $p): string => $p['name'], $parts)));
+        $partsListText = !empty($partNames) ? implode(', ', $partNames) : 'zone non précisée';
+        $durationLabel = match ($duration) {
+            'today'   => 'apparu aujourd\'hui',
+            'chronic' => 'persistant depuis plus d\'une semaine',
+            default   => 'évoluant depuis quelques jours',
+        };
+
+        $descSnippet = $description !== ''
+            ? ' Vous décrivez : « ' . mb_substr($description, 0, 180, 'UTF-8') . (mb_strlen($description, 'UTF-8') > 180 ? '…' : '') . ' ».'
+            : '';
+
+        if ($urgency === 'urgent') {
+            $summary = "Alerte clinique : vos sélections ({$partsListText}) avec une intensité de {$intensity}/10 ({$durationLabel}) évoquent un signe d'alarme ({$redFlagReason}).{$descSnippet} Appelez immédiatement le SAMU 190 ou rendez-vous aux urgences les plus proches sans conduire vous-même.";
+        } elseif ($urgency === 'soon') {
+            $summary = "Zones analysées : {$partsListText} (intensité {$intensity}/10, {$durationLabel}).{$descSnippet} Une évaluation médicale rapide sous 24 à 48h en {$primarySpecialty} est recommandée pour confirmer l'origine des symptômes et adapter la prise en charge.";
+        } else {
+            $summary = "Zones analysées : {$partsListText} (intensité {$intensity}/10, {$durationLabel}).{$descSnippet} Ce tableau oriente en priorité vers un avis en {$primarySpecialty} dans le cadre d'une consultation programmée.";
+        }
+
+        $selfCareTips = $this->buildTriageSelfCareTips($urgency, $primarySpecialty);
+        $questionsForDoctor = $this->buildTriageDoctorQuestions($partsListText, $primarySpecialty, $durationLabel);
+
+        // 5. Enrichissement optionnel par Gemini (gemini-2.5-flash, timeout 8s)
+        $aiSource = 'clinical_engine';
+        $geminiData = $this->enrichAnatomyTriageWithGemini([
+            'parts'             => $partNames,
+            'description'       => $description,
+            'intensity'         => $intensity,
+            'duration'          => $durationLabel,
+            'urgency'           => $urgency,
+            'primary_specialty' => $primarySpecialty,
+        ]);
+
+        if ($geminiData !== null) {
+            $summary = $geminiData['summary'];
+            $selfCareTips = $geminiData['self_care_tips'];
+            $questionsForDoctor = $geminiData['questions_for_doctor'];
+            $aiSource = 'gemini';
+        }
+
+        // 6. Recherche de médecins réels correspondants dans MySQL (max 4)
+        $doctors = $this->findTriageDoctors($primarySpecialty, $secondarySpecialties, 4);
+
+        return [
+            'summary'               => $summary,
+            'urgency'               => $urgency,
+            'urgency_label'         => $urgencyLabel,
+            'primary_specialty'     => $primarySpecialty,
+            'secondary_specialties' => $secondarySpecialties,
+            'self_care_tips'        => $selfCareTips,
+            'questions_for_doctor'  => $questionsForDoctor,
+            'disclaimer'            => 'Outil d\'orientation clinique uniquement : cette analyse ne constitue pas un diagnostic médical. En cas d\'urgence vitale, appelez immédiatement le SAMU 190.',
+            'ai_source'             => $aiSource,
+            'doctors'               => $doctors,
+        ];
+    }
+
+    /**
+     * Conseils pratiques de premiers soins adaptés à l'urgence et à la spécialité.
+     * @return string[]
+     */
+    private function buildTriageSelfCareTips(string $urgency, string $primarySpecialty): array
+    {
+        if ($urgency === 'urgent') {
+            return [
+                'Appelez immédiatement le SAMU 190 ou faites-vous accompagner aux urgences sans conduire.',
+                'Restez au repos en position semi-assise, desserrez tout vêtement serré et ne faites aucun effort.',
+                'Ne prenez aucun médicament non prescrit (notamment anti-inflammatoires) avant l\'avis d\'un médecin urgentiste.',
+                'Préparez votre liste de traitements actuels, allergies connues et carte CNAM.',
+            ];
+        }
+
+        $tipsBySpec = [
+            'Cardiologie'                  => 'Évitez les efforts physiques intenses, la caféine et le tabac jusqu\'à la consultation, et surveillez votre tension si vous avez un tensiomètre.',
+            'Neurologie'                   => 'Reposez-vous dans un endroit calme et peu lumineux, hydratez-vous bien et évitez les écrans prolongés.',
+            'Pneumologie'                  => 'Aérez la pièce, maintenez une bonne hydratation, évitez la fumée et dormez la tête légèrement surélevée.',
+            'Gastro-entérologie'           => 'Privilégiez des repas légers fractionnés, hydratez-vous par petites gorgées et évitez les plats gras, épicés ou acides.',
+            'Orthopédie / Kinésithérapie'  => 'Mettez la zone sollicitée au repos, évitez les mouvements qui déclenchent la douleur et appliquez du froid protégé 15 minutes si gonflement.',
+            'Rhumatologie / Orthopédie'    => 'Évitez le port de charges lourdes et les torsions brusques ; privilégiez une posture neutre et une marche douce si tolérée.',
+            'ORL'                          => 'Hydratez-vous régulièrement, réalisez des lavages au sérum physiologique et évitez les environnements enfumés ou climatisés.',
+        ];
+
+        $specificTip = $tipsBySpec[$primarySpecialty]
+            ?? 'Reposez-vous, hydratez-vous régulièrement et évitez l\'automédication sans avis pharmaceutique ou médical.';
+
+        return [
+            $specificTip,
+            'Notez l\'horaire d\'apparition, les facteurs déclenchants et l\'évolution de la douleur sur 24 heures.',
+            'Consultez en urgence (SAMU 190) si la douleur s\'aggrave brutalement ou s\'accompagne de fièvre élevée, malaise ou essoufflement.',
+        ];
+    }
+
+    /**
+     * 3 questions ciblées à poser au médecin lors du rendez-vous.
+     * @return string[]
+     */
+    private function buildTriageDoctorQuestions(string $partsListText, string $primarySpecialty, string $durationLabel): array
+    {
+        return [
+            "Quels examens complémentaires sont nécessaires pour explorer mes symptômes au niveau de : {$partsListText} ?",
+            "Compte tenu de l'évolution ({$durationLabel}), quels signes doivent m'amener à reconsulter en urgence ?",
+            "Quel traitement ou suivi en {$primarySpecialty} recommandez-vous pour soulager durablement ces symptômes ?",
+        ];
+    }
+
+    /**
+     * Appel optionnel à Gemini (gemini-2.5-flash, timeout 8s) pour enrichir la rédaction.
+     * Retourne null en cas d'absence de clé, d'erreur réseau ou de JSON invalide.
+     */
+    private function enrichAnatomyTriageWithGemini(array $context): ?array
+    {
+        $apiKey = function_exists('app_env') ? trim((string) app_env('GEMINI_API_KEY', '')) : '';
+        if ($apiKey === '' || !function_exists('curl_init')) {
+            return null;
+        }
+
+        $partsText = !empty($context['parts']) ? implode(', ', $context['parts']) : 'non précisées';
+        $urgencyRule = $context['urgency'] === 'urgent'
+            ? 'IMPORTANT : urgence détectée, mentionne clairement d\'appeler le SAMU 190 ou d\'aller aux urgences.'
+            : 'Reste rassurant, clair et structuré, sans poser de diagnostic définitif.';
+
+        $prompt = "Tu es un assistant d'orientation clinique francophone pour la plateforme médicale tunisienne Rendezvouya.\n"
+            . "Zones anatomiques 3D sélectionnées : {$partsText}.\n"
+            . "Description patient : " . ($context['description'] !== '' ? $context['description'] : 'aucune description complémentaire') . ".\n"
+            . "Intensité : {$context['intensity']}/10. Durée : {$context['duration']}.\n"
+            . "Spécialité pressentie : {$context['primary_specialty']}. Niveau d'urgence : {$context['urgency']}.\n"
+            . "{$urgencyRule}\n"
+            . "Réponds STRICTEMENT en JSON valide avec exactement ces 3 clés :\n"
+            . '{"summary": "2 à 3 phrases naturelles en français nommant les zones sélectionnées et le ressenti", '
+            . '"self_care_tips": ["conseil 1", "conseil 2", "conseil 3"], '
+            . '"questions_for_doctor": ["question 1", "question 2", "question 3"]}';
+
+        $url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' . rawurlencode($apiKey);
+        $body = json_encode([
+            'contents' => [
+                ['parts' => [['text' => $prompt]]],
+            ],
+            'generationConfig' => [
+                'temperature'      => 0.3,
+                'maxOutputTokens'  => 550,
+                'responseMimeType' => 'application/json',
+            ],
+        ], JSON_UNESCAPED_UNICODE);
+
+        if ($body === false) {
+            return null;
+        }
+
+        $ch = curl_init($url);
+        if ($ch === false) {
+            return null;
+        }
+
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+            CURLOPT_POSTFIELDS     => $body,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT        => 8,
+        ]);
+
+        $response = curl_exec($ch);
+        $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if (!is_string($response) || $httpCode < 200 || $httpCode >= 300) {
+            return null;
+        }
+
+        $outer = json_decode($response, true);
+        $text = $outer['candidates'][0]['content']['parts'][0]['text'] ?? null;
+        if (!is_string($text) || trim($text) === '') {
+            return null;
+        }
+
+        $parsed = json_decode(trim($text), true);
+        if (!is_array($parsed)) {
+            return null;
+        }
+
+        $summary = trim((string) ($parsed['summary'] ?? ''));
+        $tips = array_values(array_filter(
+            is_array($parsed['self_care_tips'] ?? null) ? $parsed['self_care_tips'] : [],
+            static fn ($v): bool => is_string($v) && trim($v) !== ''
+        ));
+        $questions = array_values(array_filter(
+            is_array($parsed['questions_for_doctor'] ?? null) ? $parsed['questions_for_doctor'] : [],
+            static fn ($v): bool => is_string($v) && trim($v) !== ''
+        ));
+
+        if ($summary === '' || count($tips) < 2 || count($questions) < 2) {
+            return null;
+        }
+
+        return [
+            'summary'              => $summary,
+            'self_care_tips'       => array_slice(array_map('trim', $tips), 0, 4),
+            'questions_for_doctor' => array_slice(array_map('trim', $questions), 0, 3),
+        ];
+    }
+
+    /**
+     * Retourne jusqu'à $limit médecins réels depuis MySQL correspondant à la spécialité
+     * (avec correspondance catalogue + repli Médecine Générale).
+     */
+    private function findTriageDoctors(string $primarySpecialty, array $secondarySpecialties, int $limit = 4): array
+    {
+        $dbSpecialtyMap = [
+            'Cardiologie'                    => 'Cardiologie',
+            'Neurologie'                     => 'Neurologie',
+            'Gastro-entérologie'             => 'Gastro-entérologie',
+            'Ophtalmologie'                  => 'Ophtalmologie',
+            'ORL'                            => 'ORL',
+            'Dentiste'                       => 'ORL',
+            'Rhumatologie / Orthopédie'      => 'Orthopédie',
+            'Orthopédie / Kinésithérapie'    => 'Orthopédie',
+            'Pneumologie'                    => 'Médecine Générale',
+            'Urologie / Néphrologie'         => 'Médecine Générale',
+            'Médecine Interne / Hématologie' => 'Médecine Générale',
+            'Médecine Générale'              => 'Médecine Générale',
+        ];
+
+        $userLat = isset($_SESSION['user_lat']) ? (float) $_SESSION['user_lat'] : 36.8065;
+        $userLng = isset($_SESSION['user_lng']) ? (float) $_SESSION['user_lng'] : 10.1815;
+
+        $candidates = array_merge([$primarySpecialty], $secondarySpecialties, ['Médecine Générale']);
+        $collected = [];
+        $seenIds = [];
+
+        foreach ($candidates as $spec) {
+            if (count($collected) >= $limit) {
+                break;
+            }
+            $mapped = $dbSpecialtyMap[$spec] ?? $spec;
+            foreach ($this->getDoctors($mapped, '', '', $userLat, $userLng) as $doc) {
+                if (isset($seenIds[$doc->getId()])) {
+                    continue;
+                }
+                $seenIds[$doc->getId()] = true;
+                $collected[] = $doc;
+                if (count($collected) >= $limit) {
+                    break;
+                }
+            }
+        }
+
+        return array_map(static fn (UserModel $doc): array => [
+            'id'           => $doc->getId(),
+            'display_name' => $doc->getDisplayName(),
+            'specialty'    => $doc->getSpecialty() ?: 'Médecine Générale',
+            'governorate'  => $doc->getGovernorate(),
+            'fee'          => (int) round($doc->getConsultationFee()),
+            'cnam_mode'    => $doc->getCnamMode(),
+            'rating_avg'   => round($doc->getRatingAverage(), 1),
+            'rating_count' => $doc->getRatingCount(),
+        ], $collected);
+    }
 }
