@@ -1160,3 +1160,418 @@
         animation: none !important;
     }
 }
+
+
+/* ==========================================================================
+   Z-Anatomy 7-Layer Studio, Search Bar, Multi-Selection & AI Triage Panel
+   ========================================================================== */
+
+/* Search Bar above 3D Canvas */
+.bm-search-bar {
+    position: relative;
+    padding: 0.85rem 1rem;
+    background: var(--bm-surface, #ffffff);
+    border-bottom: 1px solid var(--bm-hairline, #e2e8f0);
+    z-index: 12;
+}
+
+.bm-search-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.bm-search-input-wrap > i {
+    position: absolute;
+    left: 0.9rem;
+    color: var(--bm-red, #b91c1c);
+    font-size: 0.92rem;
+    pointer-events: none;
+}
+
+.bm-search-input {
+    width: 100%;
+    padding: 0.65rem 2.4rem 0.65rem 2.45rem;
+    border-radius: 10px;
+    border: 1px solid var(--bm-hairline, #e2e8f0);
+    background: var(--bm-bg, #f8fafc);
+    color: var(--bm-ink, #0f172a);
+    font-family: inherit;
+    font-size: 0.88rem;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.bm-search-input:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--bm-red-vivid, #dc2626);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+.bm-search-clear {
+    position: absolute;
+    right: 0.65rem;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--bm-ink-muted, #475569);
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.bm-search-clear.is-visible {
+    display: inline-flex;
+}
+
+.bm-search-clear:hover {
+    background: var(--bm-hairline, #e2e8f0);
+    color: var(--bm-ink, #0f172a);
+}
+
+.bm-search-dropdown {
+    position: absolute;
+    left: 1rem;
+    right: 1rem;
+    top: calc(100% - 0.35rem);
+    background: #ffffff;
+    border: 1px solid var(--bm-hairline, #e2e8f0);
+    border-radius: 12px;
+    box-shadow: 0 18px 36px -14px rgba(15, 23, 42, 0.28);
+    max-height: 310px;
+    overflow-y: auto;
+    display: none;
+    z-index: 30;
+}
+
+.bm-search-dropdown.is-open {
+    display: block;
+}
+
+.bm-search-item {
+    width: 100%;
+    appearance: none;
+    border: 0;
+    border-bottom: 1px solid #f1f5f9;
+    background: transparent;
+    padding: 0.62rem 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--bm-ink, #0f172a);
+    transition: background-color 0.14s ease;
+}
+
+.bm-search-item:last-child {
+    border-bottom: 0;
+}
+
+.bm-search-item:hover,
+.bm-search-item:focus-visible {
+    background: var(--bm-red-soft, #fef2f2);
+}
+
+.bm-search-item-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--bm-ink, #0f172a);
+}
+
+.bm-search-item-tag {
+    font-size: 0.71rem;
+    font-weight: 700;
+    padding: 0.16rem 0.5rem;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    white-space: nowrap;
+}
+
+.bm-search-item-tag--load {
+    background: var(--bm-red-soft, #fef2f2);
+    color: var(--bm-red, #b91c1c);
+}
+
+.bm-search-empty {
+    padding: 0.85rem 1rem;
+    font-size: 0.83rem;
+    color: var(--bm-ink-muted, #475569);
+}
+
+/* 7-System Toggleable Layer Pills */
+.bm-layer-pills {
+    pointer-events: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+    background: rgba(15, 23, 42, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(248, 250, 252, 0.14);
+    border-radius: 14px;
+    padding: 0.32rem;
+    max-width: calc(100% - 48px);
+}
+
+.bm-layer-pill {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(241, 245, 249, 0.76);
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.36rem 0.65rem;
+    border-radius: 9px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.36rem;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+}
+
+.bm-layer-pill:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.bm-layer-pill.is-active {
+    background: var(--bm-red-vivid, #dc2626);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.42);
+}
+
+.bm-layer-pill[data-layer="nervous"].is-active {
+    background: #ca8a04;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(202, 138, 4, 0.42);
+}
+
+.bm-layer-pill[data-layer="cardiovascular"].is-active {
+    background: #b91c1c;
+    color: #ffffff;
+}
+
+.bm-layer-pill[data-layer="joints"].is-active {
+    background: #475569;
+    color: #ffffff;
+}
+
+.bm-layer-pill[data-layer="lymphatic"].is-active {
+    background: #65a30d;
+    color: #ffffff;
+}
+
+.bm-layer-pill[data-layer="xray"].is-active {
+    background: #0284c7;
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+}
+
+/* On-Demand Layer Loading Toast inside 3D Stage */
+.bm-layer-loading-toast {
+    position: absolute;
+    top: 4.5rem;
+    right: 1rem;
+    z-index: 9;
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.48rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(220, 38, 38, 0.5);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 600;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+}
+
+.bm-layer-loading-toast.is-visible {
+    display: inline-flex;
+}
+
+/* Multi-Selection Chips Tray (3D HUD & Right AI Panel) */
+.bm-selected-chips-tray {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.38rem;
+    max-height: 112px;
+    overflow-y: auto;
+}
+
+.bm-selected-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.56rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    border: 1px solid var(--bm-red-border, #fecaca);
+    background: var(--bm-red-soft, #fef2f2);
+    color: var(--bm-red, #b91c1c);
+    cursor: pointer;
+    transition: background-color 0.14s ease, transform 0.14s ease;
+}
+
+.bm-selected-chip:hover {
+    background: #fee2e2;
+}
+
+.bm-selected-chip-sys {
+    font-size: 0.67rem;
+    opacity: 0.78;
+}
+
+.bm-selected-chip-remove {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 0.8rem;
+    line-height: 1;
+    padding: 0 0.1rem;
+    cursor: pointer;
+    font-weight: 800;
+}
+
+.bm-selected-chip--hud {
+    background: rgba(220, 38, 38, 0.22);
+    border-color: rgba(248, 113, 113, 0.5);
+    color: #fee2e2;
+}
+
+.bm-selected-chip--hud:hover {
+    background: rgba(220, 38, 38, 0.36);
+}
+
+.bm-empty-selection-hint {
+    font-size: 0.8rem;
+    color: var(--bm-ink-muted, #475569);
+    font-style: italic;
+}
+
+/* AI Clinical Assistant Form & Results */
+.bm-ai-textarea {
+    width: 100%;
+    min-height: 92px;
+    resize: vertical;
+    padding: 0.72rem 0.85rem;
+    border-radius: 10px;
+    border: 1px solid var(--bm-hairline, #e2e8f0);
+    background: var(--bm-bg, #f8fafc);
+    color: var(--bm-ink, #0f172a);
+    font-family: inherit;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.bm-ai-textarea:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--bm-red-vivid, #dc2626);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+.bm-ai-submit-btn {
+    width: 100%;
+    margin-top: 0.95rem;
+    appearance: none;
+    border: 0;
+    border-radius: 11px;
+    padding: 0.82rem 1.2rem;
+    background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    box-shadow: 0 10px 22px -10px rgba(185, 28, 28, 0.65);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.bm-ai-submit-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow: 0 14px 26px -10px rgba(185, 28, 28, 0.75);
+}
+
+.bm-ai-submit-btn:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.bm-ai-section {
+    margin-top: 0.95rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--bm-hairline, #e2e8f0);
+}
+
+.bm-ai-section-title {
+    margin: 0 0 0.45rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--bm-red, #b91c1c);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.bm-ai-list {
+    margin: 0;
+    padding-left: 1.15rem;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--bm-ink, #0f172a);
+}
+
+.bm-ai-list li {
+    margin-bottom: 0.3rem;
+}
+
+.bm-ai-analysis-box {
+    background: var(--bm-bg, #f8fafc);
+    border: 1px solid var(--bm-hairline, #e2e8f0);
+    border-left: 3px solid var(--bm-red-vivid, #dc2626);
+    border-radius: 10px;
+    padding: 0.78rem 0.92rem;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--bm-ink, #0f172a);
+    margin: 0.7rem 0 0.85rem;
+}
+
+.bm-clear-all-link {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--bm-red, #b91c1c);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 0;
+}
+
+.bm-clear-all-link:hover {
+    color: var(--bm-red-hover, #991b1b);
+}

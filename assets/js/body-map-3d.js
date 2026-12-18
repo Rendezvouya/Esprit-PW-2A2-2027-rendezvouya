@@ -1,186 +1,48 @@
 /**
- * Rendezvouya — 3D Interactive Z-Anatomy Clinical Atlas & Symptom Triage Studio
- * Loads Draco-compressed Z-Anatomy GLBs (skeletal.glb, visceral.glb, muscular.glb),
- * normalizes all 3 layers to 1.78m head-to-toe framing, supports per-mesh raycasting
- * across 1,000+ bones/muscles/organs, peel-away dissection, bottom-to-top muscle
- * build-up, X-Ray Bio-Scan mode, smart anatomical-name triage, and live doctor lookup.
+ * Rendezvouya — 7-System Z-Anatomy 3D Studio & AI Clinical Assistant
+ * Progressive + on-demand Draco GLB loading (skeletal, muscular, visceral,
+ * nervous, cardiovascular, joints, lymphatic), instant French/Latin search,
+ * multi-selection across all 7 systems, peel-away dissection, bottom-to-top
+ * muscle build-up, X-Ray Bio-Scan, and POST index.php?action=api_ai_triage.
  */
 (function () {
     'use strict';
 
     /* =========================================================================
-       1. Anatomical Triage Knowledge Base (8 Regional Zones + Structure Mapper)
+       1. Constants, System Metadata & French-to-Anatomical Search Aliases
        ========================================================================= */
-    const ZONES = {
-        head: {
-            id: 'head',
-            label: 'Tête & Cerveau',
-            primarySpecialty: 'Neurologue',
-            altSpecialties: ['Médecin Généraliste'],
-            cameraPos: [0.22, 1.66, 1.05],
-            cameraTarget: [0, 1.62, 0],
-            symptoms: [
-                { id: 'migraine', label: 'Migraine / céphalée', specialty: 'Neurologue' },
-                { id: 'vertige', label: 'Vertiges / perte d\'équilibre', specialty: 'Neurologue' },
-                { id: 'trouble_parole', label: 'Trouble de la parole ou faiblesse', specialty: 'Neurologue', redFlag: true },
-                { id: 'fievre_tete', label: 'Fièvre + raideur nuque', specialty: 'Neurologue', redFlag: true },
-                { id: 'fatigue_tete', label: 'Fatigue légère / tension', specialty: 'Médecin Généraliste' }
-            ],
-            guidance: {
-                routine: 'Hydratez-vous, reposez-vous à l\'abri des écrans et planifiez une consultation pour identifier la cause de vos maux de tête.',
-                soon: 'Des céphalées persistantes ou des vertiges méritent un avis médical rapide afin d\'écarter toute cause neurologique ou tensionnelle.',
-                urgent: 'Un mal de tête brutal et intense, une raideur de la nuque ou un trouble neurologique (parole, faiblesse) impose un appel immédiat au 190 (SAMU).'
-            }
-        },
-        ent: {
-            id: 'ent',
-            label: 'Yeux, Oreilles, Gorge & Mâchoire',
-            primarySpecialty: 'ORL',
-            altSpecialties: ['Ophtalmologue', 'Dentiste'],
-            cameraPos: [0.42, 1.56, 1.0],
-            cameraTarget: [0, 1.52, 0.03],
-            symptoms: [
-                { id: 'gorge', label: 'Mal de gorge / déglutition', specialty: 'ORL' },
-                { id: 'oreille', label: 'Douleur d\'oreille / acouphènes', specialty: 'ORL' },
-                { id: 'vision', label: 'Vision floue / œil rouge', specialty: 'Ophtalmologue' },
-                { id: 'dents', label: 'Rage de dents / mâchoire', specialty: 'Dentiste' },
-                { id: 'gonflement_gorge', label: 'Gêne respiratoire / gorge gonflée', specialty: 'ORL', redFlag: true }
-            ],
-            guidance: {
-                routine: 'Un examen ciblé (ORL, ophtalmologique ou dentaire selon votre symptôme) permettra un traitement adapté.',
-                soon: 'Consultez sous 24 à 48h, notamment en cas d\'otite douloureuse, d\'infection dentaire ou de baisse visuelle.',
-                urgent: 'Un gonflement de la gorge gênant la respiration ou une perte brutale de la vision nécessite une prise en charge d\'urgence (190).'
-            }
-        },
-        heart: {
-            id: 'heart',
-            label: 'Poitrine & Cœur',
-            primarySpecialty: 'Cardiologue',
-            altSpecialties: ['Médecin Généraliste'],
-            cameraPos: [0.32, 1.3, 1.25],
-            cameraTarget: [0, 1.26, 0.02],
-            symptoms: [
-                { id: 'oppression', label: 'Oppression thoracique', specialty: 'Cardiologue', redFlag: true },
-                { id: 'palpitations', label: 'Palpitations / rythme rapide', specialty: 'Cardiologue' },
-                { id: 'irradiation', label: 'Douleur irradiant bras / mâchoire', specialty: 'Cardiologue', redFlag: true },
-                { id: 'essoufflement_effort', label: 'Essoufflement à l\'effort', specialty: 'Cardiologue' },
-                { id: 'malaise', label: 'Sueurs froides / malaise', specialty: 'Cardiologue', redFlag: true }
-            ],
-            guidance: {
-                routine: 'Un bilan cardiologique (ECG, tension) est recommandé pour explorer des palpitations ponctuelles ou faire un suivi préventif.',
-                soon: 'Toute douleur thoracique récurrente ou essoufflement inhabituel doit faire l\'objet d\'une consultation cardiologique rapide.',
-                urgent: 'ALERTE CARDIAQUE : douleur thoracique intense, oppression ou irradiation dans le bras/mâchoire. Ne conduisez pas, appelez immédiatement le 190 (SAMU).'
-            }
-        },
-        lungs: {
-            id: 'lungs',
-            label: 'Thorax Supérieur & Respiration',
-            primarySpecialty: 'Pneumologue',
-            altSpecialties: ['Médecin Généraliste'],
-            cameraPos: [-0.36, 1.34, 1.25],
-            cameraTarget: [0, 1.28, 0.02],
-            symptoms: [
-                { id: 'toux', label: 'Toux persistante', specialty: 'Pneumologue' },
-                { id: 'sifflement', label: 'Respiration sifflante / asthme', specialty: 'Pneumologue' },
-                { id: 'dyspnee', label: 'Difficulté à respirer au repos', specialty: 'Pneumologue', redFlag: true },
-                { id: 'douleur_inspi', label: 'Douleur à l\'inspiration profonde', specialty: 'Pneumologue', redFlag: true },
-                { id: 'fievre_toux', label: 'Fièvre et expectorations', specialty: 'Pneumologue' }
-            ],
-            guidance: {
-                routine: 'Une toux qui dure ou une gêne bronchique légère se prend en charge sereinement en consultation de pneumologie.',
-                soon: 'En cas de fièvre associée, de sifflements ou de douleur respiratoire, consultez rapidement un pneumologue.',
-                urgent: 'Une détresse respiratoire au repos ou une douleur thoracique aiguë à l\'inspiration impose d\'appeler le 190 sans attendre.'
-            }
-        },
-        abdomen: {
-            id: 'abdomen',
-            label: 'Estomac & Abdomen',
-            primarySpecialty: 'Gastro-entérologue',
-            altSpecialties: ['Urologue / Néphrologue', 'Médecin Généraliste'],
-            cameraPos: [0.16, 1.06, 1.3],
-            cameraTarget: [0, 1.04, 0.02],
-            symptoms: [
-                { id: 'brulure', label: 'Brûlures d\'estomac / reflux', specialty: 'Gastro-entérologue' },
-                { id: 'crampes', label: 'Crampes / ballonnements', specialty: 'Gastro-entérologue' },
-                { id: 'nausees', label: 'Nausées / vomissements', specialty: 'Gastro-entérologue' },
-                { id: 'douleur_fosse', label: 'Douleur aiguë en bas à droite', specialty: 'Gastro-entérologue', redFlag: true },
-                { id: 'sang_dig', label: 'Saignements digestifs / fièvre élevée', specialty: 'Gastro-entérologue', redFlag: true }
-            ],
-            guidance: {
-                routine: 'Les troubles digestifs ou viscéraux modérés relèvent d\'un suivi spécialisé et d\'ajustements hygiéno-diététiques.',
-                soon: 'Des douleurs abdominales persistantes ou des vomissements répétés justifient une consultation rapide.',
-                urgent: 'Une douleur abdominale brutale, un ventre dur ou des saignements digestifs nécessitent une évaluation hospitalière urgente (190).'
-            }
-        },
-        back: {
-            id: 'back',
-            label: 'Colonne Vertébrale & Lombaires',
-            primarySpecialty: 'Rhumatologue',
-            altSpecialties: ['Orthopédiste', 'Kinésithérapeute'],
-            cameraPos: [-0.42, 1.14, -1.45],
-            cameraTarget: [0, 1.08, 0],
-            symptoms: [
-                { id: 'lombalgie', label: 'Lombalgie / blocage du dos', specialty: 'Rhumatologue' },
-                { id: 'sciatique', label: 'Douleur descendant dans la jambe', specialty: 'Rhumatologue' },
-                { id: 'raideur_matin', label: 'Raideur matinale prolongée', specialty: 'Rhumatologue' },
-                { id: 'choc_dos', label: 'Suite à une chute / traumatisme', specialty: 'Orthopédiste', redFlag: true },
-                { id: 'perte_sensib', label: 'Fourmillements / perte de force jambes', specialty: 'Orthopédiste', redFlag: true }
-            ],
-            guidance: {
-                routine: 'Maintenez une mobilité douce sans port de charges lourdes et prenez rendez-vous pour un bilan rachidien.',
-                soon: 'Une sciatique ou une douleur dorsale limitant vos mouvements nécessite un avis rhumatologique ou orthopédique rapide.',
-                urgent: 'Après un traumatisme ou en cas de faiblesse brutale des jambes / perte de sensibilité, contactez immédiatement le 190.'
-            }
-        },
-        joints: {
-            id: 'joints',
-            label: 'Épaules, Bras, Jambes & Articulations',
-            primarySpecialty: 'Orthopédiste',
-            altSpecialties: ['Kinésithérapeute', 'Rhumatologue'],
-            cameraPos: [0.6, 0.72, 1.5],
-            cameraTarget: [0.05, 0.65, 0],
-            symptoms: [
-                { id: 'entorse', label: 'Entorse / torsion récente', specialty: 'Orthopédiste' },
-                { id: 'gonflement_art', label: 'Articulation gonflée ou chaude', specialty: 'Orthopédiste' },
-                { id: 'tendinite', label: 'Tendinite / douleur musculaire', specialty: 'Kinésithérapeute' },
-                { id: 'craquement', label: 'Blocage du genou ou de l\'épaule', specialty: 'Orthopédiste' },
-                { id: 'deform_os', label: 'Déformation visible / appui impossible', specialty: 'Orthopédiste', redFlag: true }
-            ],
-            guidance: {
-                routine: 'Repos relatif, application de froid local et bilan orthopédique ou kinésithérapique pour retrouver une mobilité complète.',
-                soon: 'Un gonflement articulaire persistant ou un blocage mécanique nécessite une consultation et éventuellement une imagerie.',
-                urgent: 'En cas de déformation évidente, d\'impossibilité totale de poser le pied ou de traumatisme violent, dirigez-vous vers les urgences (190).'
-            }
-        },
-        skin: {
-            id: 'skin',
-            label: 'Peau & Surface Cutanée',
-            primarySpecialty: 'Dermatologue',
-            altSpecialties: ['Médecin Généraliste'],
-            cameraPos: [-0.78, 1.15, 1.25],
-            cameraTarget: [-0.12, 1.1, 0],
-            symptoms: [
-                { id: 'eruption', label: 'Éruption / plaques rouges', specialty: 'Dermatologue' },
-                { id: 'demangeaison', label: 'Démangeaisons / eczéma', specialty: 'Dermatologue' },
-                { id: 'grain_beaute', label: 'Grain de beauté qui change', specialty: 'Dermatologue' },
-                { id: 'acne_inf', label: 'Acné ou lésion persistante', specialty: 'Dermatologue' },
-                { id: 'oedeme_allerg', label: 'Urticaire géant + gonflement visage', specialty: 'Dermatologue', redFlag: true }
-            ],
-            guidance: {
-                routine: 'Évitez l\'application de crèmes non prescrites avant votre rendez-vous dermatologique afin de faciliter l\'examen clinique.',
-                soon: 'Une éruption étendue, douloureuse ou qui s\'aggrave rapidement mérite un examen dermatologique sous 48h.',
-                urgent: 'Un gonflement brutal du visage/lèvres associé à une éruption évoque une réaction allergique sévère : appelez immédiatement le 190.'
-            }
-        }
+    const SYSTEMS = {
+        skeletal:       { label: 'Squelette',        short: 'Os',          defaultOn: true,  bootLoad: true },
+        muscular:       { label: 'Muscles',          short: 'Muscle',      defaultOn: true,  bootLoad: true },
+        visceral:       { label: 'Organes',          short: 'Organe',      defaultOn: false, bootLoad: true },
+        nervous:        { label: 'Cerveau & Nerfs',  short: 'Nerf/Cerveau',defaultOn: false, bootLoad: false },
+        cardiovascular: { label: 'Cœur & Vaisseaux', short: 'Vasculaire',  defaultOn: false, bootLoad: false },
+        joints:         { label: 'Articulations',    short: 'Articulation',defaultOn: false, bootLoad: false },
+        lymphatic:      { label: 'Lymphatique',      short: 'Lymphatique', defaultOn: false, bootLoad: false }
     };
 
-    const SYSTEM_LABELS = {
-        skeletal: 'Système squelettique',
-        muscular: 'Système musculaire',
-        visceral: 'Organes internes'
-    };
+    const FRENCH_SEARCH_ALIASES = [
+        { terms: ['cerveau', 'brain', 'cervelet', 'tronc cerebral', 'tete', 'crane', 'neuro'], pattern: /cerebr|brain|frontal lobe|parietal lobe|temporal lobe|occipital lobe|cerebellum|brainstem|pons|medulla|thalamus|hippocampus/i, system: 'nervous', label: 'Cerveau & Encéphale (Cerveau & Nerfs)', revealInternal: true },
+        { terms: ['nerf', 'sciatique', 'sciatic', 'moelle', 'spinal cord', 'vague'], pattern: /sciatic|spinal cord|vagus|brachial plexus|nerve/i, system: 'nervous', label: 'Nerfs & Moelle épinière (Cerveau & Nerfs)', revealInternal: true },
+        { terms: ['coeur', 'cœur', 'heart', 'cardiaque', 'ventricule', 'oreillette'], pattern: /heart|ventricle|atrium|pericardium|coronary|myocard/i, system: 'cardiovascular', label: 'Cœur & Coronaires (Cœur & Vaisseaux)', revealInternal: true },
+        { terms: ['aorte', 'artere', 'artère', 'veine', 'carotide', 'vaisseaux'], pattern: /aorta|carotid|vena cava|jugular|femoral artery|pulmonary artery|artery|vein/i, system: 'cardiovascular', label: 'Aorte & Vaisseaux (Cœur & Vaisseaux)', revealInternal: true },
+        { terms: ['poumon', 'poumons', 'lung', 'bronche', 'trachee', 'respiration'], pattern: /lung|bronch|trachea|pleura/i, system: 'visceral', label: 'Poumons & Voies respiratoires (Organes)', revealInternal: true },
+        { terms: ['estomac', 'stomach', 'ventre', 'digestion', 'gastrique'], pattern: /stomach|gastr|duoden|esophag/i, system: 'visceral', label: 'Estomac & Tube digestif (Organes)', revealInternal: true },
+        { terms: ['foie', 'liver', 'vesicule', 'biliaire'], pattern: /liver|hepat|gallbladder/i, system: 'visceral', label: 'Foie & Vésicule biliaire (Organes)', revealInternal: true },
+        { terms: ['rein', 'reins', 'kidney', 'vessie', 'bladder', 'urinaire'], pattern: /kidney|renal|ureter|bladder/i, system: 'visceral', label: 'Reins & Vessie (Organes)', revealInternal: true },
+        { terms: ['intestin', 'colon', 'côlon', 'pancreas', 'appendice'], pattern: /colon|intestin|pancreas|cecum|rectum|appendix/i, system: 'visceral', label: 'Intestins & Côlon (Organes)', revealInternal: true },
+        { terms: ['genou', 'menisque', 'ménisque', 'rotule', 'patella', 'ligament croise'], pattern: /meniscus|patella|cruciate|knee|tibial collateral|fibular collateral/i, system: 'joints', label: 'Genou & Ménisques (Articulations)', revealInternal: false },
+        { terms: ['disque', 'ligament', 'articulation', 'menisque', 'cartilage', 'capsule'], pattern: /disc|meniscus|ligament|capsule|cartilage|labrum/i, system: 'joints', label: 'Ligaments & Disques (Articulations)', revealInternal: false },
+        { terms: ['ganglion', 'lymphatique', 'rate', 'spleen', 'thymus', 'amygdale'], pattern: /lymph|spleen|thymus|tonsil|thoracic duct/i, system: 'lymphatic', label: 'Ganglions, Rate & Thymus (Lymphatique)', revealInternal: true },
+        { terms: ['femur', 'fémur', 'cuisse', 'tibia', 'perone', 'jambe'], pattern: /femur|tibia|fibula|quadriceps|rectus femoris|vastus|hamstring|biceps femoris/i, system: 'skeletal', label: 'Fémur & Membres inférieurs (Squelette)', revealInternal: false },
+        { terms: ['dos', 'colonne', 'vertebre', 'vertèbre', 'lombaire', 'cervical', 'sacrum'], pattern: /vertebra|lumbar|thoracic|cervical|sacrum|latissimus|erector|trapezius/i, system: 'skeletal', label: 'Colonne vertébrale & Lombaires (Squelette)', revealInternal: false },
+        { terms: ['epaule', 'épaule', 'deltoid', 'clavicule', 'omoplate', 'humerus', 'bras', 'biceps', 'triceps'], pattern: /deltoid|clavicle|scapula|humerus|biceps|triceps|rotator|supraspinatus/i, system: 'muscular', label: 'Épaule & Bras (Muscles)', revealInternal: false },
+        { terms: ['pectoral', 'poitrine', 'thorax', 'cote', 'côte', 'sternum'], pattern: /pectoral|sternum|rib|costa|serratus/i, system: 'muscular', label: 'Pectoraux & Thorax (Muscles)', revealInternal: false },
+        { terms: ['abdo', 'abdominaux', 'oblique', 'ventre'], pattern: /rectus abdominis|oblique|transversus abdominis/i, system: 'muscular', label: 'Abdominaux & Obliques (Muscles)', revealInternal: false },
+        { terms: ['machoire', 'mâchoire', 'dents', 'mandibule', 'crane', 'crâne'], pattern: /mandible|maxilla|cranium|skull|masseter|temporalis|tooth|teeth/i, system: 'skeletal', label: 'Crâne & Mâchoire (Squelette)', revealInternal: false }
+    ];
 
-    const FRENCH_ANATOMY_ALIASES = [
+    const FRENCH_NAME_ALIASES = [
         [/^heart$/i, 'Cœur'],
         [/^pericardium$/i, 'Péricarde'],
         [/^aorta$/i, 'Aorte'],
@@ -199,7 +61,10 @@
         [/^small intestine$/i, 'Intestin grêle'],
         [/^large intestine$|^colon$/i, 'Côlon'],
         [/^rectum$/i, 'Rectum'],
-        [/^brain$/i, 'Cerveau'],
+        [/^brain$|^cerebrum$/i, 'Cerveau'],
+        [/^cerebellum$/i, 'Cervelet'],
+        [/^brainstem$/i, 'Tronc cérébral'],
+        [/^spinal cord$/i, 'Moelle épinière'],
         [/^skull$|^cranium$/i, 'Crâne'],
         [/^mandible$/i, 'Mandibule (Mâchoire)'],
         [/^maxilla$/i, 'Maxillaire'],
@@ -228,16 +93,22 @@
        2. Application State
        ========================================================================= */
     const state = {
-        selectedZone: 'heart',
-        selectedStructure: null, // { mesh, displayName, rawName, system, specialty, zoneId }
-        intensity: 4,
+        activeLayers: {
+            skeletal: true,
+            muscular: true,
+            visceral: false,
+            nervous: false,
+            cardiovascular: false,
+            joints: false,
+            lymphatic: false
+        },
+        xrayMode: false,
+        muscleLevel: 0.45,
+        intensity: 5,
         duration: 'days',
-        selectedSymptoms: new Set(),
-        muscleLevel: 0.45, // 0..1
-        viewMode: 'muscles', // 'skeleton' | 'organs' | 'muscles' | 'xray'
+        quickSymptoms: new Set(),
         reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-        lastFetchedSpecialty: null,
-        fetchAbortController: null
+        analyzing: false
     };
 
     /* =========================================================================
@@ -247,32 +118,46 @@
         stage: document.getElementById('bm-canvas-stage'),
         statusOverlay: document.getElementById('bm-stage-status'),
         statusText: document.getElementById('bm-stage-status-text'),
+        layerToast: document.getElementById('bm-layer-loading-toast'),
+        layerToastText: document.getElementById('bm-layer-loading-text'),
         tooltip: document.getElementById('bm-3d-tooltip'),
-        structureSystem: document.getElementById('bm-structure-system'),
-        structureName: document.getElementById('bm-structure-name'),
-        peelBtn: document.getElementById('bm-peel-btn'),
-        restorePeelBtn: document.getElementById('bm-restore-peel-btn'),
-        peelCount: document.getElementById('bm-peel-count'),
-        triageStructureBanner: document.getElementById('bm-selected-structure-banner'),
-        triageStructureName: document.getElementById('bm-triage-structure-name'),
+        searchInput: document.getElementById('bm-part-search'),
+        searchClear: document.getElementById('bm-search-clear'),
+        searchDropdown: document.getElementById('bm-search-dropdown'),
+        layerPills: document.querySelectorAll('.bm-layer-pill'),
+        resetCamBtn: document.getElementById('bm-reset-camera'),
         muscleSlider: document.getElementById('bm-muscle-slider'),
         muscleValue: document.getElementById('bm-muscle-value'),
         animateBtn: document.getElementById('bm-animate-buildup'),
-        resetCamBtn: document.getElementById('bm-reset-camera'),
-        modePills: document.querySelectorAll('.bm-mode-pill'),
-        zoneChips: document.querySelectorAll('.bm-zone-chip'),
+        structureSystem: document.getElementById('bm-structure-system'),
+        structureName: document.getElementById('bm-structure-name'),
+        hudSelCount: document.getElementById('bm-hud-sel-count'),
+        hudChips: document.getElementById('bm-hud-chips'),
+        peelBtn: document.getElementById('bm-peel-btn'),
+        restorePeelBtn: document.getElementById('bm-restore-peel-btn'),
+        peelCount: document.getElementById('bm-peel-count'),
+        clearSelHud: document.getElementById('bm-clear-sel-hud'),
+        aiSelCount: document.getElementById('bm-ai-sel-count'),
+        panelChips: document.getElementById('bm-panel-chips'),
+        clearSelPanel: document.getElementById('bm-clear-sel-panel'),
+        aiInput: document.getElementById('bm-ai-input'),
+        quickSymBtns: document.querySelectorAll('#bm-quick-symptoms .bm-symptom-chip'),
         painSlider: document.getElementById('bm-pain-slider'),
         painBadge: document.getElementById('bm-pain-badge'),
         durationBtns: document.querySelectorAll('.bm-duration-btn'),
-        symptomChipsWrap: document.getElementById('bm-symptom-chips'),
+        analyzeBtn: document.getElementById('bm-ai-analyze-btn'),
         resultCard: document.getElementById('bm-result-card'),
         urgencyBadge: document.getElementById('bm-urgency-badge'),
+        urgentActions: document.getElementById('bm-urgent-actions'),
         specialtyTitle: document.getElementById('bm-specialty-title'),
         specialtyAlt: document.getElementById('bm-specialty-alt'),
-        guidanceText: document.getElementById('bm-guidance-text'),
-        urgentActions: document.getElementById('bm-urgent-actions'),
-        doctorsContainer: document.getElementById('bm-doctors-list'),
-        activeZonePill: document.getElementById('bm-active-zone-label')
+        aiAnalysis: document.getElementById('bm-ai-analysis'),
+        aiAdviceSec: document.getElementById('bm-ai-advice-section'),
+        aiAdviceList: document.getElementById('bm-ai-advice-list'),
+        aiQuestionsSec: document.getElementById('bm-ai-questions-section'),
+        aiQuestionsList: document.getElementById('bm-ai-questions-list'),
+        doctorsCard: document.getElementById('bm-doctors-card'),
+        doctorsList: document.getElementById('bm-doctors-list')
     };
 
     if (!dom.stage) {
@@ -280,18 +165,26 @@
     }
 
     /* =========================================================================
-       4. Three.js Z-Anatomy 3-Layer Atlas Engine
+       4. Three.js 7-System Z-Anatomy Engine
        ========================================================================= */
-    let scene, camera, renderer, controls;
+    let scene, camera, renderer, controls, gltfLoader;
     let bodyRoot, anatomyRoot, scanRing;
-    let layerGroups = { skeletal: null, visceral: null, muscular: null };
-    let layerMeshes = { skeletal: [], visceral: [], muscular: [] };
-    let muscleBandMats = []; // 24 crimson + 24 tendon/fascia shared band materials
-    let boneMat, organMats, xrayBoneMat, xrayOrganMat, xrayMuscleMat;
-    let sharedTransform = null; // { scale, offset } computed from skeletal.glb
+    let sharedTransform = null;
+    let layerGroups = {};
+    let layerMeshes = {
+        skeletal: [], muscular: [], visceral: [],
+        nervous: [], cardiovascular: [], joints: [], lymphatic: []
+    };
+    let layerLoadPromises = {};
+    let loadedLayers = new Set();
+
+    let materials = {};
+    let muscleBandMats = [];
+    let selectedMeshes = new Set();
+    let lastSelectedMesh = null;
     let hoveredMesh = null;
-    let selectedMesh = null;
     let peeledMeshes = new Set();
+
     let raycaster, pointer;
     let lastRaycastTime = 0;
     let clock;
@@ -299,7 +192,7 @@
 
     function initThreeEngine() {
         if (typeof window.THREE === 'undefined') {
-            showStageError('Impossible de charger le moteur 3D Three.js. Utilisez le sélecteur de zones ci-contre.');
+            showStageError('Impossible de charger Three.js. Vous pouvez tout de même décrire vos symptômes à l\'assistant IA ci-contre.');
             return false;
         }
 
@@ -309,7 +202,7 @@
         try {
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
         } catch (err) {
-            showStageError('WebGL est indisponible sur cet appareil. Utilisez les zones anatomiques ci-contre pour lancer votre triage.');
+            showStageError('WebGL est indisponible sur cet appareil. Utilisez l\'assistant IA ci-contre.');
             return false;
         }
 
@@ -324,7 +217,7 @@
         dom.stage.appendChild(renderer.domElement);
 
         scene = new THREE.Scene();
-        scene.fog = new THREE.FogExp2(0x091311, 0.085);
+        scene.fog = new THREE.FogExp2(0x0f172a, 0.08);
 
         camera = new THREE.PerspectiveCamera(38, width / height, 0.04, 30);
         camera.position.set(...DEFAULT_CAMERA.pos);
@@ -335,10 +228,10 @@
             controls.dampingFactor = 0.065;
             controls.enablePan = true;
             controls.panSpeed = 0.55;
-            controls.minDistance = 0.55;
+            controls.minDistance = 0.45;
             controls.maxDistance = 4.8;
-            controls.minPolarAngle = 0.12;
-            controls.maxPolarAngle = Math.PI * 0.58;
+            controls.minPolarAngle = 0.1;
+            controls.maxPolarAngle = Math.PI * 0.6;
             controls.target.set(...DEFAULT_CAMERA.target);
             controls.update();
         }
@@ -355,6 +248,7 @@
         initClinicalMaterials();
         buildXRayScanner();
 
+        gltfLoader = createDracoGltfLoader();
         raycaster = new THREE.Raycaster();
         pointer = new THREE.Vector2(-10, -10);
         clock = new THREE.Clock();
@@ -362,7 +256,7 @@
         bindCanvasInteractions();
         window.addEventListener('resize', handleResize);
 
-        loadZAnatomyAtlas();
+        bootAtlasLayers();
         animateLoop();
         return true;
     }
@@ -374,7 +268,7 @@
         const icon = document.createElement('i');
         icon.className = 'fa-solid fa-cube';
         icon.style.fontSize = '2rem';
-        icon.style.color = '#79f2cf';
+        icon.style.color = '#f87171';
         const p = document.createElement('p');
         p.textContent = message;
         p.style.maxWidth = '40ch';
@@ -382,146 +276,138 @@
         dom.statusOverlay.appendChild(p);
     }
 
-    function setupStudioLighting() {
-        const hemi = new THREE.HemisphereLight(0xf1f8f5, 0x11201c, 0.68);
-        scene.add(hemi);
+    function setLayerLoadingToast(visible, text) {
+        if (!dom.layerToast) return;
+        if (text && dom.layerToastText) {
+            dom.layerToastText.textContent = text;
+        }
+        dom.layerToast.classList.toggle('is-visible', Boolean(visible));
+    }
 
-        const keyLight = new THREE.DirectionalLight(0xfff5e8, 1.42);
+    function setupStudioLighting() {
+        scene.add(new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.72));
+
+        const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.42);
         keyLight.position.set(2.8, 4.6, 3.4);
         keyLight.castShadow = true;
         keyLight.shadow.mapSize.set(1024, 1024);
         keyLight.shadow.bias = -0.0004;
         scene.add(keyLight);
 
-        const fillLight = new THREE.DirectionalLight(0xd2ece4, 0.72);
+        const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.72);
         fillLight.position.set(-3.0, 2.8, 2.2);
         scene.add(fillLight);
 
-        const emeraldRim = new THREE.DirectionalLight(0x18c494, 1.15);
-        emeraldRim.position.set(-2.2, 3.2, -3.2);
-        scene.add(emeraldRim);
+        const rimBack = new THREE.DirectionalLight(0xfca5a5, 0.75);
+        rimBack.position.set(-2.2, 3.2, -3.2);
+        scene.add(rimBack);
 
-        const warmRim = new THREE.DirectionalLight(0xf2a76d, 0.56);
-        warmRim.position.set(2.4, 2.0, -2.8);
-        scene.add(warmRim);
+        const rimSide = new THREE.DirectionalLight(0x93c5fd, 0.55);
+        rimSide.position.set(2.5, 2.0, -2.8);
+        scene.add(rimSide);
     }
 
     function setupClinicalPedestal() {
         const baseGroup = new THREE.Group();
-
-        const floorGeo = new THREE.CylinderGeometry(0.76, 0.84, 0.04, 64);
-        const floorMat = new THREE.MeshStandardMaterial({
-            color: 0x0c1a17,
-            roughness: 0.74,
-            metalness: 0.25
-        });
-        const floor = new THREE.Mesh(floorGeo, floorMat);
+        const floor = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.76, 0.84, 0.04, 64),
+            new THREE.MeshStandardMaterial({ color: 0x162033, roughness: 0.72, metalness: 0.25 })
+        );
         floor.position.y = -0.02;
         floor.receiveShadow = true;
         baseGroup.add(floor);
 
         [0.36, 0.54, 0.72].forEach((r, idx) => {
-            const ringGeo = new THREE.RingGeometry(r - 0.005, r + 0.005, 72);
-            const ringMat = new THREE.MeshBasicMaterial({
-                color: 0x18b88c,
-                transparent: true,
-                opacity: 0.25 - idx * 0.05,
-                side: THREE.DoubleSide
-            });
-            const ring = new THREE.Mesh(ringGeo, ringMat);
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(r - 0.005, r + 0.005, 72),
+                new THREE.MeshBasicMaterial({
+                    color: 0xdc2626,
+                    transparent: true,
+                    opacity: 0.26 - idx * 0.06,
+                    side: THREE.DoubleSide
+                })
+            );
             ring.rotation.x = -Math.PI / 2;
             ring.position.y = 0.002;
             baseGroup.add(ring);
         });
-
         scene.add(baseGroup);
     }
 
     function initClinicalMaterials() {
-        // Warm clinical ivory for bones
-        boneMat = new THREE.MeshStandardMaterial({
-            color: 0xe9e1d2,
-            roughness: 0.42,
-            metalness: 0.04
+        materials.bone = new THREE.MeshStandardMaterial({
+            color: 0xe9e1d2, roughness: 0.42, metalness: 0.04
         });
 
-        // 24 vertical bands of muscle & fascia/tendon materials for silky feet-to-head build-up
+        // 24 vertical bands for smooth feet-to-head muscle build-up
         muscleBandMats = [];
         for (let i = 0; i < MUSCLE_BANDS; i++) {
-            const crimson = new THREE.MeshStandardMaterial({
-                color: 0xa82633,
-                emissive: 0x26060a,
-                emissiveIntensity: 0.18,
-                roughness: 0.34,
-                metalness: 0.05,
-                transparent: true,
-                opacity: 0,
-                depthWrite: false
+            muscleBandMats.push({
+                crimson: new THREE.MeshStandardMaterial({
+                    color: 0xa82633, emissive: 0x26060a, emissiveIntensity: 0.16,
+                    roughness: 0.34, metalness: 0.05, transparent: true, opacity: 0, depthWrite: false
+                }),
+                tendon: new THREE.MeshStandardMaterial({
+                    color: 0xdfd6ca, emissive: 0x1a1714, emissiveIntensity: 0.06,
+                    roughness: 0.38, metalness: 0.04, transparent: true, opacity: 0, depthWrite: false
+                })
             });
-            const fascia = new THREE.MeshStandardMaterial({
-                color: 0xdfd6ca,
-                emissive: 0x1a1714,
-                emissiveIntensity: 0.08,
-                roughness: 0.38,
-                metalness: 0.04,
-                transparent: true,
-                opacity: 0,
-                depthWrite: false
-            });
-            muscleBandMats.push({ crimson, fascia });
         }
 
-        // Biomedical organ tissue palette
-        organMats = {
-            cardiac: new THREE.MeshStandardMaterial({ color: 0x9b1d2c, roughness: 0.3, metalness: 0.06 }),
-            pulmonary: new THREE.MeshStandardMaterial({ color: 0xc9858a, roughness: 0.44, metalness: 0.04 }),
-            hepatic: new THREE.MeshStandardMaterial({ color: 0x7c2d2b, roughness: 0.34, metalness: 0.06 }),
-            digestive: new THREE.MeshStandardMaterial({ color: 0xc87d6b, roughness: 0.42, metalness: 0.04 }),
-            neural: new THREE.MeshStandardMaterial({ color: 0xd9b9a6, roughness: 0.46, metalness: 0.03 })
-        };
+        // Visceral organ tones
+        materials.organCardiac   = new THREE.MeshStandardMaterial({ color: 0x9b1d2c, roughness: 0.3, metalness: 0.06 });
+        materials.organPulmonary = new THREE.MeshStandardMaterial({ color: 0xc9858a, roughness: 0.44, metalness: 0.04 });
+        materials.organHepatic   = new THREE.MeshStandardMaterial({ color: 0x7c2d2b, roughness: 0.34, metalness: 0.06 });
+        materials.organDigestive = new THREE.MeshStandardMaterial({ color: 0xc87d6b, roughness: 0.42, metalness: 0.04 });
 
-        // X-Ray Bio-Scan materials
-        xrayBoneMat = new THREE.MeshBasicMaterial({
-            color: 0x5ef2cc,
-            transparent: true,
-            opacity: 0.44,
-            wireframe: true
+        // Nervous system: brain pinkish-cream + golden-amber nerves
+        materials.brain = new THREE.MeshStandardMaterial({
+            color: 0xe7c6b8, emissive: 0x2a1812, emissiveIntensity: 0.12, roughness: 0.44, metalness: 0.03
         });
-        xrayOrganMat = new THREE.MeshStandardMaterial({
-            color: 0x2de2b8,
-            emissive: 0x0f8a6e,
-            emissiveIntensity: 0.55,
-            roughness: 0.25,
-            transparent: true,
-            opacity: 0.45,
-            depthWrite: false
+        materials.nerve = new THREE.MeshStandardMaterial({
+            color: 0xeab308, emissive: 0x713f12, emissiveIntensity: 0.25, roughness: 0.36, metalness: 0.08
         });
-        xrayMuscleMat = new THREE.MeshBasicMaterial({
-            color: 0x18b88c,
-            transparent: true,
-            opacity: 0.14,
-            wireframe: false,
-            depthWrite: false
+
+        // Cardiovascular: arterial crimson + venous deep blue
+        materials.artery = new THREE.MeshStandardMaterial({
+            color: 0xdc2626, emissive: 0x450a0a, emissiveIntensity: 0.2, roughness: 0.3, metalness: 0.08
+        });
+        materials.vein = new THREE.MeshStandardMaterial({
+            color: 0x2563eb, emissive: 0x172554, emissiveIntensity: 0.2, roughness: 0.32, metalness: 0.08
+        });
+
+        // Joints & Lymphatic
+        materials.joint = new THREE.MeshStandardMaterial({
+            color: 0xcbd5e1, roughness: 0.32, metalness: 0.08
+        });
+        materials.lymph = new THREE.MeshStandardMaterial({
+            color: 0x84cc16, emissive: 0x1a2e05, emissiveIntensity: 0.22, roughness: 0.42, metalness: 0.04
+        });
+
+        // Bio-Scan X-Ray materials
+        materials.xrayWire = new THREE.MeshBasicMaterial({
+            color: 0x38bdf8, transparent: true, opacity: 0.42, wireframe: true
+        });
+        materials.xraySolid = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.55,
+            roughness: 0.25, transparent: true, opacity: 0.38, depthWrite: false
+        });
+        materials.xrayMuscle = new THREE.MeshBasicMaterial({
+            color: 0x0ea5e9, transparent: true, opacity: 0.12, depthWrite: false
         });
     }
 
     function buildXRayScanner() {
-        const ringGeo = new THREE.TorusGeometry(0.38, 0.005, 8, 64);
-        const ringMat = new THREE.MeshBasicMaterial({
-            color: 0x3ef7ca,
-            transparent: true,
-            opacity: 0.85
-        });
-        scanRing = new THREE.Mesh(ringGeo, ringMat);
+        scanRing = new THREE.Mesh(
+            new THREE.TorusGeometry(0.38, 0.005, 8, 64),
+            new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.88 })
+        );
         scanRing.rotation.x = Math.PI / 2;
         scanRing.position.y = 0.9;
         scanRing.visible = false;
         bodyRoot.add(scanRing);
     }
 
-    /* -------------------------------------------------------------------------
-       Draco GLTF Progressive Loader (Skeletal first -> Visceral & Muscular)
-       ------------------------------------------------------------------------- */
     function createDracoGltfLoader() {
         const loader = new THREE.GLTFLoader();
         if (typeof THREE.DRACOLoader === 'function') {
@@ -532,27 +418,59 @@
         return loader;
     }
 
-    function getOrganMaterial(rawName) {
+    /* -------------------------------------------------------------------------
+       Progressive Boot + On-Demand Layer Loading
+       ------------------------------------------------------------------------- */
+    function getLayerUrl(systemKey) {
+        const attrMap = {
+            skeletal: 'skeletalUrl',
+            muscular: 'muscularUrl',
+            visceral: 'visceralUrl',
+            nervous: 'nervousUrl',
+            cardiovascular: 'cardiovascularUrl',
+            joints: 'jointsUrl',
+            lymphatic: 'lymphaticUrl'
+        };
+        return (dom.stage && dom.stage.dataset[attrMap[systemKey]]) || `assets/models/${systemKey}.glb`;
+    }
+
+    function resolveRawMeshName(mesh) {
+        const isClean = (s) => s && !/^(mesh|primitive|object|node|scene|root)[_\d]*$/i.test(s.trim());
+        if (isClean(mesh.name)) return mesh.name;
+        if (mesh.parent && isClean(mesh.parent.name)) return mesh.parent.name;
+        if (mesh.parent && mesh.parent.parent && isClean(mesh.parent.parent.name)) return mesh.parent.parent.name;
+        return mesh.name || 'Structure anatomique';
+    }
+
+    function pickMaterialForMesh(systemKey, rawName, bandIndex) {
         const n = rawName.toLowerCase();
-        if (/heart|card|aort|vena|arter|vein|ventric|atri|coronar/.test(n)) return organMats.cardiac;
-        if (/lung|pulmon|bronch|trachea|pleur|laryn|pharyn/.test(n)) return organMats.pulmonary;
-        if (/liver|hepat|spleen|splen|kidney|renal/.test(n)) return organMats.hepatic;
-        if (/brain|cereb|nerv|optic|eye|bulb/.test(n)) return organMats.neural;
-        return organMats.digestive;
+        if (systemKey === 'skeletal') return materials.bone;
+        if (systemKey === 'muscular') {
+            const isTendon = /tendon|aponeurosis|ligament|retinaculum|cartilage/i.test(n);
+            return isTendon ? muscleBandMats[bandIndex].tendon : muscleBandMats[bandIndex].crimson;
+        }
+        if (systemKey === 'visceral') {
+            if (/heart|card|aort|vena|pericard/.test(n)) return materials.organCardiac;
+            if (/lung|pulmon|bronch|trachea|pleur/.test(n)) return materials.organPulmonary;
+            if (/liver|hepat|spleen|kidney|renal/.test(n)) return materials.organHepatic;
+            return materials.organDigestive;
+        }
+        if (systemKey === 'nervous') {
+            if (/brain|cereb|gyrus|cortex|lobe|pons|medulla|thalam|hippocamp|pituit|pineal|ventricle|corpus callosum|amygdala|basal|diencephal|mesencephal/.test(n)) {
+                return materials.brain;
+            }
+            return materials.nerve;
+        }
+        if (systemKey === 'cardiovascular') {
+            if (/vein|vena|venous|sinus|venule/.test(n)) return materials.vein;
+            return materials.artery;
+        }
+        if (systemKey === 'joints') return materials.joint;
+        if (systemKey === 'lymphatic') return materials.lymph;
+        return materials.bone;
     }
 
-    function isFasciaOrTendon(rawName) {
-        return /fascia|tendon|aponeurosis|ligament|retinaculum|sheath|bursa|cartilage|septum|band|tract/i.test(rawName);
-    }
-
-    function applySharedTransform(group) {
-        if (!sharedTransform) return;
-        group.scale.setScalar(sharedTransform.scale);
-        group.position.copy(sharedTransform.offset);
-        group.updateMatrixWorld(true);
-    }
-
-    function registerLayerMeshes(root, systemType) {
+    function registerLayerMeshes(root, systemKey) {
         const meshes = [];
         const tmpBox = new THREE.Box3();
         const tmpCenter = new THREE.Vector3();
@@ -564,245 +482,224 @@
             tmpBox.setFromObject(obj);
             tmpBox.getCenter(tmpCenter);
             const normY = Math.max(0, Math.min(1, tmpCenter.y / 1.78));
+            const bandIndex = Math.min(MUSCLE_BANDS - 1, Math.floor(normY * MUSCLE_BANDS));
+            const isOuterFascia = systemKey === 'muscular' && /fascia/i.test(rawName);
 
-            let assignedMat;
-            let bandIndex = 0;
-            let isTendon = false;
+            const mat = pickMaterialForMesh(systemKey, rawName, bandIndex);
+            obj.material = mat;
+            obj.castShadow = systemKey === 'skeletal';
+            obj.receiveShadow = true;
 
-            if (systemType === 'skeletal') {
-                assignedMat = boneMat;
-                obj.castShadow = true;
-                obj.receiveShadow = true;
-            } else if (systemType === 'visceral') {
-                assignedMat = getOrganMaterial(rawName);
-                obj.castShadow = false;
-                obj.receiveShadow = true;
-            } else {
-                bandIndex = Math.min(MUSCLE_BANDS - 1, Math.floor(normY * MUSCLE_BANDS));
-                isTendon = isFasciaOrTendon(rawName);
-                // Hide outer opaque fascia/sheath wrappers by default so the hyper-realistic striated muscles underneath are fully visible & clickable
-                const isOuterFascia = /(fascia|sheath|bursa|tunica|septum|retinaculum|membran)/i.test(rawName);
-                assignedMat = isTendon ? muscleBandMats[bandIndex].fascia : muscleBandMats[bandIndex].crimson;
-                obj.castShadow = false;
-                obj.receiveShadow = true;
-                obj.userData.hiddenFascia = isOuterFascia;
-                if (isOuterFascia) {
-                    obj.visible = false;
-                }
-            }
-
-            obj.material = assignedMat;
-            obj.userData.system = systemType;
+            obj.userData.system = systemKey;
             obj.userData.rawName = rawName;
             obj.userData.displayName = formatAnatomicalName(rawName);
+            obj.userData.searchKey = normalizeSearchText(`${rawName} ${obj.userData.displayName}`);
             obj.userData.normY = normY;
             obj.userData.bandIndex = bandIndex;
-            obj.userData.isTendon = isTendon;
-            obj.userData.baseMat = assignedMat;
+            obj.userData.baseMat = mat;
+            obj.userData.defaultHidden = isOuterFascia;
             obj.userData.peeled = false;
             obj.userData.worldCenter = tmpCenter.clone();
+
+            if (isOuterFascia) {
+                obj.visible = false;
+            }
 
             meshes.push(obj);
         });
 
-        layerMeshes[systemType] = meshes;
+        layerMeshes[systemKey] = meshes;
     }
 
-    function resolveRawMeshName(mesh) {
-        // Z-Anatomy often stores the clean anatomical name on the mesh or its immediate parent
-        const cleanCheck = (s) => s && !/^(mesh|primitive|object|node|scene|root)[_\d]*$/i.test(s.trim());
-        if (cleanCheck(mesh.name)) return mesh.name;
-        if (mesh.parent && cleanCheck(mesh.parent.name)) return mesh.parent.name;
-        if (mesh.parent && mesh.parent.parent && cleanCheck(mesh.parent.parent.name)) return mesh.parent.parent.name;
-        return mesh.name || 'Structure anatomique';
-    }
-
-    function loadZAnatomyAtlas() {
-        const skelUrl = dom.stage.dataset.skeletonUrl || 'assets/models/skeletal.glb';
-        const viscUrl = dom.stage.dataset.visceralUrl || 'assets/models/visceral.glb';
-        const muscUrl = dom.stage.dataset.musclesUrl || 'assets/models/muscular.glb';
-
-        if (typeof THREE.GLTFLoader !== 'function') {
-            showStageError('Chargeur GLTF indisponible. Utilisez les zones anatomiques ci-contre.');
-            return;
+    function ensureLayerLoaded(systemKey, showToast) {
+        if (loadedLayers.has(systemKey)) {
+            return Promise.resolve(layerGroups[systemKey]);
+        }
+        if (layerLoadPromises[systemKey]) {
+            return layerLoadPromises[systemKey];
+        }
+        if (!gltfLoader) {
+            return Promise.reject(new Error('GLTFLoader unavailable'));
         }
 
-        const loader = createDracoGltfLoader();
+        const url = getLayerUrl(systemKey);
+        const sysMeta = SYSTEMS[systemKey] || { label: systemKey };
 
-        // 1. Load Skeletal layer FIRST for instant visual feedback & exact 1.78m normalization
-        loader.load(
-            skelUrl,
-            (gltf) => {
-                const skelRoot = gltf.scene;
-                skelRoot.updateMatrixWorld(true);
+        if (showToast) {
+            setLayerLoadingToast(true, `Chargement : ${sysMeta.label}...`);
+        }
 
-                const box = new THREE.Box3().setFromObject(skelRoot);
-                const size = box.getSize(new THREE.Vector3());
-                const center = box.getCenter(new THREE.Vector3());
-                const scaleFactor = size.y > 0.001 ? 1.78 / size.y : 1;
+        layerLoadPromises[systemKey] = new Promise((resolve, reject) => {
+            gltfLoader.load(
+                url,
+                (gltf) => {
+                    const root = gltf.scene;
+                    root.updateMatrixWorld(true);
 
-                sharedTransform = {
-                    scale: scaleFactor,
-                    offset: new THREE.Vector3(
-                        -center.x * scaleFactor,
-                        -box.min.y * scaleFactor,
-                        -center.z * scaleFactor
-                    )
-                };
+                    if (systemKey === 'skeletal' && !sharedTransform) {
+                        const box = new THREE.Box3().setFromObject(root);
+                        const size = box.getSize(new THREE.Vector3());
+                        const center = box.getCenter(new THREE.Vector3());
+                        const scale = size.y > 0.001 ? 1.78 / size.y : 1;
+                        sharedTransform = {
+                            scale,
+                            offset: new THREE.Vector3(
+                                -center.x * scale,
+                                -box.min.y * scale,
+                                -center.z * scale
+                            )
+                        };
+                    }
 
-                applySharedTransform(skelRoot);
-                anatomyRoot.add(skelRoot);
-                layerGroups.skeletal = skelRoot;
-                registerLayerMeshes(skelRoot, 'skeletal');
+                    if (sharedTransform) {
+                        root.scale.setScalar(sharedTransform.scale);
+                        root.position.copy(sharedTransform.offset);
+                        root.updateMatrixWorld(true);
+                    }
 
-                // Hide loading overlay immediately once skeleton is rendered!
+                    anatomyRoot.add(root);
+                    layerGroups[systemKey] = root;
+                    loadedLayers.add(systemKey);
+                    registerLayerMeshes(root, systemKey);
+
+                    syncLayerVisibility();
+                    if (systemKey === 'muscular') {
+                        applyMuscleBuildUp(state.muscleLevel);
+                    }
+                    if (showToast) {
+                        setLayerLoadingToast(false);
+                    }
+                    resolve(root);
+                },
+                (xhr) => {
+                    if (systemKey === 'skeletal' && dom.statusText && xhr.total > 0) {
+                        const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+                        dom.statusText.textContent = `Chargement du squelette Z-Anatomy (${pct}%)...`;
+                    }
+                },
+                (err) => {
+                    delete layerLoadPromises[systemKey];
+                    if (showToast) {
+                        setLayerLoadingToast(false);
+                    }
+                    reject(err);
+                }
+            );
+        });
+
+        return layerLoadPromises[systemKey];
+    }
+
+    function bootAtlasLayers() {
+        ensureLayerLoaded('skeletal', false)
+            .then(() => {
                 if (dom.statusOverlay) {
                     dom.statusOverlay.classList.add('is-hidden');
                 }
-                applyViewMode(state.viewMode, false);
+                // Load muscular & visceral in parallel right after skeletal
+                ensureLayerLoaded('muscular', false).catch(() => {});
+                ensureLayerLoaded('visceral', false).catch(() => {});
+            })
+            .catch(() => {
+                showStageError('Impossible de charger le squelette 3D Z-Anatomy. Utilisez l\'assistant IA ci-contre.');
+            });
+    }
 
-                // 2. Load Visceral & Muscular layers in parallel using the exact same transform
-                loader.load(
-                    viscUrl,
-                    (vGltf) => {
-                        const vRoot = vGltf.scene;
-                        applySharedTransform(vRoot);
-                        anatomyRoot.add(vRoot);
-                        layerGroups.visceral = vRoot;
-                        registerLayerMeshes(vRoot, 'visceral');
-                        applyViewMode(state.viewMode, false);
-                    },
-                    undefined,
-                    () => { /* Optional visceral layer */ }
-                );
+    /* =========================================================================
+       5. Layer Visibility, Muscle Build-Up, X-Ray, Multi-Select & Peel
+       ========================================================================= */
+    function getRestMaterial(mesh) {
+        if (state.xrayMode) {
+            if (mesh.userData.system === 'skeletal' || mesh.userData.system === 'joints') return materials.xrayWire;
+            if (mesh.userData.system === 'muscular') return materials.xrayMuscle;
+            return materials.xraySolid;
+        }
+        return mesh.userData.baseMat;
+    }
 
-                loader.load(
-                    muscUrl,
-                    (mGltf) => {
-                        const mRoot = mGltf.scene;
-                        applySharedTransform(mRoot);
-                        anatomyRoot.add(mRoot);
-                        layerGroups.muscular = mRoot;
-                        registerLayerMeshes(mRoot, 'muscular');
-                        applyMuscleBuildUp(state.muscleLevel);
-                        applyViewMode(state.viewMode, false);
-                    },
-                    undefined,
-                    () => { /* Optional muscular layer */ }
-                );
-            },
-            (xhr) => {
-                if (dom.statusText && xhr.total > 0) {
-                    const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
-                    dom.statusText.textContent = `Chargement du squelette Z-Anatomy (${pct}%)...`;
+    function applyHighlight(mesh, mode) {
+        if (!mesh) return;
+        if (mode === 'none') {
+            mesh.material = getRestMaterial(mesh);
+            return;
+        }
+        const base = getRestMaterial(mesh);
+        const clone = base.clone();
+        if (clone.emissive) {
+            // Medical red #DC2626 for multi-selected parts; amber/gold for hover
+            clone.emissive.setHex(mode === 'select' ? 0xdc2626 : 0xf59e0b);
+            clone.emissiveIntensity = mode === 'select' ? 0.72 : 0.5;
+        } else if (clone.color) {
+            clone.color.setHex(mode === 'select' ? 0xdc2626 : 0xfbbf24);
+        }
+        if (clone.transparent) {
+            clone.opacity = Math.max(clone.opacity || 0.5, 0.88);
+        }
+        mesh.material = clone;
+    }
+
+    function syncLayerVisibility() {
+        Object.keys(SYSTEMS).forEach((sys) => {
+            const grp = layerGroups[sys];
+            if (!grp) return;
+            if (sys === 'muscular') {
+                grp.visible = Boolean(state.activeLayers.muscular && state.muscleLevel > 0.005);
+            } else {
+                grp.visible = Boolean(state.activeLayers[sys]);
+            }
+        });
+
+        // Update pill UI state
+        dom.layerPills.forEach((pill) => {
+            const key = pill.dataset.layer;
+            const active = key === 'xray' ? state.xrayMode : Boolean(state.activeLayers[key]);
+            pill.classList.toggle('is-active', active);
+            pill.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+
+        if (scanRing) {
+            scanRing.visible = state.xrayMode;
+        }
+
+        // Refresh materials on all loaded meshes
+        Object.keys(layerMeshes).forEach((sys) => {
+            layerMeshes[sys].forEach((mesh) => {
+                if (selectedMeshes.has(mesh)) {
+                    applyHighlight(mesh, 'select');
+                } else if (mesh === hoveredMesh) {
+                    applyHighlight(mesh, 'hover');
+                } else {
+                    mesh.material = getRestMaterial(mesh);
                 }
-            },
-            () => {
-                showStageError('Impossible de charger les modèles 3D Z-Anatomy. Utilisez le sélecteur de zones ci-contre.');
-            }
-        );
+            });
+        });
+
+        applyMuscleBuildUp(state.muscleLevel);
     }
 
-    /* =========================================================================
-       5. Anatomical Name Formatting & Universal Clinical Specialty Mapper
-       ========================================================================= */
-    function formatAnatomicalName(rawName) {
-        let name = String(rawName || 'Structure anatomique').trim();
-        let side = '';
+    function toggleLayer(layerKey) {
+        if (layerKey === 'xray') {
+            state.xrayMode = !state.xrayMode;
+            syncLayerVisibility();
+            return;
+        }
+        if (!SYSTEMS[layerKey]) return;
 
-        // Strip Blender numeric suffixes like .001, _002, _primitive0
-        name = name.replace(/(\.\d{3}|_\d{3}|_primitive\d+|_mesh)$/i, '');
+        const nextState = !state.activeLayers[layerKey];
+        state.activeLayers[layerKey] = nextState;
 
-        // Detect laterality suffixes/prefixes
-        if (/([._\s-])(l|left)$/i.test(name) || /^left[._\s-]+/i.test(name)) {
-            side = ' (Gauche)';
-            name = name.replace(/([._\s-])(l|left)$/i, '').replace(/^left[._\s-]+/i, '');
-        } else if (/([._\s-])(r|right)$/i.test(name) || /^right[._\s-]+/i.test(name)) {
-            side = ' (Droit)';
-            name = name.replace(/([._\s-])(r|right)$/i, '').replace(/^right[._\s-]+/i, '');
+        if (layerKey === 'muscular' && nextState && state.muscleLevel < 0.05) {
+            state.muscleLevel = 0.65;
         }
 
-        name = name.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-        if (!name) return 'Structure anatomique' + side;
-
-        // Translate common anatomical terms cleanly while preserving clinical precision
-        for (let i = 0; i < FRENCH_ANATOMY_ALIASES.length; i++) {
-            const [regex, frLabel] = FRENCH_ANATOMY_ALIASES[i];
-            if (regex.test(name)) {
-                return frLabel + side;
-            }
+        if (nextState && !loadedLayers.has(layerKey)) {
+            syncLayerVisibility();
+            ensureLayerLoaded(layerKey, true).then(() => syncLayerVisibility()).catch(() => {});
+        } else {
+            syncLayerVisibility();
         }
-
-        // Capitalize first letter
-        name = name.charAt(0).toUpperCase() + name.slice(1);
-        return name + side;
     }
 
-    function mapStructureToTriage(rawName, systemType, normY) {
-        const n = String(rawName || '').toLowerCase();
-
-        // 1. Cardiology
-        if (/heart|card|aort|vena|pericard|coronar|ventric|atri/.test(n)) {
-            return { zoneId: 'heart', specialty: 'Cardiologue' };
-        }
-        // 2. Pulmonology
-        if (/lung|pulmon|bronch|trachea|pleur|diaphragm/.test(n)) {
-            return { zoneId: 'lungs', specialty: 'Pneumologue' };
-        }
-        // 3. Ophthalmology
-        if (/eye|optic|orbit|cornea|retina|lacrimal|palpebr|ocul/.test(n)) {
-            return { zoneId: 'ent', specialty: 'Ophtalmologue' };
-        }
-        // 4. Dentistry / Jaw
-        if (/tooth|teeth|dent|mandib|maxill|masseter|gingiv|molar|incis|canin/.test(n)) {
-            return { zoneId: 'ent', specialty: 'Dentiste' };
-        }
-        // 5. ENT / ORL
-        if (/ear|cochle|tympan|nasal|nose|sinus|laryn|pharyn|tonsil|tongue|hyoid|thyroid|auric|buccinat|zygomat|sternocleidomastoid/.test(n)) {
-            return { zoneId: 'ent', specialty: 'ORL' };
-        }
-        // 6. Neurology / Cranium
-        if (/brain|cereb|crani|skull|frontal|parietal|temporal|occipital|sphenoid|ethmoid|mening|nerv|epicrani|frontalis/.test(n)) {
-            return { zoneId: 'head', specialty: 'Neurologue' };
-        }
-        // 7. Urology / Nephrology
-        if (/kidney|renal|ureter|bladder|prostat|urethra|uterus|ovar|testi|suprarenal|adrenal/.test(n)) {
-            return { zoneId: 'abdomen', specialty: 'Urologue / Néphrologue' };
-        }
-        // 8. Gastroenterology
-        if (/stomach|gastr|liver|hepat|intestin|colon|duoden|jejun|ileum|pancrea|spleen|gallbladder|esophag|oesophag|rectum|cecum|appendi|abdomin|oblique|transversus|pyramidal|mesenter|peritone/.test(n)) {
-            return { zoneId: 'abdomen', specialty: 'Gastro-entérologue' };
-        }
-        // 9. Spine & Back (Rheumatology / Orthopedics)
-        if (/vertebr|spine|spinal|sacrum|coccyx|disc|latissimus|erector|trapezius|rhomboid|lumbar|thoracic|cervical|multifid|splenius|iliocostal|longissimus|quadratus lumborum/.test(n)) {
-            return { zoneId: 'back', specialty: systemType === 'muscular' ? 'Kinésithérapeute' : 'Rhumatologue' };
-        }
-        // 10. Chest wall muscles / Ribs / Sternum
-        if (/pectoral|serratus|intercostal|subclavius/.test(n)) {
-            return { zoneId: 'heart', specialty: systemType === 'muscular' ? 'Kinésithérapeute' : 'Orthopédiste' };
-        }
-        if (/rib|costa|sternum|xiphoid|manubrium/.test(n)) {
-            return { zoneId: 'lungs', specialty: 'Orthopédiste' };
-        }
-        // 11. Limbs, Joints & Skeletal Muscles
-        if (systemType === 'muscular') {
-            return { zoneId: 'joints', specialty: 'Kinésithérapeute' };
-        }
-        if (/femur|tibia|fibula|patella|humerus|radius|ulna|clavicle|scapula|pelvis|hip|ilium|ischium|pubis|carpal|tarsal|metacarpal|metatarsal|phalan|calcaneus|talus/.test(n)) {
-            return { zoneId: 'joints', specialty: 'Orthopédiste' };
-        }
-
-        // Fallback by normalized height (0.0 feet -> 1.0 head)
-        if (normY >= 0.89) return { zoneId: 'head', specialty: 'Neurologue' };
-        if (normY >= 0.82) return { zoneId: 'ent', specialty: 'ORL' };
-        if (normY >= 0.66) return { zoneId: 'heart', specialty: 'Cardiologue' };
-        if (normY >= 0.5) return { zoneId: 'abdomen', specialty: 'Gastro-entérologue' };
-        return { zoneId: 'joints', specialty: 'Orthopédiste' };
-    }
-
-    /* =========================================================================
-       6. Muscle Build-Up Wave, View Modes, Highlighting & Peel Dissection
-       ========================================================================= */
     function applyMuscleBuildUp(level) {
         state.muscleLevel = Math.max(0, Math.min(1, level));
 
@@ -813,56 +710,42 @@
             dom.muscleValue.textContent = `${Math.round(state.muscleLevel * 100)}%`;
         }
 
-        const isXray = state.viewMode === 'xray';
-
-        // Update the 24 vertical bands smoothly from feet (0) to head (23)
         for (let b = 0; b < MUSCLE_BANDS; b++) {
             const start = (b / MUSCLE_BANDS) * 0.78;
             const end = start + 0.24;
             const localT = Math.max(0, Math.min(1, (state.muscleLevel - start) / (end - start)));
-
             const pair = muscleBandMats[b];
             if (pair) {
                 pair.crimson.opacity = localT * 0.94;
                 pair.crimson.depthWrite = localT > 0.82;
-                pair.fascia.opacity = localT * 0.92;
-                pair.fascia.depthWrite = localT > 0.82;
+                pair.tendon.opacity = localT * 0.9;
+                pair.tendon.depthWrite = localT > 0.82;
             }
         }
 
-        // Toggle visibility of muscular meshes per band while honoring peeled meshes
-        if (layerGroups.muscular) {
-            const showGroup = state.muscleLevel > 0.005 && (state.viewMode === 'muscles' || state.viewMode === 'xray');
-            layerGroups.muscular.visible = showGroup;
-
+        const muscGroup = layerGroups.muscular;
+        if (muscGroup) {
+            const showGroup = Boolean(state.activeLayers.muscular && state.muscleLevel > 0.005);
+            muscGroup.visible = showGroup;
             if (showGroup) {
                 layerMeshes.muscular.forEach((mesh) => {
-                    if (mesh.userData.peeled || mesh.userData.hiddenFascia) {
+                    if (mesh.userData.peeled || mesh.userData.defaultHidden) {
                         mesh.visible = false;
                         return;
                     }
                     const b = mesh.userData.bandIndex || 0;
                     const start = (b / MUSCLE_BANDS) * 0.78;
-                    const visible = state.muscleLevel > start + 0.005;
-                    mesh.visible = visible;
-
-                    // Keep selected muscle's cloned material opacity synced
-                    if (mesh === selectedMesh && !isXray && mesh.material) {
-                        const end = start + 0.24;
-                        const localT = Math.max(0, Math.min(1, (state.muscleLevel - start) / (end - start)));
-                        mesh.material.opacity = Math.max(0.45, localT * 0.96);
-                    }
+                    mesh.visible = state.muscleLevel > start + 0.005;
                 });
             }
         }
     }
 
     function animateMuscleBuildUp() {
-        if (buildUpTween) {
-            buildUpTween.kill();
-        }
-        if (state.viewMode !== 'muscles' && state.viewMode !== 'xray') {
-            applyViewMode('muscles', false);
+        if (buildUpTween) buildUpTween.kill();
+        if (!state.activeLayers.muscular) {
+            state.activeLayers.muscular = true;
+            syncLayerVisibility();
         }
 
         const proxy = { val: 0 };
@@ -880,112 +763,56 @@
         }
     }
 
-    function getRestMaterialForMesh(mesh) {
-        if (state.viewMode === 'xray') {
-            if (mesh.userData.system === 'skeletal') return xrayBoneMat;
-            if (mesh.userData.system === 'visceral') return xrayOrganMat;
-            return xrayMuscleMat;
-        }
-        return mesh.userData.baseMat;
-    }
-
-    function applyHighlightMaterial(mesh, mode) {
-        // mode: 'hover' | 'select' | 'none'
+    function toggleMeshSelection(mesh, forceAdd) {
         if (!mesh) return;
-        if (mode === 'none') {
-            mesh.material = getRestMaterialForMesh(mesh);
-            return;
-        }
-
-        const base = getRestMaterialForMesh(mesh);
-        const clone = base.clone();
-        if (clone.emissive) {
-            clone.emissive.setHex(mode === 'select' ? 0xd94e34 : 0x14b88a);
-            clone.emissiveIntensity = mode === 'select' ? 0.65 : 0.48;
-        } else if (clone.color) {
-            clone.color.setHex(mode === 'select' ? 0xd94e34 : 0x26e8b5);
-        }
-        if (clone.transparent) {
-            clone.opacity = Math.max(clone.opacity || 0.5, 0.85);
-        }
-        mesh.material = clone;
-    }
-
-    function applyViewMode(mode, animateSlider) {
-        state.viewMode = mode;
-
-        dom.modePills.forEach((pill) => {
-            const active = pill.dataset.mode === mode;
-            pill.classList.toggle('is-active', active);
-            pill.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
-
-        const isXray = mode === 'xray';
-        if (scanRing) {
-            scanRing.visible = isXray;
-        }
-
-        if (layerGroups.skeletal) {
-            layerGroups.skeletal.visible = true;
-        }
-        if (layerGroups.visceral) {
-            layerGroups.visceral.visible = (mode === 'organs' || mode === 'muscles' || mode === 'xray');
-        }
-
-        // Refresh materials across all 3 layers
-        ['skeletal', 'visceral', 'muscular'].forEach((sys) => {
-            layerMeshes[sys].forEach((mesh) => {
-                if (mesh === selectedMesh) {
-                    applyHighlightMaterial(mesh, 'select');
-                } else if (mesh === hoveredMesh) {
-                    applyHighlightMaterial(mesh, 'hover');
-                } else {
-                    mesh.material = getRestMaterialForMesh(mesh);
-                }
-            });
-        });
-
-        if (animateSlider) {
-            const targetLevel = (mode === 'skeleton' || mode === 'organs') ? 0 : mode === 'muscles' ? 1 : 0.72;
-            if (typeof window.gsap !== 'undefined' && !state.reducedMotion) {
-                const proxy = { val: state.muscleLevel };
-                window.gsap.to(proxy, {
-                    val: targetLevel,
-                    duration: 0.75,
-                    ease: 'power2.out',
-                    onUpdate: () => applyMuscleBuildUp(proxy.val)
-                });
-            } else {
-                applyMuscleBuildUp(targetLevel);
+        if (selectedMeshes.has(mesh) && !forceAdd) {
+            selectedMeshes.delete(mesh);
+            applyHighlight(mesh, mesh === hoveredMesh ? 'hover' : 'none');
+            if (lastSelectedMesh === mesh) {
+                const arr = Array.from(selectedMeshes);
+                lastSelectedMesh = arr.length ? arr[arr.length - 1] : null;
             }
         } else {
-            applyMuscleBuildUp(state.muscleLevel);
+            selectedMeshes.add(mesh);
+            lastSelectedMesh = mesh;
+            applyHighlight(mesh, 'select');
         }
+        renderSelectionUI();
     }
 
-    function peelSelectedStructure() {
-        if (!selectedMesh) return;
-        const mesh = selectedMesh;
-        mesh.userData.peeled = true;
-        mesh.visible = false;
-        mesh.material = getRestMaterialForMesh(mesh);
-        peeledMeshes.add(mesh);
-        selectedMesh = null;
-        if (hoveredMesh === mesh) hoveredMesh = null;
+    function clearAllSelections() {
+        selectedMeshes.forEach((m) => applyHighlight(m, 'none'));
+        selectedMeshes.clear();
+        lastSelectedMesh = null;
+        renderSelectionUI();
+    }
+
+    function peelLastStructure() {
+        const target = lastSelectedMesh || hoveredMesh;
+        if (!target) return;
+
+        target.userData.peeled = true;
+        target.visible = false;
+        if (selectedMeshes.has(target)) {
+            selectedMeshes.delete(target);
+        }
+        applyHighlight(target, 'none');
+        peeledMeshes.add(target);
+
+        const arr = Array.from(selectedMeshes);
+        lastSelectedMesh = arr.length ? arr[arr.length - 1] : null;
+        if (hoveredMesh === target) hoveredMesh = null;
 
         updatePeelUI();
-        if (dom.structureName) {
-            dom.structureName.textContent = 'Couche masquée — cliquez la structure dessous';
-        }
-        if (dom.peelBtn) {
-            dom.peelBtn.disabled = true;
-        }
+        renderSelectionUI();
     }
 
     function restoreAllPeeled() {
         peeledMeshes.forEach((mesh) => {
             mesh.userData.peeled = false;
-            mesh.visible = true;
+            if (!mesh.userData.defaultHidden) {
+                mesh.visible = true;
+            }
         });
         peeledMeshes.clear();
         applyMuscleBuildUp(state.muscleLevel);
@@ -1000,37 +827,277 @@
         }
     }
 
+    function renderSelectionUI() {
+        const list = Array.from(selectedMeshes);
+        const count = list.length;
+
+        if (dom.hudSelCount) dom.hudSelCount.textContent = String(count);
+        if (dom.aiSelCount) dom.aiSelCount.textContent = String(count);
+        if (dom.peelBtn) dom.peelBtn.disabled = !lastSelectedMesh;
+        if (dom.clearSelHud) dom.clearSelHud.style.display = count > 0 ? 'inline-flex' : 'none';
+        if (dom.clearSelPanel) dom.clearSelPanel.style.display = count > 0 ? 'inline' : 'none';
+
+        if (lastSelectedMesh) {
+            const sysMeta = SYSTEMS[lastSelectedMesh.userData.system] || { label: 'Atlas 3D' };
+            if (dom.structureName) dom.structureName.textContent = lastSelectedMesh.userData.displayName;
+            if (dom.structureSystem) dom.structureSystem.textContent = sysMeta.label;
+        } else {
+            if (dom.structureName) dom.structureName.textContent = 'Cliquez sur une ou plusieurs structures';
+            if (dom.structureSystem) dom.structureSystem.textContent = 'Atlas 7 Systèmes';
+        }
+
+        const buildChips = (container, isHud) => {
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (count === 0) {
+                if (!isHud) {
+                    const hint = document.createElement('span');
+                    hint.className = 'bm-empty-selection-hint';
+                    hint.textContent = 'Cliquez sur le modèle 3D ou utilisez la barre de recherche (ex : cerveau, cœur, genou...) pour sélectionner vos zones douloureuses.';
+                    container.appendChild(hint);
+                }
+                return;
+            }
+
+            list.forEach((mesh) => {
+                const sysShort = (SYSTEMS[mesh.userData.system] && SYSTEMS[mesh.userData.system].short) || '3D';
+                const chip = document.createElement('span');
+                chip.className = 'bm-selected-chip' + (isHud ? ' bm-selected-chip--hud' : '');
+                chip.title = 'Cliquer pour centrer la caméra sur cette structure';
+
+                const label = document.createElement('span');
+                label.textContent = mesh.userData.displayName;
+                chip.appendChild(label);
+
+                const sysBadge = document.createElement('span');
+                sysBadge.className = 'bm-selected-chip-sys';
+                sysBadge.textContent = `· ${sysShort}`;
+                chip.appendChild(sysBadge);
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'bm-selected-chip-remove';
+                removeBtn.setAttribute('aria-label', `Retirer ${mesh.userData.displayName}`);
+                removeBtn.textContent = '×';
+                removeBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleMeshSelection(mesh, false);
+                });
+                chip.appendChild(removeBtn);
+
+                chip.addEventListener('click', () => {
+                    focusCameraOnMesh(mesh);
+                });
+
+                container.appendChild(chip);
+            });
+        };
+
+        buildChips(dom.hudChips, true);
+        buildChips(dom.panelChips, false);
+    }
+
     /* =========================================================================
-       7. Camera Glide & Per-Mesh Raycasting
+       6. Instant Body Part Search (French + Latin + On-Demand System Jump)
        ========================================================================= */
-    function focusCameraOnPoint(point, customPos) {
-        if (!camera || !controls) return;
-        const target = point ? [point.x, point.y, point.z] : DEFAULT_CAMERA.target;
-        const pos = customPos || [
-            point.x * 0.6 + (point.x >= 0 ? 0.22 : -0.22),
-            Math.max(0.35, Math.min(1.7, point.y + 0.05)),
-            point.z >= -0.02 ? 1.55 : -1.55
+    function normalizeSearchText(str) {
+        return String(str || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function formatAnatomicalName(rawName) {
+        let name = String(rawName || 'Structure anatomique').trim();
+        let side = '';
+
+        name = name.replace(/(\.\d{3}|_\d{3}|_primitive\d+|_mesh)$/i, '');
+        if (/([._\s-])(l|left)$/i.test(name) || /^left[._\s-]+/i.test(name)) {
+            side = ' (Gauche)';
+            name = name.replace(/([._\s-])(l|left)$/i, '').replace(/^left[._\s-]+/i, '');
+        } else if (/([._\s-])(r|right)$/i.test(name) || /^right[._\s-]+/i.test(name)) {
+            side = ' (Droit)';
+            name = name.replace(/([._\s-])(r|right)$/i, '').replace(/^right[._\s-]+/i, '');
+        }
+
+        name = name.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!name) return 'Structure anatomique' + side;
+
+        for (let i = 0; i < FRENCH_NAME_ALIASES.length; i++) {
+            const [regex, fr] = FRENCH_NAME_ALIASES[i];
+            if (regex.test(name)) return fr + side;
+        }
+        return name.charAt(0).toUpperCase() + name.slice(1) + side;
+    }
+
+    function runAnatomySearch(query) {
+        if (!dom.searchDropdown) return;
+        const normQ = normalizeSearchText(query).trim();
+        if (dom.searchClear) {
+            dom.searchClear.classList.toggle('is-visible', normQ.length > 0);
+        }
+
+        if (normQ.length < 2) {
+            dom.searchDropdown.classList.remove('is-open');
+            dom.searchDropdown.innerHTML = '';
+            return;
+        }
+
+        const results = [];
+
+        // 1. Check French alias quick-jumps (especially for unloaded systems like Brain/Nerves/Heart/Joints)
+        const matchingAliases = FRENCH_SEARCH_ALIASES.filter((a) =>
+            a.terms.some((t) => normalizeSearchText(t).includes(normQ) || normQ.includes(normalizeSearchText(t)))
+        );
+
+        matchingAliases.forEach((alias) => {
+            if (!loadedLayers.has(alias.system)) {
+                results.push({ type: 'quick-load', alias });
+            }
+        });
+
+        // 2. Search all currently loaded meshes across all systems
+        const seenNames = new Set();
+        Object.keys(layerMeshes).forEach((sys) => {
+            if (results.length >= 10) return;
+            const meshes = layerMeshes[sys];
+            for (let i = 0; i < meshes.length && results.length < 10; i++) {
+                const m = meshes[i];
+                if (m.userData.defaultHidden) continue;
+
+                const directMatch = m.userData.searchKey.includes(normQ);
+                const aliasMatch = matchingAliases.some((a) => a.pattern.test(m.userData.rawName));
+
+                if (directMatch || aliasMatch) {
+                    const dedupeKey = `${sys}:${m.userData.displayName}`;
+                    if (seenNames.has(dedupeKey)) continue;
+                    seenNames.add(dedupeKey);
+                    results.push({ type: 'mesh', mesh: m });
+                }
+            }
+        });
+
+        renderSearchDropdown(results.slice(0, 10));
+    }
+
+    function renderSearchDropdown(items) {
+        if (!dom.searchDropdown) return;
+        dom.searchDropdown.innerHTML = '';
+
+        if (!items.length) {
+            const empty = document.createElement('div');
+            empty.className = 'bm-search-empty';
+            empty.textContent = 'Aucune structure trouvée. Essayez « cerveau », « cœur », « fémur », « estomac » ou « genou ».';
+            dom.searchDropdown.appendChild(empty);
+            dom.searchDropdown.classList.add('is-open');
+            return;
+        }
+
+        items.forEach((item) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'bm-search-item';
+            btn.setAttribute('role', 'option');
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'bm-search-item-name';
+
+            const tagSpan = document.createElement('span');
+
+            if (item.type === 'quick-load') {
+                nameSpan.textContent = item.alias.label;
+                tagSpan.className = 'bm-search-item-tag bm-search-item-tag--load';
+                tagSpan.textContent = 'Charger & Cibler';
+                btn.addEventListener('click', () => handleQuickLoadSearch(item.alias));
+            } else {
+                const sysMeta = SYSTEMS[item.mesh.userData.system] || { label: '3D' };
+                nameSpan.textContent = item.mesh.userData.displayName;
+                tagSpan.className = 'bm-search-item-tag';
+                tagSpan.textContent = sysMeta.label;
+                btn.addEventListener('click', () => handleSelectSearchMesh(item.mesh));
+            }
+
+            btn.appendChild(nameSpan);
+            btn.appendChild(tagSpan);
+            dom.searchDropdown.appendChild(btn);
+        });
+
+        dom.searchDropdown.classList.add('is-open');
+    }
+
+    function handleSelectSearchMesh(mesh) {
+        if (dom.searchDropdown) dom.searchDropdown.classList.remove('is-open');
+        const sys = mesh.userData.system;
+        state.activeLayers[sys] = true;
+        if (mesh.userData.peeled) {
+            mesh.userData.peeled = false;
+            peeledMeshes.delete(mesh);
+            updatePeelUI();
+        }
+        mesh.visible = true;
+
+        // If targeting an internal system (brain, organs, heart, lymph), dial down muscles so it's clearly visible
+        if (sys === 'nervous' || sys === 'visceral' || sys === 'cardiovascular' || sys === 'lymphatic') {
+            state.activeLayers.muscular = false;
+            if (sys === 'nervous' && /brain|cereb|lobe|pons|medulla|thalam/i.test(mesh.userData.rawName)) {
+                state.xrayMode = false;
+                // Keep skull translucent or peel cranial cap? Switching skeletal off makes brain crystal clear
+                state.activeLayers.skeletal = false;
+            }
+        } else if (sys === 'muscular' && state.muscleLevel < 0.95) {
+            state.muscleLevel = 1;
+        }
+
+        syncLayerVisibility();
+        toggleMeshSelection(mesh, true);
+        focusCameraOnMesh(mesh);
+    }
+
+    function handleQuickLoadSearch(alias) {
+        if (dom.searchDropdown) dom.searchDropdown.classList.remove('is-open');
+        const sys = alias.system;
+        state.activeLayers[sys] = true;
+        if (alias.revealInternal) {
+            state.activeLayers.muscular = false;
+            if (sys === 'nervous' && /brain|cereb/i.test(alias.pattern.source)) {
+                state.activeLayers.skeletal = false;
+            }
+        }
+        syncLayerVisibility();
+
+        ensureLayerLoaded(sys, true).then(() => {
+            syncLayerVisibility();
+            const meshes = layerMeshes[sys] || [];
+            const match = meshes.find((m) => alias.pattern.test(m.userData.rawName)) || meshes[0];
+            if (match) {
+                toggleMeshSelection(match, true);
+                focusCameraOnMesh(match);
+            }
+        }).catch(() => {});
+    }
+
+    /* =========================================================================
+       7. Camera Glide & Per-Mesh Raycasting Across All 7 Systems
+       ========================================================================= */
+    function focusCameraOnMesh(mesh) {
+        if (!mesh || !camera || !controls) return;
+        const pt = mesh.userData.worldCenter || new THREE.Vector3(0, 0.9, 0);
+        const pos = [
+            pt.x * 0.55 + (pt.x >= 0 ? 0.2 : -0.2),
+            Math.max(0.28, Math.min(1.72, pt.y + 0.04)),
+            pt.z >= -0.02 ? 1.35 : -1.35
         ];
 
         if (typeof window.gsap !== 'undefined' && !state.reducedMotion) {
-            window.gsap.to(camera.position, {
-                x: pos[0],
-                y: pos[1],
-                z: pos[2],
-                duration: 0.85,
-                ease: 'power3.out'
-            });
+            window.gsap.to(camera.position, { x: pos[0], y: pos[1], z: pos[2], duration: 0.85, ease: 'power3.out' });
             window.gsap.to(controls.target, {
-                x: target[0],
-                y: target[1],
-                z: target[2],
-                duration: 0.85,
-                ease: 'power3.out',
+                x: pt.x, y: pt.y, z: pt.z, duration: 0.85, ease: 'power3.out',
                 onUpdate: () => controls.update()
             });
         } else {
             camera.position.set(...pos);
-            controls.target.set(...target);
+            controls.target.set(pt.x, pt.y, pt.z);
             controls.update();
         }
     }
@@ -1039,18 +1106,12 @@
         if (!camera || !controls) return;
         if (typeof window.gsap !== 'undefined' && !state.reducedMotion) {
             window.gsap.to(camera.position, {
-                x: DEFAULT_CAMERA.pos[0],
-                y: DEFAULT_CAMERA.pos[1],
-                z: DEFAULT_CAMERA.pos[2],
-                duration: 0.85,
-                ease: 'power3.out'
+                x: DEFAULT_CAMERA.pos[0], y: DEFAULT_CAMERA.pos[1], z: DEFAULT_CAMERA.pos[2],
+                duration: 0.85, ease: 'power3.out'
             });
             window.gsap.to(controls.target, {
-                x: DEFAULT_CAMERA.target[0],
-                y: DEFAULT_CAMERA.target[1],
-                z: DEFAULT_CAMERA.target[2],
-                duration: 0.85,
-                ease: 'power3.out',
+                x: DEFAULT_CAMERA.target[0], y: DEFAULT_CAMERA.target[1], z: DEFAULT_CAMERA.target[2],
+                duration: 0.85, ease: 'power3.out',
                 onUpdate: () => controls.update()
             });
         } else {
@@ -1066,10 +1127,9 @@
         pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
         pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
 
-        const activeGroups = [];
-        if (layerGroups.muscular && layerGroups.muscular.visible) activeGroups.push(layerGroups.muscular);
-        if (layerGroups.visceral && layerGroups.visceral.visible) activeGroups.push(layerGroups.visceral);
-        if (layerGroups.skeletal && layerGroups.skeletal.visible) activeGroups.push(layerGroups.skeletal);
+        const activeGroups = Object.keys(layerGroups)
+            .map((k) => layerGroups[k])
+            .filter((g) => g && g.visible);
 
         if (!activeGroups.length) return null;
 
@@ -1078,7 +1138,7 @@
 
         for (let i = 0; i < hits.length; i++) {
             const obj = hits[i].object;
-            if (!obj.isMesh || !obj.visible || obj.userData.peeled) continue;
+            if (!obj.isMesh || !obj.visible || obj.userData.peeled || obj.userData.defaultHidden) continue;
             if (obj.material && obj.material.transparent && obj.material.opacity <= 0.08) continue;
             return hits[i];
         }
@@ -1104,19 +1164,19 @@
             if (hit && hit.object) {
                 const mesh = hit.object;
                 if (hoveredMesh !== mesh) {
-                    if (hoveredMesh && hoveredMesh !== selectedMesh) {
-                        applyHighlightMaterial(hoveredMesh, 'none');
+                    if (hoveredMesh && !selectedMeshes.has(hoveredMesh)) {
+                        applyHighlight(hoveredMesh, 'none');
                     }
                     hoveredMesh = mesh;
-                    if (hoveredMesh !== selectedMesh) {
-                        applyHighlightMaterial(hoveredMesh, 'hover');
+                    if (!selectedMeshes.has(hoveredMesh)) {
+                        applyHighlight(hoveredMesh, 'hover');
                     }
                 }
                 el.style.cursor = 'pointer';
                 showTooltipForMesh(mesh, e.clientX - rect.left, e.clientY - rect.top);
             } else {
-                if (hoveredMesh && hoveredMesh !== selectedMesh) {
-                    applyHighlightMaterial(hoveredMesh, 'none');
+                if (hoveredMesh && !selectedMeshes.has(hoveredMesh)) {
+                    applyHighlight(hoveredMesh, 'none');
                 }
                 hoveredMesh = null;
                 el.style.cursor = 'grab';
@@ -1125,8 +1185,8 @@
         });
 
         el.addEventListener('pointerleave', () => {
-            if (hoveredMesh && hoveredMesh !== selectedMesh) {
-                applyHighlightMaterial(hoveredMesh, 'none');
+            if (hoveredMesh && !selectedMeshes.has(hoveredMesh)) {
+                applyHighlight(hoveredMesh, 'none');
             }
             hoveredMesh = null;
             hideTooltip();
@@ -1135,79 +1195,36 @@
         el.addEventListener('pointerup', (e) => {
             const dx = e.clientX - pointerDownPos.x;
             const dy = e.clientY - pointerDownPos.y;
-            if (Math.hypot(dx, dy) > 7) return; // Ignore orbit drags
+            if (Math.hypot(dx, dy) > 7) return;
 
             const hit = raycastVisibleAnatomy(e.clientX, e.clientY);
             if (hit && hit.object) {
-                selectAnatomicalMesh(hit.object, hit.point);
+                toggleMeshSelection(hit.object, false);
             }
         });
     }
 
-    function selectAnatomicalMesh(mesh, hitPoint) {
-        if (selectedMesh && selectedMesh !== mesh) {
-            applyHighlightMaterial(selectedMesh, 'none');
-        }
-        selectedMesh = mesh;
-        applyHighlightMaterial(selectedMesh, 'select');
-
-        const displayName = mesh.userData.displayName || formatAnatomicalName(mesh.name);
-        const sysType = mesh.userData.system || 'skeletal';
-        const normY = mesh.userData.normY ?? 0.5;
-        const mapped = mapStructureToTriage(mesh.userData.rawName || mesh.name, sysType, normY);
-
-        state.selectedStructure = {
-            mesh,
-            displayName,
-            rawName: mesh.userData.rawName || mesh.name,
-            system: sysType,
-            specialty: mapped.specialty,
-            zoneId: mapped.zoneId
-        };
-
-        // Update floating 3D HUD
-        if (dom.structureName) dom.structureName.textContent = displayName;
-        if (dom.structureSystem) dom.structureSystem.textContent = SYSTEM_LABELS[sysType] || 'Atlas 3D';
-        if (dom.peelBtn) dom.peelBtn.disabled = false;
-
-        // Update right-hand triage structure banner
-        if (dom.triageStructureBanner && dom.triageStructureName) {
-            dom.triageStructureName.textContent = `${displayName} (${SYSTEM_LABELS[sysType] || 'Anatomie'})`;
-            dom.triageStructureBanner.style.display = 'flex';
-        }
-
-        // Sync zone + symptoms + triage
-        selectZone(mapped.zoneId, false, true);
-
-        // Smooth camera nudge toward clicked point
-        const targetPt = hitPoint || mesh.userData.worldCenter;
-        if (targetPt) {
-            focusCameraOnPoint(targetPt);
-        }
-    }
-
     function showTooltipForMesh(mesh, x, y) {
         if (!dom.tooltip) return;
-        const name = mesh.userData.displayName || formatAnatomicalName(mesh.name);
-        const sysLabel = SYSTEM_LABELS[mesh.userData.system] || 'Anatomie 3D';
-
+        const sysMeta = SYSTEMS[mesh.userData.system] || { label: 'Atlas 3D' };
         dom.tooltip.innerHTML = '';
+
         const title = document.createElement('strong');
-        title.textContent = name;
+        title.textContent = mesh.userData.displayName;
         const sub = document.createElement('span');
-        sub.textContent = sysLabel;
+        sub.textContent = selectedMeshes.has(mesh)
+            ? `${sysMeta.label} · Sélectionné (cliquer pour retirer)`
+            : `${sysMeta.label} · Cliquer pour ajouter`;
+
         dom.tooltip.appendChild(title);
         dom.tooltip.appendChild(sub);
-
         dom.tooltip.style.left = `${x}px`;
         dom.tooltip.style.top = `${y}px`;
         dom.tooltip.classList.add('is-visible');
     }
 
     function hideTooltip() {
-        if (dom.tooltip) {
-            dom.tooltip.classList.remove('is-visible');
-        }
+        if (dom.tooltip) dom.tooltip.classList.remove('is-visible');
     }
 
     function handleResize() {
@@ -1223,18 +1240,14 @@
         requestAnimationFrame(animateLoop);
         const t = clock ? clock.getElapsedTime() : 0;
 
-        if (controls) {
-            controls.update();
-        }
+        if (controls) controls.update();
 
-        // Subtle living breathing motion on the anatomy container
         if (!state.reducedMotion && anatomyRoot) {
             const breath = Math.sin(t * 1.35);
-            anatomyRoot.scale.set(1 + breath * 0.003, 1 + breath * 0.002, 1 + breath * 0.005);
-            bodyRoot.rotation.y = Math.sin(t * 0.25) * 0.025;
+            anatomyRoot.scale.set(1 + breath * 0.0025, 1 + breath * 0.0018, 1 + breath * 0.004);
+            bodyRoot.rotation.y = Math.sin(t * 0.24) * 0.02;
         }
 
-        // X-Ray vertical bio-scan ring sweep across 1.78m height
         if (scanRing && scanRing.visible && !state.reducedMotion) {
             scanRing.position.y = 0.06 + ((Math.sin(t * 1.15) + 1) * 0.5) * 1.66;
         }
@@ -1243,264 +1256,251 @@
     }
 
     /* =========================================================================
-       8. Smart Triage Engine & Live Doctor Fetch
+       8. Rendezvouya AI Clinical Triage (POST index.php?action=api_ai_triage)
        ========================================================================= */
-    function selectZone(zoneId, glideCamera, keepStructureSelection) {
-        if (!ZONES[zoneId]) return;
-        state.selectedZone = zoneId;
-        state.selectedSymptoms.clear();
+    function updatePainBadge() {
+        if (!dom.painBadge) return;
+        dom.painBadge.textContent = `${state.intensity} / 10`;
+        dom.painBadge.classList.remove('level-mid', 'level-high');
+        if (state.intensity >= 7) {
+            dom.painBadge.classList.add('level-high');
+        } else if (state.intensity >= 4) {
+            dom.painBadge.classList.add('level-mid');
+        }
+    }
 
-        if (!keepStructureSelection) {
-            state.selectedStructure = null;
-            if (selectedMesh) {
-                applyHighlightMaterial(selectedMesh, 'none');
-                selectedMesh = null;
+    async function runAiTriage() {
+        if (state.analyzing) return;
+
+        const parts = Array.from(selectedMeshes).map((m) => ({
+            name: m.userData.displayName,
+            rawName: m.userData.rawName,
+            system: m.userData.system,
+            normY: Number((m.userData.normY || 0).toFixed(3))
+        }));
+
+        const freeText = dom.aiInput ? dom.aiInput.value.trim() : '';
+        const chipsText = Array.from(state.quickSymptoms).join(', ');
+        const description = [freeText, chipsText].filter(Boolean).join(' — ');
+
+        if (parts.length === 0 && description.length < 3) {
+            if (dom.aiInput) {
+                dom.aiInput.focus();
+                dom.aiInput.placeholder = 'Sélectionnez au moins une structure 3D ou décrivez vos symptômes ici...';
             }
-            if (dom.peelBtn) dom.peelBtn.disabled = true;
-            if (dom.structureName) dom.structureName.textContent = ZONES[zoneId].label;
-            if (dom.structureSystem) dom.structureSystem.textContent = 'Zone régionale';
-            if (dom.triageStructureBanner) dom.triageStructureBanner.style.display = 'none';
+            return;
         }
 
-        dom.zoneChips.forEach((chip) => {
-            const active = chip.dataset.zone === zoneId;
-            chip.classList.toggle('is-active', active);
-            chip.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
-
-        if (dom.activeZonePill) {
-            dom.activeZonePill.textContent = state.selectedStructure
-                ? state.selectedStructure.displayName
-                : ZONES[zoneId].label;
+        state.analyzing = true;
+        if (dom.analyzeBtn) {
+            dom.analyzeBtn.disabled = true;
+            dom.analyzeBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Analyse clinique IA en cours...';
         }
 
-        if (glideCamera) {
-            const z = ZONES[zoneId];
-            focusCameraOnPoint(
-                { x: z.cameraTarget[0], y: z.cameraTarget[1], z: z.cameraTarget[2] },
-                z.cameraPos
-            );
-        }
+        const csrfToken = (dom.stage && dom.stage.dataset.csrfToken) || '';
+        const payload = {
+            csrf_token: csrfToken,
+            parts,
+            description,
+            intensity: state.intensity,
+            duration: state.duration
+        };
 
-        renderSymptomChips();
-        updateTriage();
-    }
-
-    function renderSymptomChips() {
-        if (!dom.symptomChipsWrap) return;
-        const zone = ZONES[state.selectedZone];
-        dom.symptomChipsWrap.innerHTML = '';
-
-        zone.symptoms.forEach((sym) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'bm-symptom-chip' + (sym.redFlag ? ' is-redflag' : '');
-            btn.textContent = sym.label;
-            btn.setAttribute('aria-pressed', 'false');
-            btn.addEventListener('click', () => {
-                if (state.selectedSymptoms.has(sym.id)) {
-                    state.selectedSymptoms.delete(sym.id);
-                    btn.classList.remove('is-selected');
-                    btn.setAttribute('aria-pressed', 'false');
-                } else {
-                    state.selectedSymptoms.add(sym.id);
-                    btn.classList.add('is-selected');
-                    btn.setAttribute('aria-pressed', 'true');
-                }
-                updateTriage();
+        try {
+            const resp = await fetch('index.php?action=api_ai_triage', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-Token': csrfToken
+                },
+                body: JSON.stringify(payload)
             });
-            dom.symptomChipsWrap.appendChild(btn);
-        });
+
+            if (!resp.ok) {
+                throw new Error(`HTTP ${resp.status}`);
+            }
+
+            const data = await resp.json();
+            renderAiResult(normalizeAiResponse(data, parts, description));
+        } catch (err) {
+            // Graceful client-side clinical fallback so the studio never breaks
+            renderAiResult(buildClientFallbackTriage(parts, description));
+        } finally {
+            state.analyzing = false;
+            if (dom.analyzeBtn) {
+                dom.analyzeBtn.disabled = false;
+                dom.analyzeBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Analyser mes symptômes avec l\'IA';
+            }
+        }
     }
 
-    function computeTriage() {
-        const zone = ZONES[state.selectedZone];
-        const chosenSymptoms = zone.symptoms.filter((s) => state.selectedSymptoms.has(s.id));
-        const hasRedFlag = chosenSymptoms.some((s) => s.redFlag);
-
-        // Start from exact clicked structure's specialty if present, else zone primary
-        let recommendedSpecialty = (state.selectedStructure && state.selectedStructure.specialty)
-            ? state.selectedStructure.specialty
-            : zone.primarySpecialty;
-
-        if (chosenSymptoms.length > 0) {
-            const redFlagSym = chosenSymptoms.find((s) => s.redFlag && s.specialty);
-            recommendedSpecialty = (redFlagSym || chosenSymptoms[0]).specialty || recommendedSpecialty;
-        }
-
+    function normalizeAiResponse(data, parts, description) {
+        const root = (data && typeof data === 'object' && data.triage) ? data.triage : (data || {});
+        const rawUrgency = String(root.urgency || root.urgency_level || 'routine').toLowerCase();
         let urgency = 'routine';
-        const isCriticalZone = zone.id === 'heart' || zone.id === 'lungs' || zone.id === 'head';
-
-        if (
-            state.intensity >= 9 ||
-            (hasRedFlag && state.intensity >= 6) ||
-            (zone.id === 'heart' && state.intensity >= 8 && state.duration === 'today')
-        ) {
+        if (/urgent|high|emerg|samu|190|vital|crit/.test(rawUrgency)) {
             urgency = 'urgent';
-        } else if (
-            hasRedFlag ||
-            state.intensity >= 6 ||
-            (isCriticalZone && state.intensity >= 5) ||
-            (state.duration === 'today' && state.intensity >= 5)
-        ) {
+        } else if (/soon|rapid|mod|medium|24|48/.test(rawUrgency)) {
             urgency = 'soon';
         }
 
-        const urgencyMeta = {
-            routine: { label: 'Routine — Consultation programmée', icon: 'fa-circle-check' },
-            soon: { label: 'Consulter rapidement (24–48h)', icon: 'fa-clock' },
-            urgent: { label: 'Urgence — Appelez le 190 SAMU', icon: 'fa-triangle-exclamation' }
-        }[urgency];
-
-        const altList = [zone.primarySpecialty, ...zone.altSpecialties]
-            .filter((sp, idx, arr) => sp !== recommendedSpecialty && arr.indexOf(sp) === idx);
-
         return {
-            zone,
-            recommendedSpecialty,
-            altList,
             urgency,
-            urgencyMeta,
-            guidance: zone.guidance[urgency]
+            urgencyLabel: root.urgency_label || null,
+            specialty: root.specialty || root.recommended_specialty || inferFallbackSpecialty(parts, description),
+            alternatives: Array.isArray(root.alternatives) ? root.alternatives
+                : Array.isArray(root.alt_specialties) ? root.alt_specialties : [],
+            analysis: root.analysis || root.summary || root.explanation || root.guidance || '',
+            advice: Array.isArray(root.advice) ? root.advice
+                : Array.isArray(root.immediate_advice) ? root.immediate_advice
+                    : Array.isArray(root.recommendations) ? root.recommendations : [],
+            questions: Array.isArray(root.questions) ? root.questions
+                : Array.isArray(root.doctor_questions) ? root.doctor_questions : [],
+            doctors: Array.isArray(data && data.doctors) ? data.doctors
+                : Array.isArray(root.doctors) ? root.doctors : []
         };
     }
 
-    function updateTriage() {
-        const res = computeTriage();
+    function inferFallbackSpecialty(parts, description) {
+        const corpus = `${parts.map((p) => `${p.name} ${p.rawName} ${p.system}`).join(' ')} ${description}`.toLowerCase();
+        if (/heart|cœur|coeur|card|aort|coronar|oppression|palpitation|cardiovascular/.test(corpus)) return 'Cardiologue';
+        if (/brain|cerveau|nerv|nerf|sciatique|migraine|vertige|engourdissement|nervous/.test(corpus)) return 'Neurologue';
+        if (/lung|poumon|bronch|trachea|essoufflement|toux/.test(corpus)) return 'Pneumologue';
+        if (/stomach|estomac|liver|foie|colon|intestin|digestion|naus/.test(corpus)) return 'Gastro-entérologue';
+        if (/kidney|rein|vessie|bladder|urinaire/.test(corpus)) return 'Urologue / Néphrologue';
+        if (/dent|mandib|machoire|mâchoire/.test(corpus)) return 'Dentiste';
+        if (/eye|œil|oeil|vision|optic/.test(corpus)) return 'Ophtalmologue';
+        if (/oreille|gorge|sinus|laryn|pharyn/.test(corpus)) return 'ORL';
+        if (/vertebra|colonne|lombaire|dos/.test(corpus)) return 'Rhumatologue';
+        if (/muscle|muscular|tendon|biceps|pectoral|deltoid/.test(corpus)) return 'Kinésithérapeute';
+        if (/femur|tibia|genou|meniscus|joints|skeletal|ligament|entorse/.test(corpus)) return 'Orthopédiste';
+        return 'Médecin Généraliste';
+    }
 
-        if (dom.painBadge) {
-            dom.painBadge.textContent = `${state.intensity} / 10`;
-            dom.painBadge.classList.remove('level-mid', 'level-high');
-            if (state.intensity >= 7) {
-                dom.painBadge.classList.add('level-high');
-            } else if (state.intensity >= 4) {
-                dom.painBadge.classList.add('level-mid');
-            }
+    function buildClientFallbackTriage(parts, description) {
+        const specialty = inferFallbackSpecialty(parts, description);
+        const corpus = `${parts.map((p) => p.name).join(' ')} ${description}`.toLowerCase();
+        const isCardiacOrNeuroRedFlag = /oppression|cœur|coeur|irradiation|essoufflement|engourdissement|parole|malaise/.test(corpus);
+
+        let urgency = 'routine';
+        if (state.intensity >= 9 || (isCardiacOrNeuroRedFlag && state.intensity >= 7)) {
+            urgency = 'urgent';
+        } else if (state.intensity >= 6 || isCardiacOrNeuroRedFlag) {
+            urgency = 'soon';
         }
 
-        if (dom.resultCard) {
-            dom.resultCard.classList.remove('urgency-routine', 'urgency-soon', 'urgency-urgent');
-            dom.resultCard.classList.add(`urgency-${res.urgency}`);
-        }
+        const partNames = parts.length ? parts.map((p) => p.name).join(', ') : 'les zones décrites';
+        return {
+            urgency,
+            specialty,
+            alternatives: specialty === 'Médecin Généraliste' ? [] : ['Médecin Généraliste'],
+            analysis: `D'après votre sélection (${partNames}), une intensité de ${state.intensity}/10 et vos symptômes décrits, une orientation vers un ${specialty} est la plus pertinente.`,
+            advice: [
+                'Notez l\'heure exacte d\'apparition et l\'évolution de vos symptômes.',
+                'Évitez toute automédication lourde avant l\'avis du praticien.',
+                urgency === 'urgent'
+                    ? 'Ne conduisez pas vous-même : appelez immédiatement le 190 (SAMU).'
+                    : 'Hydratez-vous et privilégiez le repos jusqu\'à votre consultation.'
+            ],
+            questions: [
+                'Quels examens complémentaires (imagerie, bilan sanguin, ECG) sont recommandés ?',
+                'Quels signes d\'alerte doivent m\'amener à consulter en urgence ?'
+            ],
+            doctors: []
+        };
+    }
+
+    function renderAiResult(res) {
+        if (!dom.resultCard) return;
+        dom.resultCard.style.display = 'block';
+        dom.resultCard.classList.remove('urgency-routine', 'urgency-soon', 'urgency-urgent');
+        dom.resultCard.classList.add(`urgency-${res.urgency}`);
+
+        const metaMap = {
+            routine: { label: res.urgencyLabel || 'Routine — Consultation programmée', icon: 'fa-circle-check' },
+            soon:    { label: res.urgencyLabel || 'Consulter rapidement (24–48h)',    icon: 'fa-clock' },
+            urgent:  { label: res.urgencyLabel || 'Urgence Vitale — Appelez le 190 SAMU', icon: 'fa-triangle-exclamation' }
+        };
+        const uMeta = metaMap[res.urgency] || metaMap.routine;
 
         if (dom.urgencyBadge) {
             dom.urgencyBadge.className = `bm-urgency-badge urgency-${res.urgency}`;
             dom.urgencyBadge.innerHTML = '';
-            const icon = document.createElement('i');
-            icon.className = `fa-solid ${res.urgencyMeta.icon}`;
-            icon.setAttribute('aria-hidden', 'true');
-            const span = document.createElement('span');
-            span.textContent = res.urgencyMeta.label;
-            dom.urgencyBadge.appendChild(icon);
-            dom.urgencyBadge.appendChild(span);
-        }
-
-        if (dom.specialtyTitle) {
-            dom.specialtyTitle.textContent = res.recommendedSpecialty;
-        }
-
-        if (dom.specialtyAlt) {
-            dom.specialtyAlt.textContent = res.altList.length
-                ? `Alternatives possibles : ${res.altList.join(' · ')}`
-                : `Zone analysée : ${res.zone.label}`;
-        }
-
-        if (dom.guidanceText) {
-            dom.guidanceText.textContent = res.guidance;
+            const ic = document.createElement('i');
+            ic.className = `fa-solid ${uMeta.icon}`;
+            ic.setAttribute('aria-hidden', 'true');
+            const sp = document.createElement('span');
+            sp.textContent = uMeta.label;
+            dom.urgencyBadge.appendChild(ic);
+            dom.urgencyBadge.appendChild(sp);
         }
 
         if (dom.urgentActions) {
             dom.urgentActions.style.display = res.urgency === 'urgent' ? 'flex' : 'none';
         }
-
-        if (state.lastFetchedSpecialty !== res.recommendedSpecialty) {
-            state.lastFetchedSpecialty = res.recommendedSpecialty;
-            fetchMatchingDoctors(res.recommendedSpecialty);
+        if (dom.specialtyTitle) {
+            dom.specialtyTitle.textContent = res.specialty;
         }
-    }
-
-    async function fetchMatchingDoctors(specialty) {
-        if (!dom.doctorsContainer) return;
-
-        if (state.fetchAbortController) {
-            state.fetchAbortController.abort();
+        if (dom.specialtyAlt) {
+            dom.specialtyAlt.textContent = res.alternatives.length
+                ? `Spécialités complémentaires : ${res.alternatives.join(' · ')}`
+                : 'Orientation personnalisée basée sur votre sélection 3D';
         }
-        state.fetchAbortController = new AbortController();
+        if (dom.aiAnalysis) {
+            dom.aiAnalysis.textContent = res.analysis;
+        }
 
-        dom.doctorsContainer.innerHTML = '';
-        const loading = document.createElement('div');
-        loading.className = 'bm-doctors-loading';
-        loading.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>';
-        const loadTxt = document.createElement('span');
-        loadTxt.textContent = `Recherche de praticiens (${specialty})...`;
-        loading.appendChild(loadTxt);
-        dom.doctorsContainer.appendChild(loading);
-
-        const url = `index.php?action=api_triage_doctors&specialty=${encodeURIComponent(specialty)}`;
-
-        try {
-            const response = await fetch(url, {
-                headers: { Accept: 'application/json' },
-                signal: state.fetchAbortController.signal
-            });
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
+        const fillList = (sectionEl, ulEl, items) => {
+            if (!sectionEl || !ulEl) return;
+            ulEl.innerHTML = '';
+            if (!items || !items.length) {
+                sectionEl.style.display = 'none';
+                return;
             }
-            const payload = await response.json();
-            const doctors = Array.isArray(payload)
-                ? payload
-                : Array.isArray(payload.doctors)
-                    ? payload.doctors
-                    : Array.isArray(payload.data)
-                        ? payload.data
-                        : [];
+            items.forEach((txt) => {
+                const li = document.createElement('li');
+                li.textContent = String(txt);
+                ulEl.appendChild(li);
+            });
+            sectionEl.style.display = 'block';
+        };
 
-            renderDoctors(doctors, specialty);
-        } catch (err) {
-            if (err && err.name === 'AbortError') return;
-            renderDoctors([], specialty);
-        }
+        fillList(dom.aiAdviceSec, dom.aiAdviceList, res.advice);
+        fillList(dom.aiQuestionsSec, dom.aiQuestionsList, res.questions);
+
+        renderRecommendedDoctors(res.doctors, res.specialty);
+        dom.resultCard.scrollIntoView({ behavior: state.reducedMotion ? 'auto' : 'smooth', block: 'nearest' });
     }
 
-    function renderDoctors(doctors, specialty) {
-        if (!dom.doctorsContainer) return;
-        dom.doctorsContainer.innerHTML = '';
+    function renderRecommendedDoctors(doctors, specialty) {
+        if (!dom.doctorsCard || !dom.doctorsList) return;
+        dom.doctorsCard.style.display = 'block';
+        dom.doctorsList.innerHTML = '';
 
-        if (!doctors.length) {
+        if (!doctors || !doctors.length) {
             const empty = document.createElement('div');
             empty.className = 'bm-doctors-empty';
 
             const msg = document.createElement('div');
-            msg.textContent = `Aucun praticien disponible en direct pour « ${specialty} » sur ce filtre immédiat. Consultez l'annuaire complet ou les pharmacies de garde.`;
+            msg.textContent = `Consultez tous les praticiens disponibles en « ${specialty} » dans l'annuaire Rendezvouya.`;
             empty.appendChild(msg);
-
-            const actions = document.createElement('div');
-            actions.style.display = 'flex';
-            actions.style.flexWrap = 'wrap';
-            actions.style.gap = '0.5rem';
 
             const dirLink = document.createElement('a');
             dirLink.className = 'bm-doctor-cta';
             dirLink.href = `index.php?action=directory&specialty=${encodeURIComponent(specialty)}`;
             dirLink.innerHTML = '<i class="fa-solid fa-user-doctor" aria-hidden="true"></i> ';
             dirLink.appendChild(document.createTextNode(`Voir l'annuaire (${specialty})`));
-            actions.appendChild(dirLink);
+            empty.appendChild(dirLink);
 
-            const pharmLink = document.createElement('a');
-            pharmLink.className = 'bm-btn-pharmacy';
-            pharmLink.href = 'index.php?action=pharmacies';
-            pharmLink.innerHTML = '<i class="fa-solid fa-kit-medical" aria-hidden="true"></i> Pharmacies de garde';
-            actions.appendChild(pharmLink);
-
-            empty.appendChild(actions);
-            dom.doctorsContainer.appendChild(empty);
+            dom.doctorsList.appendChild(empty);
             return;
         }
 
-        doctors.slice(0, 5).forEach((doc) => {
+        doctors.slice(0, 6).forEach((doc) => {
             const id = doc.id ?? doc.doctor_id ?? '';
-            const rawName = doc.display_name || doc.full_name || doc.name || 'Médecin Rendezvouya';
-            const docSpec = doc.specialty || specialty;
+            const name = doc.display_name || doc.full_name || doc.name || 'Praticien Rendezvouya';
+            const spec = doc.specialty || specialty;
             const gov = doc.governorate || doc.city || 'Tunisie';
             const fee = doc.fee ?? doc.consultation_fee ?? null;
 
@@ -1510,30 +1510,28 @@
             const meta = document.createElement('div');
             meta.className = 'bm-doctor-meta';
 
-            const nameEl = document.createElement('h4');
-            nameEl.className = 'bm-doctor-name';
-            nameEl.textContent = rawName;
-            meta.appendChild(nameEl);
+            const h4 = document.createElement('h4');
+            h4.className = 'bm-doctor-name';
+            h4.textContent = name;
+            meta.appendChild(h4);
 
-            const subEl = document.createElement('p');
-            subEl.className = 'bm-doctor-sub';
-            const parts = [docSpec, gov];
-            if (fee !== null && fee !== '') {
-                parts.push(`${fee} DT`);
-            }
-            subEl.textContent = parts.join(' · ');
-            meta.appendChild(subEl);
+            const sub = document.createElement('p');
+            sub.className = 'bm-doctor-sub';
+            const subParts = [spec, gov];
+            if (fee !== null && fee !== '') subParts.push(`${fee} DT`);
+            sub.textContent = subParts.join(' · ');
+            meta.appendChild(sub);
 
             const cta = document.createElement('a');
             cta.className = 'bm-doctor-cta';
             cta.href = id !== ''
-                ? `index.php?action=doctor&id=${encodeURIComponent(String(id))}`
+                ? `index.php?action=doctor_profile&id=${encodeURIComponent(String(id))}`
                 : `index.php?action=directory&specialty=${encodeURIComponent(specialty)}`;
             cta.innerHTML = '<i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Prendre RDV';
 
             card.appendChild(meta);
             card.appendChild(cta);
-            dom.doctorsContainer.appendChild(card);
+            dom.doctorsList.appendChild(card);
         });
     }
 
@@ -1541,48 +1539,71 @@
        9. Bind UI Controls & Boot
        ========================================================================= */
     function bindUIControls() {
+        dom.layerPills.forEach((pill) => {
+            pill.addEventListener('click', () => toggleLayer(pill.dataset.layer));
+        });
+
+        if (dom.resetCamBtn) dom.resetCamBtn.addEventListener('click', resetCamera);
+        if (dom.peelBtn) dom.peelBtn.addEventListener('click', peelLastStructure);
+        if (dom.restorePeelBtn) dom.restorePeelBtn.addEventListener('click', restoreAllPeeled);
+        if (dom.clearSelHud) dom.clearSelHud.addEventListener('click', clearAllSelections);
+        if (dom.clearSelPanel) dom.clearSelPanel.addEventListener('click', clearAllSelections);
+
         if (dom.muscleSlider) {
             dom.muscleSlider.addEventListener('input', (e) => {
                 const pct = Number(e.target.value) / 100;
-                if ((state.viewMode === 'skeleton' || state.viewMode === 'organs') && pct > 0.02) {
-                    applyViewMode('muscles', false);
+                if (!state.activeLayers.muscular && pct > 0.02) {
+                    state.activeLayers.muscular = true;
+                    syncLayerVisibility();
                 }
                 applyMuscleBuildUp(pct);
             });
         }
 
-        if (dom.animateBtn) {
-            dom.animateBtn.addEventListener('click', animateMuscleBuildUp);
-        }
+        if (dom.animateBtn) dom.animateBtn.addEventListener('click', animateMuscleBuildUp);
 
-        if (dom.resetCamBtn) {
-            dom.resetCamBtn.addEventListener('click', resetCamera);
-        }
-
-        if (dom.peelBtn) {
-            dom.peelBtn.addEventListener('click', peelSelectedStructure);
-        }
-
-        if (dom.restorePeelBtn) {
-            dom.restorePeelBtn.addEventListener('click', restoreAllPeeled);
-        }
-
-        dom.modePills.forEach((pill) => {
-            pill.addEventListener('click', () => {
-                applyViewMode(pill.dataset.mode, true);
+        // Search bar events
+        if (dom.searchInput) {
+            dom.searchInput.addEventListener('input', (e) => runAnatomySearch(e.target.value));
+            dom.searchInput.addEventListener('focus', (e) => {
+                if (e.target.value.trim().length >= 2) runAnatomySearch(e.target.value);
             });
+        }
+        if (dom.searchClear) {
+            dom.searchClear.addEventListener('click', () => {
+                if (dom.searchInput) {
+                    dom.searchInput.value = '';
+                    dom.searchInput.focus();
+                }
+                runAnatomySearch('');
+            });
+        }
+        document.addEventListener('click', (e) => {
+            if (dom.searchDropdown && !e.target.closest('.bm-search-bar')) {
+                dom.searchDropdown.classList.remove('is-open');
+            }
         });
 
-        dom.zoneChips.forEach((chip) => {
-            chip.addEventListener('click', () => {
-                selectZone(chip.dataset.zone, true, false);
+        // Quick symptoms chips
+        dom.quickSymBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const val = btn.dataset.symptom || btn.textContent.trim();
+                if (state.quickSymptoms.has(val)) {
+                    state.quickSymptoms.delete(val);
+                    btn.classList.remove('is-selected');
+                    btn.setAttribute('aria-pressed', 'false');
+                } else {
+                    state.quickSymptoms.add(val);
+                    btn.classList.add('is-selected');
+                    btn.setAttribute('aria-pressed', 'true');
+                }
             });
         });
 
         if (dom.painSlider) {
             dom.painSlider.addEventListener('input', (e) => {
                 state.intensity = Number(e.target.value);
-                updateTriage();
+                updatePainBadge();
             });
         }
 
@@ -1594,12 +1615,16 @@
                     b.classList.toggle('is-active', active);
                     b.setAttribute('aria-pressed', active ? 'true' : 'false');
                 });
-                updateTriage();
             });
         });
+
+        if (dom.analyzeBtn) {
+            dom.analyzeBtn.addEventListener('click', runAiTriage);
+        }
     }
 
     bindUIControls();
+    updatePainBadge();
+    renderSelectionUI();
     initThreeEngine();
-    selectZone(state.selectedZone, false, false);
 })();
