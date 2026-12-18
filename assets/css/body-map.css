@@ -1189,9 +1189,10 @@
     pointer-events: none;
 }
 
+input.bm-search-input,
 .bm-search-input {
     width: 100%;
-    padding: 0.65rem 2.4rem 0.65rem 2.45rem;
+    padding: 0.65rem 2.4rem 0.65rem 2.55rem !important;
     border-radius: 10px;
     border: 1px solid var(--bm-hairline, #e2e8f0);
     background: var(--bm-bg, #f8fafc);
