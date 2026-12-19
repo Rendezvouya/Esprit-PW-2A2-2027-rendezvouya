@@ -1245,8 +1245,24 @@ switch ($action) {
             'filterQuery'    => $getText('q'),
             'filterCategory' => (int) $getText('category'),
             'filterCnam'     => $getText('cnam') === '1',
+            // Vérificateur d'interactions : tout le catalogue, même si la liste est filtrée
+            'allMedications' => $medications->searchMedications('', 0, false),
+            'cnamRates'      => array_map(
+                static fn (string $card): int => $front->simulateCnam(0, $card)['rate_percent'],
+                ['jaune' => 'jaune', 'rouge' => 'rouge', 'apci' => 'apci']
+            ),
         ] + $common, 'layout');
         break;
+
+    // Lecture seule, sans donnée personnelle : accessible sans compte comme le répertoire
+    case 'api_drug_interactions':
+        header('Content-Type: application/json; charset=utf-8');
+        $result = $medications->checkInteractions($_GET['ids'] ?? [], $getText('alcohol') === '1');
+        if (!$result['success']) {
+            http_response_code(422);
+        }
+        echo json_encode($result, JSON_UNESCAPED_UNICODE);
+        exit;
 
     case 'medication_show':
         $medication = $medications->findMedication((int) $getText('id'));

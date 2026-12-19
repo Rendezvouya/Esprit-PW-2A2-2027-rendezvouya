@@ -13,6 +13,90 @@ require_once __DIR__ . '/AuthController.php';
  */
 class MedicationController extends Controller
 {
+    /** Le vérificateur compare 2 à 4 médicaments. */
+    public const MAX_CHECKED = 4;
+
+    /** Niveaux d'interaction, du plus grave au plus rassurant : clé => [libellé, classe du badge]. */
+    public const INTERACTION_LEVELS = [
+        'major'   => ['Risque majeur', 'badge-danger'],
+        'caution' => ['Précaution', 'badge-warning'],
+        'unknown' => ['Non vérifiable', ''],
+        'none'    => ['Aucune interaction connue', 'badge-success'],
+    ];
+
+    /** Famille => mots cherchés dans la molécule active (minuscules, sans accents). */
+    private const FAMILIES = [
+        'ains'               => ['ibuprofene', 'diclofenac', 'ketoprofene', 'naproxene', 'piroxicam', 'meloxicam', 'celecoxib', 'indometacine', 'acide niflumique'],
+        'aspirine'           => ['acetylsalicyl', 'aspirine'],
+        'antiagregant'       => ['clopidogrel', 'ticagrelor', 'prasugrel'],
+        'anticoagulant'      => ['acenocoumarol', 'warfarine', 'fluindione', 'rivaroxaban', 'apixaban', 'dabigatran', 'enoxaparine', 'heparine'],
+        'paracetamol'        => ['paracetamol'],
+        'penicilline'        => ['amoxicilline', 'clavulanique', 'ampicilline', 'oxacilline'],
+        'macrolide'          => ['azithromycine', 'clarithromycine', 'erythromycine'],
+        'autre_antibiotique' => ['ciprofloxacine', 'levofloxacine', 'ofloxacine', 'doxycycline', 'cefixime', 'cefuroxime', 'metronidazole'],
+        'antiacide'          => ['aluminium', 'hydroxyde de magnesium', 'carbonate de calcium', 'diosmectite', 'alginate'],
+        'ipp'                => ['omeprazole', 'esomeprazole', 'pantoprazole', 'lansoprazole', 'rabeprazole'],
+        'iec'                => ['perindopril', 'ramipril', 'enalapril', 'captopril', 'lisinopril'],
+        'inhibiteur_calcique' => ['amlodipine', 'nifedipine', 'lercanidipine'],
+        'statine'            => ['atorvastatine', 'simvastatine', 'rosuvastatine', 'pravastatine'],
+        'metformine'         => ['metformine'],
+        'insuline'           => ['insuline'],
+        'thyroide'           => ['levothyroxine'],
+        'bronchodilatateur'  => ['salbutamol', 'terbutaline'],
+        'antihistaminique'   => ['cetirizine', 'loratadine', 'fexofenadine'],
+        'antispasmodique'    => ['phloroglucinol'],
+        'alcool'             => ['alcool'],
+    ];
+
+    private const ANTIBIOTICS = ['penicilline', 'macrolide', 'autre_antibiotique'];
+
+    /**
+     * Matrice des interactions : [familles A, familles B, niveau, titre, conseil].
+     * La première règle qui correspond gagne : les règles majeures sont donc en premier.
+     */
+    private const INTERACTION_RULES = [
+        [['ains'], ['aspirine', 'antiagregant', 'anticoagulant'], 'major', 'Risque hémorragique majeur',
+            'Ces médicaments augmentent ensemble le risque de saignement digestif. Ne les associez pas sans avis médical.'],
+        [['aspirine', 'antiagregant'], ['anticoagulant'], 'major', 'Risque hémorragique majeur',
+            'Association réservée à un suivi spécialisé. Consultez en urgence en cas de saignement inhabituel.'],
+        [['ains'], ['ains'], 'major', 'Deux anti-inflammatoires associés',
+            'Risque accru d\'ulcère et d\'hémorragie digestive, sans soulager davantage. Gardez un seul anti-inflammatoire.'],
+        [['paracetamol'], ['paracetamol'], 'caution', 'Risque de surdosage hépatique',
+            'Les deux médicaments contiennent du paracétamol. Additionnez les doses : 3 g par jour au maximum sans avis médical.'],
+        [['aspirine'], ['antiagregant'], 'caution', 'Risque hémorragique augmenté',
+            'Cette double prévention existe en cardiologie, mais uniquement sur prescription et avec un suivi.'],
+        [['antiacide'], self::ANTIBIOTICS, 'caution', 'Précaution d\'absorption',
+            'Le pansement digestif ou l\'antiacide peut réduire l\'effet de l\'antibiotique. Espacez les prises d\'au moins deux heures.'],
+        [self::ANTIBIOTICS, ['alcool'], 'caution', 'Précaution avec l\'alcool',
+            'L\'alcool accentue les troubles digestifs et peut provoquer un malaise avec certains antibiotiques. Évitez-le pendant le traitement.'],
+        [self::ANTIBIOTICS, ['anticoagulant'], 'caution', 'Surveillance de la coagulation',
+            'Une infection et son antibiotique peuvent modifier l\'effet de l\'anticoagulant. Demandez un contrôle (INR) à votre médecin.'],
+        [['antiagregant'], ['ipp'], 'caution', 'Efficacité réduite de l\'antiagrégant',
+            'Certains protecteurs gastriques, comme l\'oméprazole, diminuent l\'effet du clopidogrel. Demandez à votre médecin lequel choisir.'],
+        [['paracetamol'], ['alcool'], 'caution', 'Risque pour le foie',
+            'L\'alcool augmente la toxicité du paracétamol pour le foie. Évitez l\'association.'],
+        [['ains', 'aspirine', 'anticoagulant', 'antiagregant'], ['alcool'], 'caution', 'Risque de saignement digestif',
+            'L\'alcool irrite l\'estomac et favorise les saignements avec ce traitement.'],
+        [['metformine', 'insuline'], ['alcool'], 'caution', 'Risque d\'hypoglycémie ou d\'acidose lactique',
+            'Évitez l\'alcool, surtout à jeun, et surveillez votre glycémie.'],
+        [['antihistaminique'], ['alcool'], 'caution', 'Somnolence renforcée',
+            'Ne conduisez pas et évitez l\'alcool pendant le traitement.'],
+        [['ains'], ['iec', 'inhibiteur_calcique'], 'caution', 'Tension et reins à surveiller',
+            'L\'anti-inflammatoire peut réduire l\'effet du traitement de la tension et fatiguer les reins.'],
+        [['ains'], ['metformine'], 'caution', 'Fonction rénale à surveiller',
+            'L\'anti-inflammatoire peut altérer les reins et faire monter le taux de metformine. Buvez suffisamment et demandez un avis.'],
+        [['anticoagulant'], ['paracetamol', 'statine', 'thyroide'], 'caution', 'Effet anticoagulant à surveiller',
+            'L\'association peut renforcer l\'effet de l\'anticoagulant. Un contrôle (INR) peut être nécessaire.'],
+        [['macrolide'], ['statine'], 'caution', 'Risque de douleurs musculaires',
+            'Signalez vite une douleur ou une faiblesse musculaire à votre médecin.'],
+        [['insuline'], ['iec', 'bronchodilatateur'], 'caution', 'Glycémie à surveiller',
+            'L\'association peut modifier la glycémie. Contrôlez-la plus souvent au début du traitement.'],
+        [['thyroide'], ['ipp'], 'caution', 'Précaution d\'absorption',
+            'Le protecteur gastrique peut réduire l\'absorption de l\'hormone thyroïdienne. Un contrôle de la TSH peut être utile.'],
+        [['antiacide'], ['ains', 'aspirine', 'antiagregant', 'anticoagulant', 'paracetamol', 'ipp', 'iec', 'inhibiteur_calcique', 'statine', 'metformine', 'thyroide', 'antihistaminique', 'antispasmodique'],
+            'caution', 'Précaution d\'absorption', 'Espacez d\'au moins deux heures le pansement digestif ou l\'antiacide et les autres médicaments pris par la bouche.'],
+    ];
+
     private PDO $db;
     private AuthController $auth;
 
@@ -20,6 +104,103 @@ class MedicationController extends Controller
     {
         $this->db = Database::getConnexion();
         $this->auth = $auth;
+    }
+
+    // -------------------------------------------------------------------------
+    // VÉRIFICATEUR D'INTERACTIONS
+    // -------------------------------------------------------------------------
+
+    /**
+     * Familles d'une molécule. Un médicament combiné peut en avoir plusieurs.
+     * @return string[]
+     */
+    private static function getFamilies(string $ingredient): array
+    {
+        $text = strtr(mb_strtolower($ingredient, 'UTF-8'), ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'ï' => 'i', 'î' => 'i', 'ô' => 'o', 'â' => 'a', 'à' => 'a']);
+        $families = [];
+        foreach (self::FAMILIES as $family => $keywords) {
+            foreach ($keywords as $keyword) {
+                if (str_contains($text, $keyword)) {
+                    $families[] = $family;
+                    break;
+                }
+            }
+        }
+        return $families;
+    }
+
+    /**
+     * Compare deux molécules avec la matrice.
+     * @return array{level: string, title: string, advice: string}
+     */
+    public static function findInteraction(string $ingredientA, string $ingredientB): array
+    {
+        $a = self::getFamilies($ingredientA);
+        $b = self::getFamilies($ingredientB);
+
+        foreach (self::INTERACTION_RULES as [$left, $right, $level, $title, $advice]) {
+            $direct  = array_intersect($a, $left) !== [] && array_intersect($b, $right) !== [];
+            $reverse = array_intersect($b, $left) !== [] && array_intersect($a, $right) !== [];
+            if ($direct || $reverse) {
+                return ['level' => $level, 'title' => $title, 'advice' => $advice];
+            }
+        }
+        if (array_intersect($a, $b) !== []) {
+            return ['level' => 'caution', 'title' => 'Même famille de médicaments',
+                'advice' => 'Ces deux médicaments font double emploi. Demandez à votre médecin lequel garder.'];
+        }
+        // Une molécule (ou un composant d'un médicament combiné) absente de la matrice :
+        // ne jamais afficher un résultat rassurant
+        foreach (preg_split('/[+,\/]/', $ingredientA . '+' . $ingredientB) as $component) {
+            if (self::getFamilies($component) === []) {
+                return ['level' => 'unknown', 'title' => 'Molécule absente de notre matrice',
+                    'advice' => 'Nous ne pouvons pas vérifier cette association. Posez la question à votre pharmacien.'];
+            }
+        }
+        return ['level' => 'none', 'title' => 'Aucune interaction connue',
+            'advice' => 'Aucune interaction n\'est répertoriée dans notre matrice pour cette paire.'];
+    }
+
+    /**
+     * Vérifie chaque paire d'une sélection (et l'alcool si la case est cochée).
+     * @param mixed $ids Identifiants reçus dans l'URL (?ids[]=1&ids[]=21)
+     */
+    public function checkInteractions(mixed $ids, bool $withAlcohol): array
+    {
+        $ids = is_array($ids) ? array_filter($ids, 'is_scalar') : [];
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0)));
+        if (count($ids) > self::MAX_CHECKED) {
+            return ['success' => false, 'errors' => ['Choisissez au maximum ' . self::MAX_CHECKED . ' médicaments.']];
+        }
+
+        $items = [];
+        foreach ($ids as $id) {
+            $medication = $this->findMedication($id);
+            if ($medication === null) {
+                return ['success' => false, 'errors' => ['Un médicament sélectionné est introuvable.']];
+            }
+            $items[] = [$medication->getName() . ' ' . $medication->getDosage(), $medication->getActiveIngredient()];
+        }
+        if ($withAlcohol) {
+            $items[] = ['Alcool', 'alcool'];
+        }
+        if (count($items) < 2) {
+            return ['success' => false, 'errors' => ['Choisissez au moins deux éléments à comparer.']];
+        }
+
+        $pairs = [];
+        foreach ($items as $i => [$nameA, $ingredientA]) {
+            foreach (array_slice($items, $i + 1) as [$nameB, $ingredientB]) {
+                $pair = self::findInteraction($ingredientA, $ingredientB);
+                [$pair['label'], $pair['badge']] = self::INTERACTION_LEVELS[$pair['level']];
+                $pairs[] = ['names' => $nameA . ' + ' . $nameB] + $pair;
+            }
+        }
+        // Le plus grave en premier
+        $order = array_flip(array_keys(self::INTERACTION_LEVELS));
+        usort($pairs, static fn (array $x, array $y): int => $order[$x['level']] <=> $order[$y['level']]);
+
+        return ['success' => true, 'pairs' => $pairs];
     }
 
     // -------------------------------------------------------------------------

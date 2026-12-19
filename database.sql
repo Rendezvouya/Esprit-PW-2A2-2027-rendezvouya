@@ -595,3 +595,20 @@ FROM `users`
 WHERE role = 'doctor' AND id BETWEEN 4 AND 27;
 
 COMMIT;
+
+-- ============================================================================
+-- [MODULES PRO] Ajouts importables seuls sur une base existante
+-- (voir config/auto_seed.php).
+-- ============================================================================
+START TRANSACTION;
+
+-- Un anticoagulant et un antiacide, pour le vérificateur d'interactions
+INSERT IGNORE INTO `medications` (`category_id`, `created_by`, `name`, `active_ingredient`, `dosage`, `form`, `laboratory`, `cnam_covered`, `needs_prescription`, `indications`, `contraindications`, `side_effects`)
+SELECT c.id, NULL, 'Sintrom', 'Acénocoumarol', '4 mg', 'Comprimé', 'Novartis', 1, 1, 'Prévention et traitement des caillots sanguins (anticoagulant), avec contrôle régulier de l''INR.', 'Risque de saignement, insuffisance hépatique sévère, grossesse.', 'Saignements, ecchymoses.'
+FROM `medication_categories` c WHERE c.name = 'Cardiologie & Hypertension';
+
+INSERT IGNORE INTO `medications` (`category_id`, `created_by`, `name`, `active_ingredient`, `dosage`, `form`, `laboratory`, `cnam_covered`, `needs_prescription`, `indications`, `contraindications`, `side_effects`)
+SELECT c.id, NULL, 'Maalox', 'Hydroxyde d''aluminium + hydroxyde de magnésium', '400 mg / 400 mg', 'Comprimé à croquer', 'Sanofi', 0, 0, 'Brûlures d''estomac et aigreurs.', 'Insuffisance rénale sévère. Espacer de deux heures les autres médicaments.', 'Constipation ou diarrhée.'
+FROM `medication_categories` c WHERE c.name = 'Digestion';
+
+COMMIT;
