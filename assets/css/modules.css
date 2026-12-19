@@ -1074,6 +1074,7 @@ a.favorite-btn:hover {
     border: 0;
 }
 
+.booking-step legend::before { content: none !important; display: none !important; }
 .booking-step legend {
     counter-increment: booking-step;
     margin-bottom: 0.45rem;
@@ -1697,6 +1698,7 @@ a.favorite-btn:hover {
     padding: 0;
     margin: 0 0 18px;
 }
+.booking-step legend::before { content: none !important; display: none !important; }
 .booking-step legend {
     display: flex;
     align-items: center;
