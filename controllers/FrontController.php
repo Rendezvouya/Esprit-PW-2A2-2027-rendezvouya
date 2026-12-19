@@ -1530,82 +1530,170 @@ class FrontController extends Controller
             $duration = 'days';
         }
 
-        // 2. Orientation par spécialité selon les zones sélectionnées et le texte libre
+        // 2. Orientation par spécialité selon les zones sélectionnées (système + nom exact) et le texte libre
         $specialtyRules = [
-            'Neurologie'                   => ['brain', 'cerebr', 'nerv', 'head', 'crani', 'skull', 'cortex', 'cerveau', 'tête', 'tete', 'migraine', 'vertige', 'nerf', 'engourdissement'],
-            'Cardiologie'                  => ['heart', 'cardiac', 'aorta', 'coronary', 'pectoral', 'myocard', 'ventric', 'atrium', 'coeur', 'cœur', 'cardiaque', 'palpitation', 'thorax', 'poitrine'],
-            'Pneumologie'                  => ['lung', 'bronch', 'trachea', 'pleura', 'pulmon', 'diaphragm', 'poumon', 'bronche', 'toux', 'asthme', 'essoufflement', 'respir'],
-            'Gastro-entérologie'           => ['stomach', 'liver', 'colon', 'intestin', 'pancreas', 'abdomen', 'gastr', 'hepat', 'esophag', 'estomac', 'foie', 'ventre', 'digest', 'nausée', 'nausee', 'reflux'],
-            'Urologie / Néphrologie'       => ['kidney', 'renal', 'bladder', 'ureter', 'urethra', 'prostate', 'rein', 'vessie', 'urinaire', 'urine'],
-            'Ophtalmologie'                => ['eye', 'optic', 'retina', 'cornea', 'oeil', 'œil', 'yeux', 'vision', 'vue'],
-            'Dentiste'                     => ['tooth', 'teeth', 'dental', 'mandible', 'maxilla', 'dent', 'mâchoire', 'machoire', 'gencive'],
-            'ORL'                          => ['ear', 'nose', 'throat', 'larynx', 'pharynx', 'sinus', 'tonsil', 'oreille', 'nez', 'gorge', 'otite', 'sinusite', 'acouphène', 'acouphene'],
-            'Rhumatologie / Orthopédie'    => ['vertebra', 'spine', 'lumbar', 'cervical', 'sacrum', 'disc', 'coccyx', 'colonne', 'vertèbre', 'vertebre', 'lombaire', 'dos', 'sciatique'],
-            'Orthopédie / Kinésithérapie'  => ['muscle', 'tendon', 'femur', 'tibia', 'fibula', 'humerus', 'radius', 'ulna', 'patella', 'meniscus', 'joint', 'deltoid', 'biceps', 'triceps', 'ligament', 'clavicle', 'scapula', 'pelvis', 'genou', 'épaule', 'epaule', 'coude', 'poignet', 'cheville', 'hanche', 'articulation', 'entorse', 'fracture'],
-            'Médecine Interne / Hématologie' => ['lymph', 'spleen', 'thymus', 'marrow', 'ganglion', 'rate', 'lymphatique'],
+            'Cardiologie'                  => [
+                'heart', 'cardiac', 'cardio', 'aorta', 'aortic', 'coronary', 'myocard', 'pericard', 'endocard', 'epicard',
+                'atrium', 'atrioventricular', 'interventricular', 'mitral', 'tricuspid', 'semilunar', 'papillary muscle',
+                'pulmonary trunk', 'vena cava', 'coronary sinus', 'brachiocephalic', 'subclavian', 'carotid',
+                'coeur', 'cœur', 'cardiaque', 'palpitation', 'tachycard', 'bradycard', 'arythm', 'angine de poitrine',
+                'angina', 'infarctus', 'oppression thoracique', 'douleur thoracique', 'douleur poitrine', 'chest pain',
+                'tension artérielle', 'hypertension', 'serrement poitrine',
+            ],
+            'Neurologie'                   => [
+                'brain', 'cerebr', 'cerebell', 'midbrain', 'brainstem', 'medulla oblongata', 'pons', 'thalamus',
+                'hypothalamus', 'hippocampus', 'amygdala', 'cortex', 'basal ganglia', 'corpus callosum', 'aqueduct',
+                'olive', 'pyramid', 'colliculus', 'peduncle', 'nucleus', 'nerv', 'plexus', 'spinal cord', 'meninges',
+                'crani', 'skull', 'frontal bone', 'parietal bone', 'temporal bone', 'occipital bone', 'sphenoid',
+                'cerveau', 'cervelet', 'crâne', 'crane', 'migraine', 'céphalée', 'cephalee', 'vertige', 'nerf',
+                'sciatique', 'engourdissement', 'fourmillement', 'paralys', 'convulsion', 'épilepsie', 'epilepsie',
+                'headache', 'dizziness', 'numbness', 'seizure',
+            ],
+            'Pneumologie'                  => [
+                'lung', 'bronch', 'trachea', 'pleura', 'pulmon', 'alveol', 'diaphragm', 'intercostal',
+                'poumon', 'bronche', 'trachée', 'trachee', 'toux', 'asthme', 'essoufflement', 'dyspnée', 'dyspnee',
+                'respir', 'shortness of breath', 'cough', 'wheezing', 'breathing',
+            ],
+            'Gastro-entérologie'           => [
+                'stomach', 'liver', 'colon', 'intestin', 'duoden', 'jejun', 'ileum', 'rectum', 'caec', 'cecum',
+                'appendix', 'omentum', 'mesocolon', 'mesentery', 'taenia', 'pancrea', 'gallbladder', 'bile', 'biliary',
+                'oesophag', 'esophag', 'gastr', 'hepat', 'abdomen', 'pylor', 'splenic',
+                'estomac', 'foie', 'ventre', 'digest', 'nausée', 'nausee', 'vomiss', 'reflux', 'brûlure', 'diarrh',
+                'constipat', 'ulcère', 'ulcere', 'nausea', 'stomachache', 'abdominal',
+            ],
+            'Urologie / Néphrologie'       => [
+                'kidney', 'renal', 'bladder', 'ureter', 'urethra', 'prostate', 'testis', 'testic', 'epididym',
+                'seminal', 'vas deferens', 'scrot', 'penis', 'rein', 'rénal', 'vessie', 'urinaire', 'urine',
+                'calcul rénal', 'infection urinaire', 'miction',
+            ],
+            'Gynécologie'                  => [
+                'uterus', 'ovary', 'ovarian', 'fallopian', 'vagina', 'cervix', 'endometr', 'utérus', 'ovaire',
+                'règles', 'regles', 'grossesse', 'pelvien', 'gynéco',
+            ],
+            'Endocrinologie'               => [
+                'thyroid', 'parathyroid', 'adrenal', 'suprarenal', 'pituitary', 'pineal', 'thyroïde', 'thyroide',
+                'diabète', 'diabete', 'hormon', 'glycémie', 'glycemie',
+            ],
+            'Ophtalmologie'                => [
+                'eye', 'optic', 'retina', 'cornea', 'sclera', 'iris', 'lens', 'orbit', 'lacrimal', 'eyelid',
+                'orbicularis oculi', 'oeil', 'œil', 'yeux', 'vision', 'vue', 'flou visuel', 'conjonctivite',
+            ],
+            'Dentiste'                     => [
+                'tooth', 'teeth', 'dental', 'gingiva', 'mandible', 'maxilla', 'alveolar', 'temporomandibular',
+                'masseter', 'pterygoid', 'dent', 'mâchoire', 'machoire', 'gencive', 'carie', 'rage de dent', 'jaw',
+            ],
+            'ORL'                          => [
+                'ear', 'malleus', 'incus', 'stapes', 'cochlea', 'tympan', 'auricul', 'nose', 'nasal', 'vomer', 'concha',
+                'throat', 'larynx', 'pharynx', 'sinus', 'tonsil', 'uvula', 'palate', 'parotid', 'submandibular',
+                'sublingual', 'hyoid', 'vocal', 'oreille', 'nez', 'gorge', 'otite', 'sinusite', 'angine',
+                'acouphène', 'acouphene', 'surdité', 'enrouement', 'sore throat', 'earache',
+            ],
+            'Rhumatologie / Orthopédie'    => [
+                'vertebra', 'spine', 'spinal', 'lumbar', 'cervical', 'thoracic vertebra', 'sacrum', 'coccyx',
+                'atlas', 'axis', 'intervertebral', 'sacroiliac', 'erector spinae', 'multifidus', 'quadratus lumborum',
+                'colonne', 'vertèbre', 'vertebre', 'lombaire', 'dorsal', 'dos', 'lumbago', 'hernie', 'arthrose',
+                'arthrite', 'rhumatisme', 'back pain', 'lower back',
+            ],
+            'Orthopédie / Kinésithérapie'  => [
+                'muscle', 'tendon', 'ligament', 'capsule', 'meniscus', 'labrum', 'cartilage', 'bursa',
+                'femur', 'tibia', 'fibula', 'humerus', 'radius', 'ulna', 'patella', 'clavicle', 'scapula', 'pelvis',
+                'ilium', 'ischium', 'pubis', 'carpal', 'metacarpal', 'tarsal', 'metatarsal', 'phalan', 'calcaneus',
+                'talus', 'rib', 'sternum', 'costal', 'deltoid', 'biceps', 'triceps', 'pectoral', 'quadriceps',
+                'hamstring', 'gastrocnemius', 'soleus', 'gluteus', 'trapezius', 'latissimus', 'rectus abdominis',
+                'oblique', 'genou', 'épaule', 'epaule', 'coude', 'poignet', 'cheville', 'hanche', 'pied', 'main',
+                'articulation', 'entorse', 'fracture', 'tendinite', 'crampe', 'déchirure', 'knee', 'shoulder', 'ankle',
+            ],
+            'Médecine Interne / Hématologie' => [
+                'lymph', 'spleen', 'thymus', 'marrow', 'node', 'ganglion', 'rate', 'lymphatique', 'anémie', 'anemie',
+            ],
         ];
 
         $systemFallback = [
-            'nervous'        => 'Neurologie',
             'cardiovascular' => 'Cardiologie',
+            'nervous'        => 'Neurologie',
+            'visceral'       => 'Gastro-entérologie',
             'respiratory'    => 'Pneumologie',
             'digestive'      => 'Gastro-entérologie',
             'urinary'        => 'Urologie / Néphrologie',
             'skeletal'       => 'Orthopédie / Kinésithérapie',
             'muscular'       => 'Orthopédie / Kinésithérapie',
+            'joints'         => 'Orthopédie / Kinésithérapie',
             'lymphatic'      => 'Médecine Interne / Hématologie',
         ];
 
         $scores = [];
-        $zonesText = '';
         $hasCardiacZone = false;
         $hasNeuroZone = false;
         $hasRespZone = false;
         $hasArmOrJawZone = false;
 
         foreach ($parts as $part) {
-            $haystack = mb_strtolower($part['name'] . ' ' . $part['rawName'] . ' ' . $part['system'], 'UTF-8');
-            $zonesText .= ' ' . $haystack;
+            $sysKey = mb_strtolower($part['system'], 'UTF-8');
+            $nameText = mb_strtolower($part['name'] . ' ' . $part['rawName'], 'UTF-8');
             $matchedPart = false;
 
-            foreach ($specialtyRules as $spec => $keywords) {
-                foreach ($keywords as $kw) {
-                    if (str_contains($haystack, $kw)) {
-                        $scores[$spec] = ($scores[$spec] ?? 0) + 3;
-                        $matchedPart = true;
-                        break;
+            // Priorité au système anatomique pour lever les ambiguïtés (ex: Fourth ventricle = cerveau, Left ventricle = cœur)
+            if ($sysKey === 'cardiovascular') {
+                $scores['Cardiologie'] = ($scores['Cardiologie'] ?? 0) + 8;
+                $hasCardiacZone = true;
+                $matchedPart = true;
+                if (preg_match('/lung|pulmonary artery|pulmonary vein|lobar|segmental/u', $nameText)) {
+                    $scores['Pneumologie'] = ($scores['Pneumologie'] ?? 0) + 3;
+                    $hasRespZone = true;
+                }
+            } elseif ($sysKey === 'nervous') {
+                $scores['Neurologie'] = ($scores['Neurologie'] ?? 0) + 8;
+                $hasNeuroZone = true;
+                $matchedPart = true;
+            } elseif ($sysKey === 'lymphatic') {
+                $scores['Médecine Interne / Hématologie'] = ($scores['Médecine Interne / Hématologie'] ?? 0) + 6;
+                if (preg_match('/auricular|parotid|mandibular|cervical|tonsil|nasolabial/u', $nameText)) {
+                    $scores['ORL'] = ($scores['ORL'] ?? 0) + 4;
+                }
+                $matchedPart = true;
+            } else {
+                foreach ($specialtyRules as $spec => $keywords) {
+                    foreach ($keywords as $kw) {
+                        if (str_contains($nameText, $kw)) {
+                            $scores[$spec] = ($scores[$spec] ?? 0) + 4;
+                            $matchedPart = true;
+                            break;
+                        }
                     }
                 }
-            }
-
-            if (!$matchedPart) {
-                $sysKey = mb_strtolower($part['system'], 'UTF-8');
-                if (isset($systemFallback[$sysKey])) {
+                if (!$matchedPart && isset($systemFallback[$sysKey])) {
                     $spec = $systemFallback[$sysKey];
-                    $scores[$spec] = ($scores[$spec] ?? 0) + 2;
+                    $scores[$spec] = ($scores[$spec] ?? 0) + 4;
                 }
             }
 
-            if (preg_match('/heart|cardiac|aorta|coronary|pectoral|coeur|cœur|thorax|poitrine/u', $haystack)) {
+            if (preg_match('/heart|cardiac|aorta|aortic|coronary|ventricle|atrium|mitral|tricuspid|pericard|myocard|coeur|cœur|thorax|poitrine/u', $nameText) && $sysKey !== 'nervous') {
                 $hasCardiacZone = true;
+                $scores['Cardiologie'] = ($scores['Cardiologie'] ?? 0) + 4;
             }
-            if (preg_match('/brain|cerebr|nerv|head|crani|skull|cerveau|tête|tete/u', $haystack)) {
+            if (preg_match('/brain|cerebr|nerv|head|crani|skull|cerveau|tête|tete/u', $nameText)) {
                 $hasNeuroZone = true;
             }
-            if (preg_match('/lung|bronch|trachea|pleura|pulmon|poumon|bronche/u', $haystack)) {
+            if (preg_match('/lung|bronch|trachea|pleura|pulmon|poumon|bronche/u', $nameText)) {
                 $hasRespZone = true;
             }
-            if (preg_match('/humerus|biceps|deltoid|arm|bras|mandible|jaw|mâchoire|machoire/u', $haystack)) {
+            if (preg_match('/humerus|biceps|deltoid|arm|bras|mandible|jaw|mâchoire|machoire/u', $nameText)) {
                 $hasArmOrJawZone = true;
             }
         }
 
         $descLower = mb_strtolower($description, 'UTF-8');
         if ($descLower !== '') {
+            // Priorité forte si l'utilisateur décrit explicitement une douleur cardiaque/thoracique
+            if (preg_match('/heart|cœur|coeur|cardiaque|palpitation|oppression|chest pain|douleur.*poitrine|douleur.*thorax|infarctus|angina/u', $descLower)) {
+                $scores['Cardiologie'] = ($scores['Cardiologie'] ?? 0) + 10;
+                $hasCardiacZone = true;
+            }
             foreach ($specialtyRules as $spec => $keywords) {
                 foreach ($keywords as $kw) {
                     if (str_contains($descLower, $kw)) {
-                        $scores[$spec] = ($scores[$spec] ?? 0) + 1;
+                        $scores[$spec] = ($scores[$spec] ?? 0) + 3;
+                        break;
                     }
                 }
             }
@@ -1622,12 +1710,12 @@ class FrontController extends Controller
         // 3. Détection des drapeaux rouges (Red Flags -> Urgence SAMU 190)
         $redFlagReason = '';
 
-        $cardiacAlertWords = (bool) preg_match('/essouffl|dyspn|sueur|sweat|bras gauche|left arm|mâchoire|machoire|jaw|oppression|serrement|écrasement|crushing|malaise|syncope|shortness of breath|chest pain/u', $descLower);
+        $cardiacAlertWords = (bool) preg_match('/essouffl|dyspn|sueur|sweat|bras gauche|left arm|mâchoire|machoire|jaw|oppression|serrement|écrasement|crushing|malaise|syncope|shortness of breath|chest pain|heart pain|pain.*heart|douleur.*cœur|douleur.*coeur|mal.*cœur|mal.*coeur/u', $descLower);
         $neuroAlertWords = (bool) preg_match('/brutal|coup de tonnerre|thunderclap|raideur.*nuque|stiff neck|perte.*vision|vision loss|paralys|faiblesse|engourdissement|numbness|confusion|parole|slurred|fièvre|fievre|fever/u', $descLower);
         $respAlertWords = (bool) preg_match('/étouff|etouff|impossible de respirer|can\'t breathe|cannot breathe|détresse respiratoire|lèvres bleues|cyanose|crach.*sang|hemoptys/u', $descLower);
         $acuteGeneralAlert = (bool) preg_match('/perte de connaissance|évanoui|evanoui|unconscious|fainting|hémorragie|hemorragie|severe bleeding/u', $descLower);
 
-        if ($hasCardiacZone && ($intensity >= 8 || $cardiacAlertWords || $hasArmOrJawZone)) {
+        if ($hasCardiacZone && ($intensity >= 7 || $cardiacAlertWords || $hasArmOrJawZone)) {
             $redFlagReason = 'douleur ou symptôme thoracique/cardiaque avec signes d\'alerte';
         } elseif ($hasNeuroZone && ($intensity >= 9 || $neuroAlertWords)) {
             $redFlagReason = 'symptôme neurologique ou céphalée sévère avec signe d\'alarme';
@@ -1640,9 +1728,9 @@ class FrontController extends Controller
         if ($redFlagReason !== '') {
             $urgency = 'urgent';
             $urgencyLabel = 'Urgence immédiate — Appelez le SAMU 190';
-        } elseif ($intensity >= 7 || $duration === 'chronic' || count($rankedSpecs) >= 3) {
+        } elseif ($hasCardiacZone || $intensity >= 6 || $duration === 'chronic' || count($rankedSpecs) >= 3) {
             $urgency = 'soon';
-            $urgencyLabel = 'Consultation recommandée sous 24–48h';
+            $urgencyLabel = 'Consultation rapide recommandée (24–48h)';
         } else {
             $urgency = 'routine';
             $urgencyLabel = 'Consultation programmée (suivi habituel)';

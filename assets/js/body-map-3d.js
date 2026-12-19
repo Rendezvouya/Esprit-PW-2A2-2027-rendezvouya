@@ -1348,34 +1348,70 @@
         return {
             urgency,
             urgencyLabel: root.urgency_label || null,
-            specialty: root.specialty || root.recommended_specialty || inferFallbackSpecialty(parts, description),
-            alternatives: Array.isArray(root.alternatives) ? root.alternatives
-                : Array.isArray(root.alt_specialties) ? root.alt_specialties : [],
+            specialty: root.primary_specialty || root.specialty || root.recommended_specialty || inferFallbackSpecialty(parts, description),
+            alternatives: Array.isArray(root.secondary_specialties) ? root.secondary_specialties
+                : Array.isArray(root.alternatives) ? root.alternatives
+                    : Array.isArray(root.alt_specialties) ? root.alt_specialties : [],
             analysis: root.analysis || root.summary || root.explanation || root.guidance || '',
-            advice: Array.isArray(root.advice) ? root.advice
-                : Array.isArray(root.immediate_advice) ? root.immediate_advice
-                    : Array.isArray(root.recommendations) ? root.recommendations : [],
-            questions: Array.isArray(root.questions) ? root.questions
-                : Array.isArray(root.doctor_questions) ? root.doctor_questions : [],
+            advice: Array.isArray(root.self_care_tips) ? root.self_care_tips
+                : Array.isArray(root.advice) ? root.advice
+                    : Array.isArray(root.immediate_advice) ? root.immediate_advice
+                        : Array.isArray(root.recommendations) ? root.recommendations : [],
+            questions: Array.isArray(root.questions_for_doctor) ? root.questions_for_doctor
+                : Array.isArray(root.questions) ? root.questions
+                    : Array.isArray(root.doctor_questions) ? root.doctor_questions : [],
             doctors: Array.isArray(data && data.doctors) ? data.doctors
                 : Array.isArray(root.doctors) ? root.doctors : []
         };
     }
 
     function inferFallbackSpecialty(parts, description) {
-        const corpus = `${parts.map((p) => `${p.name} ${p.rawName} ${p.system}`).join(' ')} ${description}`.toLowerCase();
-        if (/heart|cœur|coeur|card|aort|coronar|oppression|palpitation|cardiovascular/.test(corpus)) return 'Cardiologue';
-        if (/brain|cerveau|nerv|nerf|sciatique|migraine|vertige|engourdissement|nervous/.test(corpus)) return 'Neurologue';
-        if (/lung|poumon|bronch|trachea|essoufflement|toux/.test(corpus)) return 'Pneumologue';
-        if (/stomach|estomac|liver|foie|colon|intestin|digestion|naus/.test(corpus)) return 'Gastro-entérologue';
-        if (/kidney|rein|vessie|bladder|urinaire/.test(corpus)) return 'Urologue / Néphrologue';
-        if (/dent|mandib|machoire|mâchoire/.test(corpus)) return 'Dentiste';
-        if (/eye|œil|oeil|vision|optic/.test(corpus)) return 'Ophtalmologue';
-        if (/oreille|gorge|sinus|laryn|pharyn/.test(corpus)) return 'ORL';
-        if (/vertebra|colonne|lombaire|dos/.test(corpus)) return 'Rhumatologue';
-        if (/muscle|muscular|tendon|biceps|pectoral|deltoid/.test(corpus)) return 'Kinésithérapeute';
-        if (/femur|tibia|genou|meniscus|joints|skeletal|ligament|entorse/.test(corpus)) return 'Orthopédiste';
-        return 'Médecin Généraliste';
+        const desc = (description || '').toLowerCase();
+        if (/heart|cœur|coeur|cardiac|cardiaque|palpitation|oppression|chest pain|douleur.*poitrine|douleur.*thorax|infarctus|angina/.test(desc)) {
+            return 'Cardiologue';
+        }
+        const scores = {};
+        const add = (spec, pts) => { scores[spec] = (scores[spec] || 0) + pts; };
+        for (const p of (parts || [])) {
+            const sys = (p.system || '').toLowerCase();
+            const txt = `${p.name || ''} ${p.rawName || ''}`.toLowerCase();
+            if (sys === 'cardiovascular') {
+                add('Cardiologue', 8);
+                if (/lung|pulmonary artery|pulmonary vein|lobar|segmental/.test(txt)) add('Pneumologue', 3);
+                continue;
+            }
+            if (sys === 'nervous') { add('Neurologue', 8); continue; }
+            if (sys === 'lymphatic') {
+                add('Médecine Interne', 6);
+                if (/auricular|parotid|mandibular|cervical|tonsil/.test(txt)) add('ORL', 4);
+                continue;
+            }
+            if (/heart|cardiac|aort|coronar|ventricle|atrium|mitral|tricuspid|pericard|myocard|cœur|coeur/.test(txt)) add('Cardiologue', 6);
+            else if (/brain|cerebr|cerebell|nerv|crani|skull|frontal bone|parietal bone|temporal bone|occipital bone|sphenoid|cerveau/.test(txt)) add('Neurologue', 6);
+            else if (/lung|poumon|bronch|trachea|pleura|diaphragm/.test(txt)) add('Pneumologue', 6);
+            else if (/stomach|estomac|liver|foie|colon|intestin|duoden|jejun|ileum|rectum|appendix|omentum|mesocolon|taenia|pancrea|gallbladder|bile|oesophag|esophag/.test(txt)) add('Gastro-entérologue', 6);
+            else if (/kidney|renal|rein|vessie|bladder|ureter|urethra|prostate|testis|epididym/.test(txt)) add('Urologue / Néphrologue', 6);
+            else if (/uterus|ovary|fallopian|vagina/.test(txt)) add('Gynécologue', 6);
+            else if (/thyroid|parathyroid|adrenal|pituitary|pineal/.test(txt)) add('Endocrinologue', 6);
+            else if (/eye|optic|retina|cornea|orbit|lacrimal|orbicularis oculi|œil|oeil/.test(txt)) add('Ophtalmologue', 6);
+            else if (/tooth|teeth|dental|gingiva|mandible|maxilla|temporomandibular|masseter|pterygoid|dent|mâchoire|machoire/.test(txt)) add('Dentiste', 6);
+            else if (/ear|malleus|incus|stapes|cochlea|nose|nasal|vomer|concha|larynx|pharynx|sinus|tonsil|uvula|palate|parotid|submandibular|sublingual|hyoid|oreille|gorge/.test(txt)) add('ORL', 6);
+            else if (/vertebra|spine|lumbar|cervical|sacrum|coccyx|atlas|axis|intervertebral|sacroiliac|erector spinae|colonne|lombaire|dos/.test(txt)) add('Rhumatologue', 6);
+            else if (sys === 'joints' || sys === 'skeletal' || sys === 'muscular') add('Orthopédiste', 5);
+            else if (sys === 'visceral') add('Gastro-entérologue', 5);
+        }
+        if (/migraine|vertige|engourdissement|sciatique|headache|numbness/.test(desc)) add('Neurologue', 4);
+        if (/toux|asthme|essoufflement|respir|cough|breathing/.test(desc)) add('Pneumologue', 4);
+        if (/naus|vomiss|reflux|ventre|digest|estomac|stomach/.test(desc)) add('Gastro-entérologue', 4);
+        if (/urinaire|urine|rein|vessie/.test(desc)) add('Urologue / Néphrologue', 4);
+        if (/dent|gencive|mâchoire|machoire|jaw/.test(desc)) add('Dentiste', 4);
+        if (/œil|oeil|yeux|vision|eye/.test(desc)) add('Ophtalmologue', 4);
+        if (/oreille|gorge|nez|sinus|otite/.test(desc)) add('ORL', 4);
+        if (/dos|lombaire|vertèbre|arthrose|back pain/.test(desc)) add('Rhumatologue', 4);
+        if (/entorse|fracture|genou|épaule|muscle|tendon|knee|shoulder/.test(desc)) add('Orthopédiste', 4);
+
+        const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+        return ranked.length ? ranked[0][0] : 'Médecin Généraliste';
     }
 
     function buildClientFallbackTriage(parts, description) {
