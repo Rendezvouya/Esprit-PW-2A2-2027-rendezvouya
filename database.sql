@@ -611,4 +611,26 @@ INSERT IGNORE INTO `medications` (`category_id`, `created_by`, `name`, `active_i
 SELECT c.id, NULL, 'Maalox', 'Hydroxyde d''aluminium + hydroxyde de magnésium', '400 mg / 400 mg', 'Comprimé à croquer', 'Sanofi', 0, 0, 'Brûlures d''estomac et aigreurs.', 'Insuffisance rénale sévère. Espacer de deux heures les autres médicaments.', 'Constipation ou diarrhée.'
 FROM `medication_categories` c WHERE c.name = 'Digestion';
 
+-- ----------------------------------------------------------------------------
+-- 11. PASSEPORT MEDICAL & CARTE ICE (users 1 -- 1 patient_passports)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `patient_passports` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `blood_group` ENUM('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Inconnu') NOT NULL DEFAULT 'Inconnu',
+  `allergies` VARCHAR(150) NOT NULL DEFAULT '',
+  `chronic_conditions` VARCHAR(150) NOT NULL DEFAULT '',
+  `current_medications` VARCHAR(150) NOT NULL DEFAULT '',
+  `emergency_contact_name` VARCHAR(80) NOT NULL,
+  `emergency_contact_phone` VARCHAR(20) NOT NULL,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_passport_user` (`user_id`),
+  CONSTRAINT `fk_passport_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `patient_passports` (`user_id`, `blood_group`, `allergies`, `chronic_conditions`, `current_medications`, `emergency_contact_name`, `emergency_contact_phone`)
+SELECT id, 'A+', 'Pénicilline', 'Asthme léger', 'Ventoline 100 µg si besoin', 'Leila Ben Ali (mère)', '22987654'
+FROM `users` WHERE email = 'patient@rendezvouya.tn';
+
 COMMIT;

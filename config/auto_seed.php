@@ -8,11 +8,13 @@ declare(strict_types=1);
  *
  * 1. Base vide                      -> importe database.sql puis database_doctors_seed.sql
  * 2. Base existante sans `reviews`  -> importe seulement la partie [MODULES MED.TN] de database.sql
- * 3. Base à jour                    -> ne fait rien
+ * 3. Base sans `patient_passports`  -> importe seulement la partie MODULES PRO
+ * 4. Base à jour                    -> ne fait rien
  */
 require_once __DIR__ . '/database.php';
 
 const MODULES_MARKER = '-- [MODULES MED.TN]';
+const PRO_MARKER = '-- [MODULES PRO]';
 
 try {
     $pdo = Database::getConnexion();
@@ -25,6 +27,9 @@ try {
     } elseif (!$hasTable('reviews')) {
         echo "[auto_seed] Base existante : ajout des modules Med.tn...\n";
         $scripts = [(string) strstr($schema, MODULES_MARKER)];
+    } elseif (!$hasTable('patient_passports')) {
+        echo "[auto_seed] Base existante : ajout du passeport médical...\n";
+        $scripts = [(string) strstr($schema, PRO_MARKER)];
     } else {
         echo "[auto_seed] Base déjà à jour.\n";
         exit(0);
@@ -39,7 +44,7 @@ try {
         $pdo->exec($sql);
     }
 
-    if (!$hasTable('reviews')) {
+    if (!$hasTable('patient_passports')) {
         throw new RuntimeException('import incomplet, vérifiez database.sql');
     }
     echo "[auto_seed] Import terminé.\n";
