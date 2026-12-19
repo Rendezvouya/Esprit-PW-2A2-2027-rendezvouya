@@ -1567,3 +1567,340 @@ a.favorite-btn:hover {
         font-size: 1.6rem;
     }
 }
+
+
+/* ==========================================================================
+   Doctolib-Grade Doctor Profile Sub-Nav & 3-Step Booking Experience
+   ========================================================================== */
+.profile-subnav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px 10px;
+    margin: 18px 0 22px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+.profile-subnav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #475569;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+}
+.profile-subnav a i { color: #b91c1c; font-size: 0.82rem; }
+.profile-subnav a:hover,
+.profile-subnav a.is-active {
+    background: #fef2f2;
+    color: #b91c1c;
+    text-decoration: none;
+}
+
+.booking-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-top: 4px solid #b91c1c;
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    position: sticky;
+    top: 84px;
+}
+.booking-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.booking-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #b91c1c;
+    margin-bottom: 4px;
+}
+.booking-head h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+.booking-duration-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #475569;
+    white-space: nowrap;
+}
+.booking-stepper {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 6px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    margin-bottom: 18px;
+}
+.step-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #64748b;
+}
+.step-pill strong {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #475569;
+    font-size: 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.step-pill.is-active {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+}
+.step-pill.is-active strong {
+    background: #b91c1c;
+    color: #ffffff;
+}
+.booking-step {
+    border: 0;
+    padding: 0;
+    margin: 0 0 18px;
+}
+.booking-step legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 10px;
+    padding: 0;
+}
+.step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 0.74rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.visit-types {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+}
+.visit-mode-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1.5px solid #e2e8f0;
+    background: #f8fafc;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.visit-mode-pill:has(input:checked),
+.visit-mode-pill.is-active {
+    border-color: #b91c1c;
+    background: #fef2f2;
+    color: #991b1b;
+    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.08);
+}
+.date-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+    scrollbar-width: thin;
+}
+.date-pill {
+    flex: 0 0 68px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 9px 6px;
+    border-radius: 12px;
+    border: 1.5px solid #e2e8f0;
+    background: #ffffff;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.date-pill span { font-size: 0.7rem; text-transform: uppercase; color: #64748b; font-weight: 600; }
+.date-pill strong { font-size: 1.05rem; font-weight: 800; color: #0f172a; line-height: 1.3; }
+.date-pill:hover { border-color: #fca5a5; background: #fff5f5; }
+.date-pill:has(input:checked),
+.date-pill.is-selected {
+    border-color: #b91c1c;
+    background: #b91c1c;
+    box-shadow: 0 6px 14px rgba(185, 28, 28, 0.22);
+}
+.date-pill:has(input:checked) span,
+.date-pill:has(input:checked) strong,
+.date-pill.is-selected span,
+.date-pill.is-selected strong { color: #ffffff; }
+.date-pill input { position: absolute; opacity: 0; pointer-events: none; }
+
+.slot-period-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+    margin: 10px 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.slot-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.slot-chip {
+    padding: 9px 6px;
+    border-radius: 10px;
+    border: 1.5px solid #e2e8f0;
+    background: #ffffff;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #0f172a;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+}
+.slot-chip:hover:not(:disabled) {
+    border-color: #b91c1c;
+    background: #fef2f2;
+    color: #b91c1c;
+    transform: translateY(-1px);
+}
+.slot-chip.is-selected {
+    border-color: #b91c1c;
+    background: #b91c1c;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(185, 28, 28, 0.24);
+}
+.slot-chip.is-booked,
+.slot-chip:disabled {
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+    color: #94a3b8;
+    text-decoration: line-through;
+    cursor: not-allowed;
+}
+.motif-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+.motif-chip {
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.motif-chip:hover,
+.motif-chip.is-active {
+    border-color: #b91c1c;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+.booking-cnam-box {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 14px;
+    font-size: 0.8rem;
+}
+.booking-cnam-box div { display: flex; flex-direction: column; gap: 2px; }
+.booking-cnam-box span { color: #64748b; }
+.booking-cnam-box .text-red { color: #b91c1c; }
+.booking-summary {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin: 0 0 10px;
+}
+.booking-summary:empty { display: none; }
+.booking-trust-note {
+    text-align: center;
+    font-size: 0.76rem;
+    margin: 10px 0 0;
+}
+.booking-receipt {
+    padding: 18px;
+    border-radius: 14px;
+    background: #f0fdf4;
+    border: 1.5px solid #86efac;
+    color: #14532d;
+}
+.booking-receipt h3 { margin: 0 0 6px; font-size: 1.05rem; color: #14532d; }
+.booking-receipt .ref-code {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid #86efac;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 0.82rem;
+    margin-bottom: 10px;
+}

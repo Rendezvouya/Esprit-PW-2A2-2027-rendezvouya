@@ -93,10 +93,18 @@ $ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int =>
     </div>
 </header>
 
+<nav class="profile-subnav" aria-label="Sections du profil">
+    <a href="#presentation" class="is-active"><i class="fa-solid fa-user-doctor" aria-hidden="true"></i> Présentation</a>
+    <a href="#actes"><i class="fa-solid fa-stethoscope" aria-hidden="true"></i> Actes &amp; Tarifs</a>
+    <a href="#horaires"><i class="fa-regular fa-clock" aria-hidden="true"></i> Horaires &amp; Accès</a>
+    <a href="#avis"><i class="fa-solid fa-star" aria-hidden="true"></i> Avis vérifiés (<?= count($reviews) ?>)</a>
+    <a href="#questions"><i class="fa-regular fa-comments" aria-hidden="true"></i> Questions</a>
+</nav>
+
 <div class="profile-columns">
     <div class="profile-main">
         <!-- 1. PRESENTATION -->
-        <section class="profile-section">
+        <section class="profile-section" id="presentation">
             <h2>Présentation</h2>
             <?php if ($doctor->getBio() !== ''): ?>
                 <p class="prose" dir="auto"><?= $e($doctor->getBio()) ?></p>
@@ -140,7 +148,7 @@ $ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int =>
         </section>
 
         <!-- 2. ACTES & SOINS -->
-        <section class="profile-section">
+        <section class="profile-section" id="actes">
             <h2>Actes et soins</h2>
             <details class="accordion" open>
                 <summary>Actes courants : <?= $e($specialty) ?></summary>
@@ -165,7 +173,7 @@ $ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int =>
         </section>
 
         <!-- 3. HORAIRES & CARTE -->
-        <section class="profile-section">
+        <section class="profile-section" id="horaires">
             <h2>Horaires et accès</h2>
             <table class="hours-table">
                 <caption class="visually-hidden">Horaires de réservation de la semaine</caption>
@@ -240,7 +248,7 @@ $ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int =>
         </section>
 
         <!-- 5. QUESTIONS REPONDUES -->
-        <section class="profile-section">
+        <section class="profile-section" id="questions">
             <h2>Questions médicales répondues par ce médecin</h2>
             <?php if (empty($answeredQuestions)): ?>
                 <p class="muted">Ce médecin n'a pas encore répondu à une question publique.</p>
@@ -275,10 +283,19 @@ $ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int =>
         }
         $selectedDay = in_array($oldBooking['appointment_date'] ?? '', $days, true) ? $oldBooking['appointment_date'] : $days[1];
         ?>
-        <form method="POST" action="index.php?action=book_rdv" data-validate="true" novalidate>
+        <form method="POST" action="index.php?action=book_rdv" data-validate="true" novalidate class="booking-form">
             <div class="booking-head">
-                <h2 id="booking-title">Prendre rendez-vous</h2>
-                <span class="muted js-slot-duration">Séance : <?= $duration ?> min</span>
+                <div>
+                    <span class="booking-kicker"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Réservation en ligne</span>
+                    <h2 id="booking-title">Prendre rendez-vous</h2>
+                </div>
+                <span class="booking-duration-pill js-slot-duration"><i class="fa-regular fa-clock" aria-hidden="true"></i> <?= $duration ?> min</span>
+            </div>
+
+            <div class="booking-stepper" aria-hidden="true">
+                <span class="step-pill is-active"><strong>1</strong> Mode</span>
+                <span class="step-pill is-active"><strong>2</strong> Créneau</span>
+                <span class="step-pill"><strong>3</strong> Confirmation</span>
             </div>
 
             <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
@@ -286,19 +303,21 @@ $ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int =>
             <input type="hidden" name="back" value="profile">
 
             <fieldset class="booking-step form-group">
-                <legend>Type de visite</legend>
+                <legend><span class="step-num">1</span> Type de consultation</legend>
                 <div class="visit-types">
                     <?php foreach ($visitTypes as $value => $label): ?>
-                        <label class="toggle">
+                        <?php $vIcon = $value === 'teleconsultation' ? 'fa-video' : ($value === 'home_visit' ? 'fa-house-medical' : 'fa-hospital'); ?>
+                        <label class="toggle visit-mode-pill">
                             <input type="radio" name="visit_type" value="<?= $e($value) ?>" data-label="<?= $e($label) ?>" <?= $value === $selectedType ? 'checked' : '' ?>>
-                            <?= $e($label) ?>
+                            <i class="fa-solid <?= $vIcon ?>" aria-hidden="true"></i>
+                            <span><?= $e($label) ?></span>
                         </label>
                     <?php endforeach; ?>
                 </div>
             </fieldset>
 
             <fieldset class="booking-step form-group js-slot-picker" data-doctor-id="<?= $doctor->getId() ?>" data-selected-time="<?= $e($oldBooking['appointment_time'] ?? '') ?>">
-                <legend>Date et heure</legend>
+                <legend><span class="step-num">2</span> Choisissez la date et l'heure</legend>
                 <div class="date-strip">
                     <?php foreach ($days as $day): ?>
                         <?php
@@ -319,18 +338,30 @@ $ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int =>
                 </div>
                 <input type="hidden" name="appointment_time" value="" required>
                 <div class="slot-grid js-slot-grid" role="group" aria-label="Créneaux horaires"></div>
-                <small class="muted">Les horaires barrés sont déjà réservés.</small>
+                <small class="muted booking-slot-hint"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Les horaires barrés sont déjà réservés.</small>
                 <small class="field-error" aria-live="polite"></small>
             </fieldset>
 
             <?php if (!$isLogged): ?>
+                <div class="booking-cnam-box">
+                    <div>
+                        <span>Tarif CNOM</span>
+                        <strong class="mono"><?= number_format((float) $tariffInfo['fee'], 0) ?> TND</strong>
+                    </div>
+                    <?php if ($acceptsCnamCard): ?>
+                        <div>
+                            <span>Remboursement CNAM estimé</span>
+                            <strong class="mono text-red">~<?= number_format(round((float) $tariffInfo['fee'] * 0.6), 0) ?> TND</strong>
+                        </div>
+                    <?php endif; ?>
+                </div>
                 <div class="booking-submit">
-                    <a href="index.php?action=login" class="btn btn-primary btn-block">Se connecter pour réserver</a>
-                    <p class="muted">Pas encore de compte ? <a href="index.php?action=register">Créer un compte patient</a></p>
+                    <a href="index.php?action=login" class="btn btn-primary btn-block btn-lg">Se connecter pour réserver &rarr;</a>
+                    <p class="muted booking-trust-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Confirmation immédiate · Export .ics · <a href="index.php?action=register">Créer un compte</a></p>
                 </div>
             <?php else: ?>
                 <fieldset class="booking-step">
-                    <legend>Motif de la consultation</legend>
+                    <legend><span class="step-num">3</span> Motif de la consultation</legend>
                     <div class="form-group">
                         <label for="dp_reason">Motif *</label>
                         <input type="text" id="dp_reason" name="visit_reason" value="<?= $e($oldBooking['visit_reason'] ?? '') ?>"
@@ -345,9 +376,23 @@ $ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int =>
                     </div>
                 </fieldset>
 
+                <div class="booking-cnam-box">
+                    <div>
+                        <span>Tarif CNOM</span>
+                        <strong class="mono"><?= number_format((float) $tariffInfo['fee'], 0) ?> TND</strong>
+                    </div>
+                    <?php if ($acceptsCnamCard): ?>
+                        <div>
+                            <span>Remboursement CNAM estimé</span>
+                            <strong class="mono text-red">~<?= number_format(round((float) $tariffInfo['fee'] * 0.6), 0) ?> TND</strong>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
                 <div class="booking-submit">
                     <p class="js-booking-summary booking-summary" aria-live="polite"></p>
-                    <button type="submit" class="btn btn-primary btn-block">Confirmer le rendez-vous</button>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg">Confirmer le rendez-vous &rarr;</button>
+                    <p class="muted booking-trust-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Confirmation instantanée · Export calendrier .ics · Annulation gratuite</p>
                 </div>
             <?php endif; ?>
         </form>
