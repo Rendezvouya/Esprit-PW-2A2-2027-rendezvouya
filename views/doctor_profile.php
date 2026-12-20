@@ -10,6 +10,7 @@ $answeredQuestions = $answeredQuestions ?? [];
 $reviewableRdv     = $reviewableRdv ?? null;
 $isFavorite        = (bool) ($isFavorite ?? false);
 $old               = $old ?? [];
+$prefillReason     = (string) ($prefillReason ?? '');
 $isLogged          = isset($_SESSION['user_id'], $_SESSION['role']);
 
 $specialty  = $doctor->getSpecialty() ?: 'Médecine Générale';
@@ -364,8 +365,11 @@ $ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int =>
                     <legend><span class="step-num">3</span> Motif de la consultation</legend>
                     <div class="form-group">
                         <label for="dp_reason">Motif *</label>
-                        <input type="text" id="dp_reason" name="visit_reason" value="<?= $e($oldBooking['visit_reason'] ?? '') ?>"
+                        <input type="text" id="dp_reason" name="visit_reason" value="<?= $e($oldBooking['visit_reason'] ?? $prefillReason) ?>"
                                placeholder="Ex : bilan annuel, suivi, douleur" required data-validate-minlen="3" data-validate-maxlen="150">
+                        <?php if ($prefillReason !== '' && $oldBooking === []): ?>
+                            <small class="form-hint"><i class="fa-solid fa-cube" aria-hidden="true"></i> Motif repris de votre triage 3D. Vous pouvez le modifier.</small>
+                        <?php endif; ?>
                         <small class="field-error" aria-live="polite"></small>
                     </div>
                     <div class="form-group">

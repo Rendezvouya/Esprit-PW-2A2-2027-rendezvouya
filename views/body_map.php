@@ -346,7 +346,7 @@ ob_start();
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/DRACOLoader.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
-<script src="<?= $safeBasePath ?>/assets/js/body-map-3d.js?v=4" defer></script>
+<script src="<?= $safeBasePath ?>/assets/js/body-map-3d.js?v=5" defer></script>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/layout.php';

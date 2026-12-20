@@ -390,6 +390,8 @@ switch ($action) {
             'isFavorite'   => in_array($docId, $reviews->getFavoriteIds($currentUserId), true),
             'reviewableRdv' => reset($reviewableHere) ?: null,
             'answeredQuestions' => $questions->getQuestionsAnsweredBy($docId),
+            // Motif transmis par le triage 3D (body-map-3d.js), limité comme le champ du formulaire
+            'prefillReason' => mb_substr($getText('prefill_reason'), 0, 150),
         ] + $common, 'layout');
         break;
 

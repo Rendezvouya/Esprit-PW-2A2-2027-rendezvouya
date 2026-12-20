@@ -199,6 +199,19 @@ $filterUrl = static fn (array $changes): string => 'index.php?' . http_build_que
             $fee = $tariff['fee'];
             $isProf = $doc->getDoctorTitle() === 'Pr.';
             $initials = $initialsFor($doc->getFullName());
+            // Données lues par comparator.js
+            $compareJson = (string) json_encode([
+                'id'          => $docId,
+                'name'        => $doc->getDisplayName(),
+                'specialty'   => $spec,
+                'fee'         => number_format($fee, 0) . ' TND',
+                'feeCode'     => $tariff['code'],
+                'cnam'        => $doc->getCnamMode(),
+                'tele'        => $doc->isTeleconsultation(),
+                'rating'      => $doc->getRatingCount() > 0 ? number_format($doc->getRatingAverage(), 1, ',') : '',
+                'ratingCount' => $doc->getRatingCount(),
+                'governorate' => $doc->getGovernorate(),
+            ], JSON_UNESCAPED_UNICODE);
             ?>
             <article class="card doctor-card"
                      data-lat="<?= $doc->getLatitude() !== null ? $e((string) $doc->getLatitude()) : '' ?>"
@@ -253,6 +266,9 @@ $filterUrl = static fn (array $changes): string => 'index.php?' . http_build_que
                     <a href="index.php?action=doctor_profile&id=<?= $docId ?>" class="btn btn-outline btn-sm">
                         <i class="fa-solid fa-id-card" aria-hidden="true"></i> Profil, diplômes et avis
                     </a>
+                    <button type="button" class="btn btn-outline btn-sm js-compare" aria-pressed="false" data-doctor="<?= $e($compareJson) ?>" hidden>
+                        <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> <span>Comparer</span>
+                    </button>
                     <?php if ($isLogged): ?>
                         <?php
                         $isFavorite = in_array($docId, $favoriteIds, true);
@@ -318,3 +334,30 @@ $filterUrl = static fn (array $changes): string => 'index.php?' . http_build_que
         </nav>
     <?php endif; ?>
 <?php endif; ?>
+
+<!-- COMPARATEUR DE MEDECINS (rempli par comparator.js) -->
+<div class="compare-bar" id="compare-bar" role="region" aria-label="Médecins à comparer" hidden>
+    <div class="container compare-bar-inner">
+        <ul id="compare-list" class="compare-list"></ul>
+        <div class="action-row">
+            <span id="compare-status" class="muted" aria-live="polite"></span>
+            <button type="button" id="compare-clear" class="btn btn-outline btn-sm">Vider</button>
+            <button type="button" id="compare-open" class="btn btn-primary">Comparer (0)</button>
+        </div>
+    </div>
+</div>
+
+<dialog class="compare-dialog" id="compare-dialog" aria-labelledby="compare-title">
+    <div class="compare-head">
+        <h2 id="compare-title">Comparer les médecins</h2>
+        <button type="button" id="compare-close" class="btn btn-outline btn-sm">Fermer</button>
+    </div>
+    <div class="compare-scroll" tabindex="0" role="region" aria-labelledby="compare-title">
+        <table>
+            <thead id="compare-names"></thead>
+            <tbody id="compare-rows"></tbody>
+        </table>
+    </div>
+</dialog>
+
+<script src="assets/js/comparator.js?v=1" defer></script>

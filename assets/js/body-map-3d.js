@@ -108,7 +108,8 @@
         duration: 'days',
         quickSymptoms: new Set(),
         reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-        analyzing: false
+        analyzing: false,
+        triageSubject: '' // ce que le patient a sélectionné ou décrit, repris dans le motif du RDV
     };
 
     /* =========================================================================
@@ -1292,6 +1293,7 @@
         }
 
         state.analyzing = true;
+        state.triageSubject = (parts.map((p) => p.name).join(', ') || description).replace(/\s+/g, ' ');
         if (dom.analyzeBtn) {
             dom.analyzeBtn.disabled = true;
             dom.analyzeBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Analyse clinique IA en cours...';
@@ -1509,6 +1511,15 @@
         dom.resultCard.scrollIntoView({ behavior: state.reducedMotion ? 'auto' : 'smooth', block: 'nearest' });
     }
 
+    // Motif transmis au formulaire de réservation : « Triage 3D : Fémur (Gauche) — Orthopédie »
+    function buildPrefillReason(specialty) {
+        const prefix = 'Triage 3D : ';
+        const suffix = ` — ${specialty}`;
+        const room = 150 - prefix.length - suffix.length; // le motif est limité à 150 caractères
+        const subject = state.triageSubject;
+        return prefix + (subject.length > room ? subject.slice(0, room - 1).trimEnd() + '…' : subject) + suffix;
+    }
+
     function renderRecommendedDoctors(doctors, specialty) {
         if (!dom.doctorsCard || !dom.doctorsList) return;
         dom.doctorsCard.style.display = 'block';
@@ -1561,7 +1572,7 @@
             const cta = document.createElement('a');
             cta.className = 'bm-doctor-cta';
             cta.href = id !== ''
-                ? `index.php?action=doctor_profile&id=${encodeURIComponent(String(id))}`
+                ? `index.php?action=doctor_profile&id=${encodeURIComponent(String(id))}&prefill_reason=${encodeURIComponent(buildPrefillReason(spec))}#reserver`
                 : `index.php?action=directory&specialty=${encodeURIComponent(specialty)}`;
             cta.innerHTML = '<i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Prendre RDV';
 
