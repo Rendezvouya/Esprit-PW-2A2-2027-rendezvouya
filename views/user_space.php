@@ -31,6 +31,7 @@ $tabs = [
         <p>Bonjour <bdi><?= $e($user->getDisplayName()) ?></bdi>. Vos rendez-vous, médecins, questions et avis.</p>
     </div>
     <div class="action-row">
+        <a href="index.php?action=medical_passport" class="btn btn-outline btn-sm"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Passeport médical</a>
         <a href="index.php?action=profile" class="btn btn-outline btn-sm">Modifier mes coordonnées</a>
         <a href="index.php?action=directory" class="btn btn-primary btn-sm">Nouveau rendez-vous</a>
     </div>

@@ -45,6 +45,7 @@ require_once __DIR__ . '/controllers/QuestionController.php';
 require_once __DIR__ . '/controllers/FacilityController.php';
 require_once __DIR__ . '/controllers/MedicationController.php';
 require_once __DIR__ . '/controllers/ReviewController.php';
+require_once __DIR__ . '/controllers/PassportController.php';
 
 $auth = new AuthController();
 $front = new FrontController($auth);
@@ -53,6 +54,7 @@ $questions = new QuestionController($auth);
 $facilities = new FacilityController($auth);
 $medications = new MedicationController($auth);
 $reviews = new ReviewController($auth);
+$passports = new PassportController($auth);
 
 // 3. EXPIRATION AUTOMATIQUE APRES 30 MINUTES D'INACTIVITE (1800 secondes)
 $sessionLifetime = 1800;
@@ -1429,6 +1431,38 @@ switch ($action) {
         $auth->requireRole('admin');
         $requirePost('index.php?action=admin_reviews');
         $redirectWithFlash('index.php?action=admin_reviews', $reviews->deleteReview((int) ($_POST['review_id'] ?? 0), null));
+        break;
+
+    // ========================================================================
+    // MODULE 11 : PASSEPORT MEDICAL & CARTE D'URGENCE ICE (patient_passports)
+    // ========================================================================
+    case 'medical_passport':
+        $auth->requireAuth();
+        $user = $auth->findById($currentUserId);
+        if ($user === null) {
+            $auth->logout();
+            header('Location: index.php?action=login');
+            exit;
+        }
+        $passports->render('medical_passport', [
+            'pageTitle'   => 'Mon passeport médical — Rendezvouya',
+            'user'        => $user,
+            'passport'    => $passports->findPassport($currentUserId),
+            'bloodGroups' => PassportController::BLOOD_GROUPS,
+            'maxText'     => PassportController::MAX_TEXT,
+        ] + $common, 'layout');
+        break;
+
+    case 'passport_save':
+        $auth->requireAuth();
+        $requirePost('index.php?action=medical_passport');
+        $redirectWithFlash('index.php?action=medical_passport', $passports->savePassport($currentUserId, $_POST));
+        break;
+
+    case 'passport_delete':
+        $auth->requireAuth();
+        $requirePost('index.php?action=medical_passport');
+        $redirectWithFlash('index.php?action=medical_passport', $passports->deletePassport($currentUserId));
         break;
 
     case 'body_map':

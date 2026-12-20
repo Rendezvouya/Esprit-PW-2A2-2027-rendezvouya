@@ -17,6 +17,7 @@ $publicLinks = [
 // Liens du menu « Mon espace » : action => [icône, libellé], selon le rôle
 $patientLinks = [
     'user_space' => ['fa-calendar-check', 'Ma fiche & mes rendez-vous'],
+    'medical_passport' => ['fa-id-card', 'Passeport médical & carte ICE'],
     'assistant'  => ['fa-comment-medical', 'Assistant symptômes'],
     'offers'     => ['fa-briefcase-medical', 'Offres des cliniques'],
     'store'      => ['fa-kit-medical', 'Parapharmacie'],
