@@ -658,12 +658,13 @@ switch ($action) {
     case 'admin_space':
         $auth->requireRole('admin');
         $tab = trim((string) ($_GET['tab'] ?? 'users'));
-        if (!in_array($tab, ['users', 'rdv', 'clinics', 'store'], true)) {
+        if (!in_array($tab, ['analytics', 'users', 'rdv', 'clinics', 'store'], true)) {
             $tab = 'users';
         }
         $search = trim((string) ($_GET['q'] ?? ''));
         $roleFilter = trim((string) ($_GET['role_filter'] ?? ''));
         $dashboard = $admin->getDashboardData($search, $roleFilter);
+        $dashboard['analytics']['night_pharmacies'] = count($facilities->getDuties('', 'tonight'));
 
         $admin->render('admin_space', [
             'pageTitle'    => 'Back Office Administration — Rendezvouya',
@@ -678,6 +679,15 @@ switch ($action) {
             'errors'       => $flashErrors,
         ] + $dashboard, 'layout_admin');
         break;
+
+    case 'admin_export_csv':
+        $auth->requireRole('admin');
+        $dataset = $getText('dataset');
+        if (!isset(AdminController::CSV_EXPORTS[$dataset])) {
+            $redirectWithFlash('index.php?action=admin_space&tab=analytics', ['errors' => ['Export inconnu.']]);
+        }
+        $admin->streamCsv($dataset, $currentUserId);
+        exit;
 
     case 'admin_user_create':
         $auth->requireRole('admin');

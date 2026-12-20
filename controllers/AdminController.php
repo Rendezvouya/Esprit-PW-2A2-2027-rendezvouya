@@ -19,6 +19,37 @@ require_once __DIR__ . '/AuthController.php';
  */
 class AdminController extends Controller
 {
+    /**
+     * Exports CSV : jeu de données => [libellé du bouton, en-têtes, requête SQL].
+     * Volontairement absents : mots de passe, dossiers médicaux et motif des rendez-vous.
+     */
+    public const CSV_EXPORTS = [
+        'appointments' => [
+            'Rendez-vous',
+            ['ID', 'Date', 'Heure', 'Patient', 'Médecin', 'Spécialité', 'Gouvernorat', 'Statut', 'Remboursement estimé (TND)', 'Reste patient (TND)', 'Créé le'],
+            "SELECT a.id, a.appointment_date, a.appointment_time, p.full_name, TRIM(CONCAT(d.doctor_title, ' ', d.full_name)),
+                    d.specialty, d.governorate, a.status, a.estimated_reimbursement, a.patient_pay_rest, a.created_at
+             FROM appointments a
+             JOIN users p ON a.patient_id = p.id
+             JOIN users d ON a.doctor_id = d.id
+             ORDER BY a.appointment_date DESC, a.id DESC",
+        ],
+        'users' => [
+            'Utilisateurs',
+            ['ID', 'Identifiant', 'Nom complet', 'Email', 'Téléphone', 'Rôle', 'Spécialité', 'Gouvernorat', 'Créé le'],
+            'SELECT id, username, full_name, email, phone, role, specialty, governorate, created_at FROM users ORDER BY id',
+        ],
+        'questions' => [
+            'Questions',
+            ['ID', 'Spécialité', 'Titre', 'Auteur', 'Statut', 'Réponses publiées', 'Créée le'],
+            "SELECT q.id, q.specialty, q.title, CASE WHEN q.is_anonymous = 1 THEN 'Patient anonyme' ELSE u.full_name END, q.status,
+                    (SELECT COUNT(*) FROM question_answers qa WHERE qa.question_id = q.id AND qa.status = 'published'), q.created_at
+             FROM questions q
+             JOIN users u ON q.user_id = u.id
+             ORDER BY q.id DESC",
+        ],
+    ];
+
     private PDO $db;
     private AuthController $auth;
 
@@ -67,14 +98,17 @@ class AdminController extends Controller
 
         $categories = $this->db->query('SELECT * FROM product_categories ORDER BY id ASC')->fetchAll();
 
+        $analytics = $this->getAnalytics();
+
         return [
+            'analytics' => $analytics,
             'stats' => [
                 'total_users'   => $this->auth->countAllUsers(),
                 'admins'        => $this->auth->countByRole('admin'),
                 'doctors'       => $this->auth->countByRole('doctor'),
                 'patients'      => $this->auth->countByRole('user'),
                 'clinics'       => $this->auth->countByRole('clinic'),
-                'appointments'  => count($appointments),
+                'appointments'  => array_sum($analytics['statuses']), // le tableau est limité à 20 lignes, pas le total
                 'orders'        => count($orders),
             ],
             'users'        => $users,
@@ -85,6 +119,74 @@ class AdminController extends Controller
             'orders'       => $orders,
             'categories'   => $categories,
         ];
+    }
+
+    /**
+     * Chiffres des graphiques, calculés en SQL (GROUP BY / COUNT) sur toute la base.
+     */
+    private function getAnalytics(): array
+    {
+        $statuses = $this->db->query('SELECT status, COUNT(*) FROM appointments GROUP BY status')->fetchAll(PDO::FETCH_KEY_PAIR);
+
+        $specialties = $this->db->query(
+            "SELECT COALESCE(NULLIF(d.specialty, ''), 'Médecine Générale') AS specialty_name, COUNT(*) AS total
+             FROM appointments a
+             JOIN users d ON a.doctor_id = d.id
+             GROUP BY specialty_name
+             ORDER BY total DESC, specialty_name ASC
+             LIMIT 6"
+        )->fetchAll(PDO::FETCH_KEY_PAIR);
+
+        // Une question en attente de modération n'est pas visible des médecins : elle ne compte pas
+        $questions = $this->db->query(
+            "SELECT COUNT(*) AS published,
+                    COUNT(CASE WHEN EXISTS (
+                        SELECT 1 FROM question_answers qa WHERE qa.question_id = q.id AND qa.status = 'published'
+                    ) THEN 1 END) AS answered
+             FROM questions q
+             WHERE q.status <> 'pending'"
+        )->fetch();
+
+        return [
+            'statuses'            => array_map('intval', $statuses),
+            'specialties'         => array_map('intval', $specialties),
+            'questions_published' => (int) $questions['published'],
+            'questions_answered'  => (int) $questions['answered'],
+            'pending_reviews'     => (int) $this->db->query("SELECT COUNT(*) FROM reviews WHERE status = 'pending'")->fetchColumn(),
+        ];
+    }
+
+    /**
+     * Neutralise l'injection de formule : Excel exécute une cellule qui commence par = + - ou @.
+     */
+    public static function csvCell(mixed $value): string
+    {
+        $text = (string) $value;
+        return preg_match('/^\s*[=+\-@]/', $text) === 1 ? "'" . $text : $text;
+    }
+
+    /**
+     * Envoie un export CSV ligne par ligne. Le nom du jeu de données est vérifié avant l'appel.
+     */
+    public function streamCsv(string $dataset, int $adminId): void
+    {
+        $this->auth->requireRole('admin');
+        [$label, $headers, $sql] = self::CSV_EXPORTS[$dataset];
+        $stmt = $this->db->query($sql);
+        $this->auth->logHistory($adminId, 'CSV_EXPORT', 'Export CSV : ' . $label);
+
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="rendezvouya_' . $dataset . '_' . date('Y-m-d') . '.csv"');
+        header('Cache-Control: private, no-store');
+
+        $output = fopen('php://output', 'wb');
+        fwrite($output, "\xEF\xBB\xBF"); // BOM UTF-8 : Excel affiche correctement les accents
+        // Point-virgule : séparateur attendu par Excel en français
+        fputcsv($output, $headers, ';', '"', '');
+        while ($row = $stmt->fetch(PDO::FETCH_NUM)) {
+            fputcsv($output, array_map([self::class, 'csvCell'], $row), ';', '"', '');
+        }
+        fclose($output);
     }
 
     public function deleteAppointment(int $id): array

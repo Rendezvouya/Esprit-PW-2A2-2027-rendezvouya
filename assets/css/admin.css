@@ -1,48 +1,15 @@
 /* ==========================================================================
    Rendezvouya — Back Office (chargé après style.css)
-   Mêmes composants que le Front Office, mais avec une palette ardoise foncée.
+   Mêmes composants et mêmes couleurs que le Front Office (blanc & rouge médical).
    ========================================================================== */
 
-.admin-body {
-    --bg: #0e1216;
-    --surface: #161c22;
-    --surface-subtle: #1e262e;
-    --border: #2b353f;
-    --border-strong: #465361;
-    --text: #edf1f4;
-    --text-muted: #a3afba;
-    --primary: #3fbf93;
-    --primary-hover: #5ad0a7;
-    --primary-soft: #17352c;
-    --accent: #f08a6e;
-    --accent-text: #f5a58e;
-    --accent-soft: #3a211b;
-    --success: #6fd39b;
-    --success-soft: #16321f;
-    --warning: #eabf63;
-    --warning-soft: #352a12;
-    --danger: #f48c80;
-    --danger-soft: #3b1d1a;
-    --info: #86bfe0;
-    --info-soft: #172c39;
-    --font-display: var(--font-body);
-    color-scheme: dark;
-    font-size: 0.92rem;
-}
+.admin-body { font-size: 0.92rem; }
 
 .admin-body h1,
 .admin-body h2,
 .admin-body h3 {
     font-weight: 650;
     letter-spacing: -0.01em;
-}
-
-.admin-body .btn-primary {
-    color: #06231a;
-}
-
-.admin-body :is(.alert-success, .alert-danger, .alert-warning, .alert-info, .btn-outline-danger) {
-    border-color: currentColor;
 }
 
 /* --- Structure : barre latérale fixe + contenu --- */
@@ -60,6 +27,7 @@
     height: 100vh;
     padding: 1.1rem 0.75rem;
     border-right: 1px solid var(--border);
+    background: var(--surface);
     overflow-y: auto;
 }
 
@@ -150,6 +118,7 @@
     flex-wrap: wrap;
     padding: 1.1rem 1.75rem;
     border-bottom: 1px solid var(--border);
+    background: var(--surface);
 }
 
 .admin-page-strip h1 {
@@ -311,4 +280,72 @@
     .admin-page-strip {
         padding-inline: 1rem;
     }
+}
+
+/* --- Statistiques : anneau SVG et barres CSS, sans bibliothèque --- */
+.kpi-card small { font-size: 0.78rem; }
+
+.chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 1.25rem;
+}
+
+.donut-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.75rem;
+}
+
+.donut { width: 190px; height: 190px; }
+.donut circle:hover { opacity: 0.8; }
+.donut text { fill: var(--text); text-anchor: middle; }
+.donut-total { font: 700 24px var(--font-body); }
+.donut .donut-caption { fill: var(--text-muted); font: 500 9px var(--font-body); }
+
+.chart-legend,
+.bar-chart {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chart-legend { flex: 1; min-width: 200px; }
+
+.chart-legend li {
+    display: grid;
+    grid-template-columns: 12px 1fr auto 3.5rem;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.chart-legend li:last-child { border-bottom: 0; }
+.chart-legend li > :last-child { text-align: right; }
+.legend-key { width: 12px; height: 12px; border-radius: 3px; }
+
+.bar-chart li {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.35rem 0;
+}
+
+.bar-chart li:hover .bar { background: var(--primary-hover); }
+
+.bar-track {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-right: 2.5rem; /* place du chiffre au bout de la plus longue barre */
+    border-left: 1px solid var(--border-strong);
+}
+
+.bar { flex-shrink: 0; height: 18px; border-radius: 0 4px 4px 0; background: var(--primary); }
+
+@media (max-width: 480px) {
+    .bar-chart li { grid-template-columns: 1fr; gap: 0.2rem; }
 }

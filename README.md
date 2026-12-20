@@ -15,8 +15,10 @@ Application web de gestion médicale en Tunisie développée en **PHP 8+**, arch
 | **5. Gestion Chat IA + Secrétaire IA** | Orientation des symptômes vers la spécialité adaptée, alerte urgence **SAMU 190**, recommandation de médecin et historique (`assistant.php`). | — |
 | **7. Questions médicales** (`questions` ⨝ `question_answers` ⨝ `users`) | Recherche par mot-clé, spécialité et état ; question avec option **anonyme** ; modification et suppression par l'auteur ; réponses des médecins connectés. | CRUD complet des questions et des réponses, publication, clôture, masquage. |
 | **8. Pharmacies de garde & établissements** (`facilities` ⨝ `pharmacy_duties`) | Gardes d'aujourd'hui, de cette nuit et de demain par gouvernorat ; annuaire cliniques, labos et pharmacies avec filtres CNAM, 24h/24 et urgences ; un compte clinique gère ses établissements et ses gardes (`my_facilities.php`). | CRUD complet des établissements et du planning de garde. |
-| **9. Médicaments** (`medications` ⨝ `medication_categories`) | Recherche instantanée par nom, molécule, classe et prise en charge CNAM ; fiche détaillée ; un médecin ajoute, modifie et supprime ses propres fiches. | CRUD complet des médicaments et des classes thérapeutiques. |
+| **9. Médicaments** (`medications` ⨝ `medication_categories`) | Recherche instantanée par nom, molécule, classe et prise en charge CNAM ; fiche détaillée ; un médecin ajoute, modifie et supprime ses propres fiches. **Vérificateur d'interactions** (2 à 4 médicaments + alcool) et **simulateur CNAM**. | CRUD complet des médicaments et des classes thérapeutiques. |
 | **10. Avis vérifiés & favoris** (`reviews` ⨝ `appointments` ⨝ `users`, `favorites`) | Avis possible seulement après un rendez-vous **terminé** ; note moyenne affichée sur les médecins ; favoris en un clic. | CRUD des avis et modération (approuver, refuser). |
+| **11. Passeport médical & carte ICE** (`patient_passports` 1-1 `users`) | Création, modification et suppression du passeport ; carte d'urgence mise à jour en direct, avec QR code SVG généré dans le navigateur ; impression ou PDF de la carte seule. | — (donnée privée du patient) |
+| **12. Aide à la décision** | Comparateur de médecins (3 au maximum) ; le triage 3D pré-remplit le motif du rendez-vous. | Statistiques (anneau SVG, barres CSS) et exports CSV protégés contre l'injection de formule. |
 
 La page d'accueil réunit ces recherches dans une barre à quatre onglets (médecin, pharmacie de garde, médicament, question). L'annuaire se consulte sans compte ; la connexion est demandée au moment de réserver.
 ---
@@ -26,7 +28,7 @@ La page d'accueil réunit ces recherches dans une barre à quatre onglets (méde
 ```text
 Projet Web 2627/
 ├── index.php                     # Front Controller (?action=...), sessions, timeout 30 min, CSRF, routage par rôle
-├── database.sql                  # Schéma MySQL InnoDB (22 tables + données de démonstration UTF-8)
+├── database.sql                  # Schéma MySQL InnoDB (23 tables + données de démonstration UTF-8)
 ├── database_doctors_seed.sql     # Médecins supplémentaires dans les 24 gouvernorats (optionnel)
 ├── README.md                     # Documentation (installation, configuration, exécution)
 ├── config/
@@ -42,7 +44,8 @@ Projet Web 2627/
 │   ├── QuestionModel.php / QuestionAnswerModel.php
 │   ├── FacilityModel.php / PharmacyDutyModel.php
 │   ├── MedicationModel.php / MedicationCategoryModel.php
-│   └── ReviewModel.php
+│   ├── ReviewModel.php
+│   └── MedicalPassportModel.php
 ├── controllers/                  # Logique métier, requêtes PDO préparées, validation PHP & RBAC
 │   ├── Controller.php            # Contrôleur de base (render, capture, échappement XSS)
 │   ├── AuthController.php        # Auth, Sessions, CSRF, Fiche, Historique & CRUD Utilisateurs
@@ -51,7 +54,8 @@ Projet Web 2627/
 │   ├── QuestionController.php    # Module 7 : questions & réponses
 │   ├── FacilityController.php    # Module 8 : établissements & gardes
 │   ├── MedicationController.php  # Module 9 : médicaments & classes
-│   └── ReviewController.php      # Module 10 : avis & favoris
+│   ├── ReviewController.php      # Module 10 : avis & favoris
+│   └── PassportController.php    # Module 11 : passeport médical & carte ICE
 ├── views/
 │   ├── layout.php                # Layout Front Office + views/includes/ (head, navbar, calendar, footer, scripts)
 │   ├── layout_admin.php          # Layout Back Office + views/partials/ (barre latérale, header, footer)
@@ -64,19 +68,25 @@ Projet Web 2627/
 │   ├── offers.php                # Offres cliniques publiques & candidatures
 │   ├── store.php                 # Produits, catégories, panier & paiement
 │   ├── assistant.php             # Chat IA & orientation symptômes
-│   ├── admin_space.php           # Console Back Office (4 onglets CRUD)
+│   ├── admin_space.php           # Console Back Office (statistiques, exports CSV et 4 onglets CRUD)
 │   ├── questions.php, question_show.php, question_form.php, admin_questions.php
 │   ├── pharmacies.php, facilities.php, my_facilities.php, admin_facilities.php
 │   ├── medications.php, medication_show.php, medication_form.php, admin_medications.php
+│   ├── medical_passport.php      # Passeport médical & carte ICE imprimable
 │   └── review_form.php, admin_reviews.php
 └── assets/
     ├── css/style.css             # Variables (couleurs, polices), formulaires, cartes, calendrier
     ├── css/modules.css           # Accueil et modules 7 à 10
-    ├── css/admin.css             # Back Office : mêmes composants, palette ardoise foncée
+    ├── css/admin.css             # Back Office : mêmes composants et mêmes couleurs
+    ├── css/passport.css          # Carte ICE et feuille d'impression
     ├── js/validation.js          # Validation client des formulaires
     ├── js/app.js                 # Onglets de recherche, filtre instantané, favoris, animations GSAP
     ├── js/map.js                 # Cartes Leaflet
-    └── js/slots.js               # Créneaux libres d'un médecin
+    ├── js/slots.js               # Créneaux libres d'un médecin
+    ├── js/drug-checker.js        # Vérificateur d'interactions & simulateur CNAM
+    ├── js/comparator.js          # Comparateur de médecins
+    ├── js/qr-svg.js              # QR code en SVG pur, sans service externe
+    └── js/passport.js            # Carte ICE en direct
 ```
 
 ---
