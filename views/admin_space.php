@@ -33,7 +33,8 @@ $flashSuccess = $flashSuccess ?? '';
     </div>
 <?php endif; ?>
 
-<!-- KPIs -->
+<!-- KPIs (l'onglet Statistiques a ses propres indicateurs) -->
+<?php if ($activeTab !== 'analytics'): ?>
 <section class="kpi-grid">
     <div class="kpi-card">
         <span class="kpi-label">Utilisateurs</span>
@@ -56,16 +57,21 @@ $flashSuccess = $flashSuccess ?? '';
         <strong class="kpi-value"><?= (int) $stats['orders'] ?></strong>
     </div>
 </section>
+<?php endif; ?>
 
 <!-- Onglets -->
 <div class="admin-tabs">
+    <a href="index.php?action=admin_space&tab=analytics" class="admin-tab <?= $activeTab === 'analytics' ? 'active' : '' ?>">Statistiques</a>
     <a href="index.php?action=admin_space&tab=users" class="admin-tab <?= $activeTab === 'users' ? 'active' : '' ?>">Utilisateurs &amp; Rôles</a>
-    <a href="index.php?action=admin_space&tab=rdv" class="admin-tab <?= $activeTab === 'rdv' ? 'active' : '' ?>">Rendez-vous (<?= count($appointments) ?>)</a>
+    <a href="index.php?action=admin_space&tab=rdv" class="admin-tab <?= $activeTab === 'rdv' ? 'active' : '' ?>">Rendez-vous (<?= (int) $stats['appointments'] ?>)</a>
     <a href="index.php?action=admin_space&tab=clinics" class="admin-tab <?= $activeTab === 'clinics' ? 'active' : '' ?>">Cliniques &amp; Offres (<?= count($candidatures) ?>)</a>
     <a href="index.php?action=admin_space&tab=store" class="admin-tab <?= $activeTab === 'store' ? 'active' : '' ?>">Produits &amp; Commandes (<?= count($orders) ?>)</a>
 </div>
 
-<?php if ($activeTab === 'users'): ?>
+<?php if ($activeTab === 'analytics'): ?>
+    <?php require __DIR__ . '/partials/analytics.php'; ?>
+
+<?php elseif ($activeTab === 'users'): ?>
     <!-- Formulaire Création Utilisateur -->
     <section class="admin-card mb-20">
         <div class="admin-card-header">
@@ -285,7 +291,7 @@ $flashSuccess = $flashSuccess ?? '';
 <?php elseif ($activeTab === 'rdv'): ?>
     <section class="admin-card">
         <div class="admin-card-header">
-            <h2>Gestion des Rendez-vous</h2>
+            <h2>Gestion des Rendez-vous (20 derniers)</h2>
         </div>
         <div tabindex="0" role="region" aria-label="Tableau des rendez-vous" class="table-wrapper">
             <table>
