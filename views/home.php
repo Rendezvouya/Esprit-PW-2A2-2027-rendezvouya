@@ -269,7 +269,7 @@ $totalGovernorates = count($governorates);
     <div class="section-title">
         <div>
             <h2 id="doctors-title">Médecins près du centre de Tunis</h2>
-            <p class="section-sub">Praticiens vérifiés avec tarifs CNOM affichés et prise de RDV immédiate.</p>
+            <p class="section-sub">Médecins inscrits CNOM · Tarifs CNOM réglementés · Conformité Décret 93-1155 (Pas de notation publique).</p>
         </div>
         <a href="index.php?action=directory" class="section-more">Voir tout l'annuaire <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
     </div>
@@ -294,10 +294,10 @@ $totalGovernorates = count($governorates);
                     <span><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <?= $e($doc->getGovernorate()) ?></span>
                     <span><i class="fa-solid fa-shield-heart" aria-hidden="true"></i> <?= $e($doc->getCnamMode()) ?></span>
                     <div class="doc-preview-meta-row">
-                        <strong class="price-tag mono"><?= number_format($doc->getConsultationFee(), 0) ?> TND</strong>
-                        <?php if ($doc->getRatingCount() > 0): ?>
-                            <span class="rating">★ <?= number_format($doc->getRatingAverage(), 1, ',') ?> (<?= $doc->getRatingCount() ?>)</span>
-                        <?php endif; ?>
+                        <strong class="price-tag mono" title="Tarif CNOM réglementé"><?= number_format($doc->getConsultationFee(), 0) ?> TND</strong>
+                        <span class="badge badge-info" title="Conformité Décret 93-1155 (Pas de notation publique)">
+                            <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Médecin inscrit CNOM
+                        </span>
                     </div>
                 </div>
                 <footer class="doc-preview-footer">

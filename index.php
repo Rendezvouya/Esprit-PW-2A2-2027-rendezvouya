@@ -1477,6 +1477,13 @@ switch ($action) {
         $redirectWithFlash('index.php?action=medical_passport', $passports->deletePassport($currentUserId));
         break;
 
+    case 'legal':
+        $front->render('legal', [
+            'pageTitle'   => 'Conformité CNOM & INPDP — Mentions légales | Rendezvouya',
+            'currentPage' => 'legal',
+        ] + $common, 'layout');
+        break;
+
     case 'body_map':
         $pageTitle = 'Corps Humain 3D & Triage Symptômes — Rendezvouya';
         $currentPage = 'body_map';

@@ -24,12 +24,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Lignes du tableau : [libellé, contenu de la cellule pour un médecin]
     const ROWS = [
-        ['Tarif CNOM', (doc) => el('strong', 'mono', `${doc.fee} (${doc.feeCode})`)],
+        ['Tarif CNOM réglementé', (doc) => el('strong', 'mono', `${doc.fee} (${doc.feeCode})`)],
         ['CNAM', (doc) => el('span', '', doc.cnam)],
         ['Téléconsultation', (doc) => el('span', `badge ${doc.tele ? 'badge-success' : ''}`, doc.tele ? 'Oui' : 'Non')],
-        ['Note vérifiée', (doc) => (doc.rating
-            ? el('span', 'rating', `★ ${doc.rating} (${doc.ratingCount})`)
-            : el('span', 'muted', 'Pas encore d\'avis'))],
+        ['Déontologie CNOM', () => el('span', 'badge badge-info', 'Inscrit CNOM · Décret 93-1155 (Pas de notation publique)')],
         ['Gouvernorat', (doc) => el('span', '', doc.governorate)],
         ['Rendez-vous', (doc) => {
             const link = el('a', 'btn btn-primary btn-sm', 'Prendre RDV');

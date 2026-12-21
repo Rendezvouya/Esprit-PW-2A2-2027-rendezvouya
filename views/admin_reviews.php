@@ -68,13 +68,16 @@ if ($filterStatus !== '') {
     <a href="index.php?action=admin_reviews&status=rejected" class="admin-tab <?= $filterStatus === 'rejected' ? 'active' : '' ?>">Refusés</a>
 </div>
 
-<!-- Tableau des avis -->
+<!-- Tableau des retours qualité confidentiels -->
 <section class="admin-card mb-20">
     <div class="admin-card-header">
-        <h2>Avis patients</h2>
+        <div>
+            <h2>Retour Qualité Confidentiel (Post-Consultation — Usage interne CNOM)</h2>
+            <p class="muted">Usage interne uniquement (Décret n° 93-1155) : aucune note ni commentaire n'est publié publiquement. Évaluation privée de l'accueil, la ponctualité et l'organisation.</p>
+        </div>
     </div>
     <?php if (empty($reviews)): ?>
-        <p class="muted" style="padding:1rem 0;">Aucun avis trouvé pour ce filtre.</p>
+        <p class="muted" style="padding:1rem 0;">Aucun retour qualité trouvé pour ce filtre.</p>
     <?php else: ?>
         <div class="table-wrapper">
             <table>
@@ -83,8 +86,8 @@ if ($filterStatus !== '') {
                         <th scope="col">Patient</th>
                         <th scope="col">Médecin</th>
                         <th scope="col">Date rdv</th>
-                        <th scope="col">Note</th>
-                        <th scope="col">Commentaire</th>
+                        <th scope="col">Indice qualité</th>
+                        <th scope="col">Observations</th>
                         <th scope="col">Statut</th>
                         <th scope="col">Actions</th>
                     </tr>
@@ -102,8 +105,8 @@ if ($filterStatus !== '') {
                             <th scope="row" data-label="Patient"><?= $e($rv->getPatientName()) ?></th>
                             <td data-label="Médecin"><?= $e($rv->getDoctorName()) ?></td>
                             <td data-label="Date rdv" class="mono"><?= $e($rv->getAppointmentDate()) ?></td>
-                            <td data-label="Note" class="mono"><?= $rv->getRating() ?>/5</td>
-                            <td data-label="Commentaire">
+                            <td data-label="Indice qualité" class="mono"><?= $rv->getRating() ?>/5</td>
+                            <td data-label="Observations">
                                 <span title="<?= $e($rv->getComment()) ?>">
                                     <?= $e(mb_substr($rv->getComment(), 0, 60)) ?><?= mb_strlen($rv->getComment()) > 60 ? '…' : '' ?>
                                 </span>
@@ -133,7 +136,7 @@ if ($filterStatus !== '') {
                                 <a href="index.php?action=admin_reviews&edit=<?= $rv->getId() ?><?= $filterStatus !== '' ? '&status=' . $e($filterStatus) : '' ?>#admin-review-form"
                                    class="btn btn-sm btn-accent">Modifier</a>
                                 <form method="POST" action="index.php?action=admin_review_delete" class="inline-form"
-                                      data-confirm="Supprimer définitivement cet avis ?">
+                                      data-confirm="Supprimer définitivement ce retour qualité confidentiel ?">
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                     <input type="hidden" name="review_id" value="<?= $rv->getId() ?>">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
@@ -150,7 +153,7 @@ if ($filterStatus !== '') {
 <!-- Formulaire création / modification -->
 <section class="admin-card" id="admin-review-form">
     <div class="admin-card-header">
-        <h2><?= $editReview !== null ? 'Modifier l\'avis #' . $editReview->getId() : 'Créer un avis (collecté au cabinet)' ?></h2>
+        <h2><?= $editReview !== null ? 'Modifier le retour qualité #' . $editReview->getId() : 'Enregistrer un retour qualité confidentiel (collecté au cabinet)' ?></h2>
         <?php if ($editReview !== null): ?>
             <a href="index.php?action=admin_reviews" class="btn btn-sm btn-outline">Annuler</a>
         <?php endif; ?>
@@ -171,7 +174,7 @@ if ($filterStatus !== '') {
         <?php if ($editReview === null): ?>
             <!-- Sélection du rendez-vous uniquement à la création -->
             <div class="form-group span-all">
-                <label for="ar_appt">Rendez-vous terminé (sans avis) *</label>
+                <label for="ar_appt">Rendez-vous terminé (sans retour qualité) *</label>
                 <select id="ar_appt" name="appointment_id" required>
                     <option value="">— Sélectionner un rendez-vous —</option>
                     <?php foreach ($reviewable as $rdv): ?>
@@ -192,19 +195,19 @@ if ($filterStatus !== '') {
         <?php endif; ?>
 
         <div class="form-group">
-            <label for="ar_rating">Note *</label>
+            <label for="ar_rating">Indice qualité interne (accueil, ponctualité, organisation) *</label>
             <select id="ar_rating" name="rating" required data-validate-range="1,5">
-                <option value="5" <?= $fRating === '5' ? 'selected' : '' ?>>5 — Excellent</option>
-                <option value="4" <?= $fRating === '4' ? 'selected' : '' ?>>4 — Très bien</option>
-                <option value="3" <?= $fRating === '3' ? 'selected' : '' ?>>3 — Bien</option>
-                <option value="2" <?= $fRating === '2' ? 'selected' : '' ?>>2 — Passable</option>
-                <option value="1" <?= $fRating === '1' ? 'selected' : '' ?>>1 — Décevant</option>
+                <option value="5" <?= $fRating === '5' ? 'selected' : '' ?>>5/5 — Excellent</option>
+                <option value="4" <?= $fRating === '4' ? 'selected' : '' ?>>4/5 — Très satisfaisant</option>
+                <option value="3" <?= $fRating === '3' ? 'selected' : '' ?>>3/5 — Satisfaisant</option>
+                <option value="2" <?= $fRating === '2' ? 'selected' : '' ?>>2/5 — À améliorer</option>
+                <option value="1" <?= $fRating === '1' ? 'selected' : '' ?>>1/5 — Insatisfaisant</option>
             </select>
             <small class="field-error" aria-live="polite"><?= $e($errors['rating'] ?? '') ?></small>
         </div>
 
         <div class="form-group span-all">
-            <label for="ar_comment">Commentaire * <span class="muted">(10 à 1 000 caractères)</span></label>
+            <label for="ar_comment">Observations confidentielles * <span class="muted">(10 à 1 000 caractères)</span></label>
             <textarea id="ar_comment" name="comment" rows="4" required
                       data-validate-minlen="10" data-validate-maxlen="1000"><?= $e($fComment) ?></textarea>
             <small class="field-error" aria-live="polite"><?= $e($errors['comment'] ?? '') ?></small>
@@ -212,7 +215,7 @@ if ($filterStatus !== '') {
 
         <div class="form-group span-all">
             <button type="submit" class="btn btn-primary">
-                <?= $editReview !== null ? 'Enregistrer la modification' : 'Créer l\'avis' ?>
+                <?= $editReview !== null ? 'Enregistrer la modification' : 'Enregistrer le retour qualité' ?>
             </button>
         </div>
     </form>

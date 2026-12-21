@@ -23,9 +23,6 @@ $initials = '';
 foreach (array_slice(preg_split('/\s+/u', trim($doctor->getFullName() ?: 'MD')), 0, 2) as $word) {
     $initials .= mb_strtoupper(mb_substr($word, 0, 1));
 }
-
-// Nombre d'avis par note : [5 => 3, 4 => 1, ...]
-$ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int => $rv->getRating(), $reviews));
 ?>
 
 <a href="index.php?action=directory" class="back-link">&larr; Retour à l'annuaire</a>
@@ -46,9 +43,9 @@ $ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int =>
             <?php if ($doctor->getDoctorTitle() === 'Pr.'): ?>
                 <span class="badge badge-warning">Professeur</span>
             <?php endif; ?>
-            <?php if ($doctor->getRatingCount() > 0): ?>
-                <a href="#avis" class="rating">★ <?= number_format($doctor->getRatingAverage(), 1, ',') ?> (<?= $doctor->getRatingCount() ?>)<span class="visually-hidden"> avis vérifiés</span></a>
-            <?php endif; ?>
+            <span class="badge badge-success"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Médecin inscrit CNOM</span>
+            <span class="badge badge-info">Tarif CNOM réglementé</span>
+            <a href="#avis" class="badge badge-warning" title="Code de Déontologie Médicale Tunisien — Décret n° 93-1155">Conformité Décret 93-1155 (Pas de notation publique)</a>
         </div>
 
         <h1>
@@ -98,7 +95,7 @@ $ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int =>
     <a href="#presentation" class="is-active"><i class="fa-solid fa-user-doctor" aria-hidden="true"></i> Présentation</a>
     <a href="#actes"><i class="fa-solid fa-stethoscope" aria-hidden="true"></i> Actes &amp; Tarifs</a>
     <a href="#horaires"><i class="fa-regular fa-clock" aria-hidden="true"></i> Horaires &amp; Accès</a>
-    <a href="#avis"><i class="fa-solid fa-star" aria-hidden="true"></i> Avis vérifiés (<?= count($reviews) ?>)</a>
+    <a href="#avis"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Démarche Qualité CNOM</a>
     <a href="#questions"><i class="fa-regular fa-comments" aria-hidden="true"></i> Questions</a>
 </nav>
 
@@ -206,46 +203,37 @@ $ratingCounts = array_count_values(array_map(static fn (ReviewModel $rv): int =>
             <?php endif; ?>
         </section>
 
-        <!-- 4. AVIS VERIFIES -->
+        <!-- 4. DEMARCHE QUALITE & DEONTOLOGIE CNOM -->
         <section class="profile-section" id="avis">
             <div class="section-title">
-                <h2>Avis patients vérifiés</h2>
+                <h2><i class="fa-solid fa-scale-balanced text-red" aria-hidden="true"></i> Démarche Qualité &amp; Déontologie CNOM</h2>
                 <?php if ($reviewableRdv !== null): ?>
-                    <a href="index.php?action=review_form&appointment_id=<?= $reviewableRdv->getId() ?>" class="btn btn-accent btn-sm">Donner mon avis</a>
+                    <a href="index.php?action=review_form&appointment_id=<?= $reviewableRdv->getId() ?>" class="btn btn-accent btn-sm">
+                        <i class="fa-solid fa-lock" aria-hidden="true"></i> Transmettre un retour qualité confidentiel
+                    </a>
                 <?php endif; ?>
             </div>
 
-            <?php if (empty($reviews)): ?>
-                <p class="muted">Aucun avis publié pour l'instant. Seuls les patients ayant terminé un rendez-vous peuvent en laisser un.</p>
-            <?php else: ?>
-                <div class="rating-summary">
-                    <p class="rating-average">
-                        <strong><?= number_format($doctor->getRatingAverage(), 1, ',') ?></strong>
-                        <span class="muted">sur 5, <?= count($reviews) ?> avis</span>
-                    </p>
-                    <ul class="rating-bars">
-                        <?php for ($stars = 5; $stars >= 1; $stars--): ?>
-                            <?php $count = $ratingCounts[$stars] ?? 0; ?>
-                            <li>
-                                <span class="mono"><?= $stars ?>★</span>
-                                <span class="rating-track" aria-hidden="true"><span style="width:<?= (int) round($count / count($reviews) * 100) ?>%"></span></span>
-                                <span class="mono"><?= $count ?><span class="visually-hidden"> avis</span></span>
-                            </li>
-                        <?php endfor; ?>
-                    </ul>
+            <div class="card">
+                <div class="badge-row mb-16">
+                    <span class="badge badge-success">Médecin inscrit CNOM</span>
+                    <span class="badge badge-info">Tarif CNOM réglementé</span>
+                    <span class="badge badge-warning">Conformité Décret 93-1155 (Pas de notation publique)</span>
                 </div>
-
-                <?php foreach ($reviews as $rv): ?>
-                    <article class="review">
-                        <header>
-                            <strong><?= $e($rv->getPatientName()) ?></strong>
-                            <span class="rating" role="img" aria-label="<?= $rv->getRating() ?> sur 5"><?= str_repeat('★', $rv->getRating()) . str_repeat('☆', 5 - $rv->getRating()) ?></span>
-                            <small class="muted">Consultation du <?= $e(FrontController::formatDateFr($rv->getAppointmentDate())) ?></small>
-                        </header>
-                        <p class="prose" dir="auto"><?= $e($rv->getComment()) ?></p>
-                    </article>
-                <?php endforeach; ?>
-            <?php endif; ?>
+                <p class="prose">
+                    Conformément au Code de Déontologie Médicale Tunisien (<strong>Décret n° 93-1155 du 17 mai 1993</strong>),
+                    Rendezvouya ne publie aucune note étoilée ni aucun classement commercial des médecins.
+                </p>
+                <p class="prose">
+                    Les patients ayant effectué une consultation terminée peuvent transmettre un
+                    <strong>Retour Qualité Confidentiel</strong> portant sur l'accueil, la ponctualité et l'organisation du cabinet.
+                    Ce retour demeure strictement privé : il est visible uniquement par le praticien concerné et l'administration qualité,
+                    dans le respect de la loi organique n° 2004-63 (INPDP).
+                </p>
+                <p class="muted">
+                    <a href="index.php?action=legal">En savoir plus sur la conformité CNOM &amp; INPDP &rarr;</a>
+                </p>
+            </div>
         </section>
 
         <!-- 5. QUESTIONS REPONDUES -->

@@ -14,8 +14,12 @@ $isEdit      = $review !== null;
 </div>
 
 <div class="page-header">
-    <h1><?= $isEdit ? 'Modifier mon avis' : 'Donner mon avis' ?></h1>
-    <p>Votre avis sera visible après validation par notre équipe.</p>
+    <div class="badge-row mb-16">
+        <span class="badge badge-info"><i class="fa-solid fa-lock" aria-hidden="true"></i> Confidentiel · Usage interne CNOM</span>
+        <span class="badge badge-warning">Conformité Décret 93-1155 (Pas de publication publique)</span>
+    </div>
+    <h1><?= $isEdit ? 'Modifier mon retour qualité confidentiel' : 'Retour Qualité Confidentiel (Post-Consultation — Usage interne CNOM)' ?></h1>
+    <p>Conformément au Décret n° 93-1155 (CNOM), ce retour n'est jamais publié sous forme de note publique. Il évalue l'accueil, la ponctualité et l'organisation de manière strictement privée pour le praticien et l'administration qualité.</p>
 </div>
 
 <?php require __DIR__ . '/includes/flash.php'; ?>
@@ -53,22 +57,22 @@ $isEdit      = $review !== null;
         ?>
 
         <div class="form-group">
-            <label for="rv_rating">Note *</label>
+            <label for="rv_rating">Indicateur qualité interne (accueil, ponctualité, organisation) *</label>
             <select id="rv_rating" name="rating" required data-validate-range="1,5">
-                <option value="5" <?= $oldRating === '5' ? 'selected' : '' ?>>★★★★★ — Excellent</option>
-                <option value="4" <?= $oldRating === '4' ? 'selected' : '' ?>>★★★★☆ — Très bien</option>
-                <option value="3" <?= $oldRating === '3' ? 'selected' : '' ?>>★★★☆☆ — Bien</option>
-                <option value="2" <?= $oldRating === '2' ? 'selected' : '' ?>>★★☆☆☆ — Passable</option>
-                <option value="1" <?= $oldRating === '1' ? 'selected' : '' ?>>★☆☆☆☆ — Décevant</option>
+                <option value="5" <?= $oldRating === '5' ? 'selected' : '' ?>>5/5 — Excellent (accueil, ponctualité et organisation)</option>
+                <option value="4" <?= $oldRating === '4' ? 'selected' : '' ?>>4/5 — Très satisfaisant</option>
+                <option value="3" <?= $oldRating === '3' ? 'selected' : '' ?>>3/5 — Satisfaisant</option>
+                <option value="2" <?= $oldRating === '2' ? 'selected' : '' ?>>2/5 — À améliorer</option>
+                <option value="1" <?= $oldRating === '1' ? 'selected' : '' ?>>1/5 — Insatisfaisant</option>
             </select>
             <small class="field-error" aria-live="polite"><?= $e($errors['rating'] ?? '') ?></small>
         </div>
 
         <div class="form-group">
-            <label for="rv_comment">Commentaire * <span class="muted">(10 à 1 000 caractères)</span></label>
+            <label for="rv_comment">Observations confidentielles (accueil, ponctualité, organisation) * <span class="muted">(10 à 1 000 caractères)</span></label>
             <textarea id="rv_comment" name="comment" rows="5" required
                       data-validate-minlen="10" data-validate-maxlen="1000"
-                      placeholder="Décrivez votre expérience avec ce médecin..."><?= $e($oldComment) ?></textarea>
+                      placeholder="Partagez vos observations privées sur l'accueil, la ponctualité et l'organisation du cabinet..."><?= $e($oldComment) ?></textarea>
             <small class="field-error" aria-live="polite"><?= $e($errors['comment'] ?? '') ?></small>
         </div>
 
@@ -79,7 +83,7 @@ $isEdit      = $review !== null;
         <div class="action-row">
             <a href="index.php?action=user_space&tab=avis" class="btn btn-outline">Annuler</a>
             <button type="submit" class="btn btn-primary">
-                <?= $isEdit ? 'Enregistrer la modification' : 'Envoyer mon avis' ?>
+                <?= $isEdit ? 'Enregistrer la modification' : 'Transmettre le retour qualité confidentiel' ?>
             </button>
         </div>
     </form>
