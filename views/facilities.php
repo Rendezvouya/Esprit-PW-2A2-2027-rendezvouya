@@ -100,6 +100,42 @@ $hasActiveFilters = $filterType !== '' || $filterGov !== '' || $filterQuery !== 
     établissement<?= count($facilities) > 1 ? 's' : '' ?> trouvé<?= count($facilities) > 1 ? 's' : '' ?>
 </p>
 
+<?php if (!empty($facilities)): ?>
+<!-- Carte interactive des établissements de santé -->
+<section class="card mb-24" aria-label="Carte interactive des établissements de santé">
+    <div class="map-card-header">
+        <div>
+            <h2 style="margin:0;">
+                <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+                Carte des cliniques, pharmacies et laboratoires
+            </h2>
+            <small id="facilities-map-status" class="muted">
+                Repères colorés par type d'établissement — cliquez sur un marqueur pour voir les détails.
+            </small>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button type="button" id="btn-facilities-locate" class="btn btn-outline btn-sm">
+                <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
+                Autour de moi (GPS)
+            </button>
+            <button type="button" id="btn-toggle-facilities-map" class="btn btn-outline btn-sm" aria-expanded="true" aria-controls="facilities-map-panel">
+                <i class="fa-solid fa-map" aria-hidden="true"></i>
+                <span class="js-toggle-label">Masquer la carte</span>
+            </button>
+        </div>
+    </div>
+    <div id="facilities-map-panel">
+        <div id="facilities-map" class="mini-map" role="region" aria-label="Carte des établissements de santé en Tunisie"></div>
+        <div class="map-legend">
+            <span><span class="legend-dot" style="background:#991b1b;"></span> Cliniques</span>
+            <span><span class="legend-dot" style="background:#dc2626;"></span> Pharmacies</span>
+            <span><span class="legend-dot" style="background:#1e3a5f;"></span> Laboratoires</span>
+            <span><span class="legend-dot" style="background:#0f172a;"></span> Votre position GPS</span>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
+
 <!-- Liste des établissements -->
 <?php if (empty($facilities)): ?>
     <div class="empty-state">
@@ -114,20 +150,31 @@ $hasActiveFilters = $filterType !== '' || $filterGov !== '' || $filterQuery !== 
             $hasCoords = $fac->getLatitude() !== null && $fac->getLongitude() !== null;
             $mapUrl    = $hasCoords
                 ? sprintf(
-                    'https://www.openstreetmap.org/?mlat=%s&mlon=%s#map=16/%s/%s',
-                    rawurlencode((string) $fac->getLatitude()),
-                    rawurlencode((string) $fac->getLongitude()),
+                    'https://www.google.com/maps/dir/?api=1&destination=%s,%s',
                     rawurlencode((string) $fac->getLatitude()),
                     rawurlencode((string) $fac->getLongitude())
                 )
-                : 'https://www.openstreetmap.org/search?query=' . rawurlencode($fac->getAddress() . ', ' . $fac->getGovernorate() . ', Tunisie');
+                : 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($fac->getAddress() . ', ' . $fac->getGovernorate() . ', Tunisie');
             ?>
             <article class="card item-card"
-                     data-search="<?= $e($fac->getName() . ' ' . $typeLabel . ' ' . $fac->getGovernorate() . ' ' . $fac->getAddress() . ' ' . $fac->getDescription()) ?>">
+                     data-search="<?= $e($fac->getName() . ' ' . $typeLabel . ' ' . $fac->getGovernorate() . ' ' . $fac->getAddress() . ' ' . $fac->getDescription()) ?>"
+                     data-lat="<?= $hasCoords ? $e((string) $fac->getLatitude()) : '' ?>"
+                     data-lng="<?= $hasCoords ? $e((string) $fac->getLongitude()) : '' ?>"
+                     data-name="<?= $e($fac->getName()) ?>"
+                     data-type="<?= $e($fac->getType()) ?>"
+                     data-type-label="<?= $e($typeLabel) ?>"
+                     data-phone="<?= $e($fac->getPhone()) ?>"
+                     data-hours="<?= $e($fac->getOpeningHours()) ?>"
+                     data-addr="<?= $e($fac->getAddress()) ?>"
+                     data-gov="<?= $e($fac->getGovernorate()) ?>"
+                     data-cnam="<?= $fac->acceptsCnam() ? '1' : '0' ?>"
+                     data-open247="<?= $fac->isOpen247() ? '1' : '0' ?>"
+                     data-emergency="<?= $fac->hasEmergency() ? '1' : '0' ?>">
 
                 <div class="badge-row">
                     <span class="badge"><?= $e($typeLabel) ?></span>
                     <span class="badge"><?= $e($fac->getGovernorate()) ?></span>
+                    <span class="distance-badge js-distance-badge is-hidden"></span>
                     <?php if ($fac->acceptsCnam()): ?>
                         <span class="badge badge-success">CNAM</span>
                     <?php endif; ?>

@@ -36,6 +36,7 @@ foreach ($doctors as $doc) {
         'specialty'   => $doc->getSpecialty() ?: 'Médecine Générale',
         'governorate' => $doc->getGovernorate(),
         'address'     => $doc->getAddress(),
+        'cnam'        => $doc->getCnamMode(),
         'fee'         => (int) round($tariff['fee']),
         'lat'         => $doc->getLatitude(),
         'lng'         => $doc->getLongitude(),
@@ -176,8 +177,8 @@ $filterUrl = static fn (array $changes): string => 'index.php?' . http_build_que
          data-user-lng="<?= $e((string) ($userLng ?? 10.1815)) ?>"
          data-has-gps="<?= !empty($hasGps) ? '1' : '0' ?>"></div>
     <div class="map-legend">
-        <span><span class="legend-dot legend-dot--user"></span> Votre position</span>
-        <span><span class="legend-dot legend-dot--doctor"></span> Cabinets médicaux (cliquez sur un point vert pour voir le médecin)</span>
+        <span><span class="legend-dot" style="background:#0f172a;"></span> Votre position</span>
+        <span><span class="legend-dot legend-dot--doctor"></span> Cabinets médicaux (cliquez sur un repère rouge pour voir le médecin)</span>
     </div>
 </section>
 
@@ -208,8 +209,8 @@ $filterUrl = static fn (array $changes): string => 'index.php?' . http_build_que
                 'feeCode'     => $tariff['code'],
                 'cnam'        => $doc->getCnamMode(),
                 'tele'        => $doc->isTeleconsultation(),
-                'rating'      => $doc->getRatingCount() > 0 ? number_format($doc->getRatingAverage(), 1, ',') : '',
-                'ratingCount' => $doc->getRatingCount(),
+                'rating'      => '',
+                'ratingCount' => 0,
                 'governorate' => $doc->getGovernorate(),
             ], JSON_UNESCAPED_UNICODE);
             ?>
@@ -237,10 +238,10 @@ $filterUrl = static fn (array $changes): string => 'index.php?' . http_build_que
                             <div class="doctor-meta">
                                 <span class="badge badge-info"><?= $e($spec) ?></span>
                                 <span class="badge"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <?= $e($doc->getGovernorate()) ?></span>
+                                <span class="badge badge-success" title="Médecin inscrit au Conseil National de l'Ordre des Médecins de Tunisie">
+                                    <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Inscrit CNOM · Vérifié
+                                </span>
                                 <span class="distance-badge js-distance-badge is-hidden"></span>
-                                <?php if ($doc->getRatingCount() > 0): ?>
-                                    <span class="rating" title="Moyenne des avis vérifiés">★ <?= number_format($doc->getRatingAverage(), 1, ',') ?> (<?= $doc->getRatingCount() ?>)</span>
-                                <?php endif; ?>
                             </div>
                             <p class="doctor-phone">
                                 <i class="fa-solid fa-phone" aria-hidden="true"></i> <?= $e($doc->getPhone() ?: 'Non renseigné') ?>
@@ -264,7 +265,7 @@ $filterUrl = static fn (array $changes): string => 'index.php?' . http_build_que
                 </div>
                 <div class="action-row">
                     <a href="index.php?action=doctor_profile&id=<?= $docId ?>" class="btn btn-outline btn-sm">
-                        <i class="fa-solid fa-id-card" aria-hidden="true"></i> Profil, diplômes et avis
+                        <i class="fa-solid fa-id-card" aria-hidden="true"></i> Profil et diplômes
                     </a>
                     <button type="button" class="btn btn-outline btn-sm js-compare" aria-pressed="false" data-doctor="<?= $e($compareJson) ?>" hidden>
                         <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> <span>Comparer</span>

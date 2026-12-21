@@ -76,6 +76,41 @@ $govQuery = $filterGov !== '' ? '&governorate=' . urlencode($filterGov) : '';
     <?php endif; ?>
 </p>
 
+<?php if (!empty($duties)): ?>
+<!-- Carte interactive des pharmacies de garde -->
+<section class="card mb-24" aria-label="Carte interactive des pharmacies de garde">
+    <div class="map-card-header">
+        <div>
+            <h2 style="margin:0;">
+                <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+                Carte interactive des pharmacies de garde
+            </h2>
+            <small id="pharmacies-map-status" class="muted">
+                Cliquez sur un repère rouge pour voir les horaires, appeler ou lancer l'itinéraire.
+            </small>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button type="button" id="btn-pharmacies-locate" class="btn btn-outline btn-sm">
+                <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
+                Trier autour de moi (GPS)
+            </button>
+            <button type="button" id="btn-toggle-pharmacies-map" class="btn btn-outline btn-sm" aria-expanded="true" aria-controls="pharmacies-map-panel">
+                <i class="fa-solid fa-map" aria-hidden="true"></i>
+                <span class="js-toggle-label">Masquer la carte</span>
+            </button>
+        </div>
+    </div>
+    <div id="pharmacies-map-panel">
+        <div id="pharmacies-map" class="mini-map" role="region" aria-label="Carte des pharmacies de garde en Tunisie"></div>
+        <div class="map-legend">
+            <span><span class="legend-dot" style="background:#dc2626;"></span> Garde de jour</span>
+            <span><span class="legend-dot" style="background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,0.28);"></span> Garde de nuit (radar actif)</span>
+            <span><span class="legend-dot" style="background:#0f172a;"></span> Votre position GPS</span>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
+
 <!-- Cartes des pharmacies de garde -->
 <?php if (empty($duties)): ?>
     <div class="empty-state">
@@ -83,29 +118,37 @@ $govQuery = $filterGov !== '' ? '&governorate=' . urlencode($filterGov) : '';
         <a href="index.php?action=pharmacies&when=<?= $e($when) ?>" class="btn btn-outline">Voir tous les gouvernorats</a>
     </div>
 <?php else: ?>
-    <div class="grid-3">
+    <div class="grid-3" id="pharmacies-cards-grid">
         <?php foreach ($duties as $duty): ?>
             <?php
             $isNight   = $duty->getDutyType() === 'nuit';
             $typeLabel = FacilityController::DUTY_TYPES[$duty->getDutyType()] ?? $duty->getDutyType();
             $hasCoords = $duty->getLatitude() !== null && $duty->getLongitude() !== null;
+            $hoursText = $duty->getStartTime() . ' – ' . $duty->getEndTime() . ' (' . $duty->getDutyDate() . ')';
             $mapUrl    = $hasCoords
                 ? sprintf(
-                    'https://www.openstreetmap.org/?mlat=%s&mlon=%s#map=16/%s/%s',
-                    rawurlencode((string) $duty->getLatitude()),
-                    rawurlencode((string) $duty->getLongitude()),
+                    'https://www.google.com/maps/dir/?api=1&destination=%s,%s',
                     rawurlencode((string) $duty->getLatitude()),
                     rawurlencode((string) $duty->getLongitude())
                 )
-                : 'https://www.openstreetmap.org/search?query=' . rawurlencode($duty->getAddress() . ', ' . $duty->getGovernorate() . ', Tunisie');
+                : 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($duty->getAddress() . ', ' . $duty->getGovernorate() . ', Tunisie');
             ?>
-            <article class="duty-card">
+            <article class="duty-card"
+                     data-lat="<?= $hasCoords ? $e((string) $duty->getLatitude()) : '' ?>"
+                     data-lng="<?= $hasCoords ? $e((string) $duty->getLongitude()) : '' ?>"
+                     data-name="<?= $e($duty->getFacilityName()) ?>"
+                     data-type="<?= $e($duty->getDutyType()) ?>"
+                     data-phone="<?= $e($duty->getPhone()) ?>"
+                     data-hours="<?= $e($hoursText) ?>"
+                     data-addr="<?= $e($duty->getAddress()) ?>"
+                     data-gov="<?= $e($duty->getGovernorate()) ?>">
                 <div class="badge-row">
                     <span class="open-until">
                         <span class="live-radar-pulse <?= $isNight ? 'live-radar-pulse--coral' : '' ?>" aria-hidden="true"></span>
                         <?= $e($typeLabel) ?>
                     </span>
                     <span class="badge"><?= $e($duty->getGovernorate()) ?></span>
+                    <span class="distance-badge js-distance-badge is-hidden"></span>
                 </div>
 
                 <h3><?= $e($duty->getFacilityName()) ?></h3>
