@@ -19,13 +19,20 @@ $errors = $errors ?? [];
 $flashSuccess = $flashSuccess ?? '';
 $old = $old ?? [];
 
+$todayStr = date('Y-m-d');
 $countTotal = count($appointments);
+$countToday = 0;
 $countConfirmed = 0;
 $countPending = 0;
+$countCompleted = 0;
 foreach ($appointments as $a) {
-    if ($a->getStatus() === 'confirmed') $countConfirmed++;
-    if ($a->getStatus() === 'pending') $countPending++;
+    $st = $a->getStatus();
+    if ($a->getAppointmentDate() === $todayStr && $st !== 'cancelled') $countToday++;
+    if ($st === 'confirmed') $countConfirmed++;
+    if ($st === 'pending') $countPending++;
+    if ($st === 'completed') $countCompleted++;
 }
+$countFiches = count($cabinetFiches);
 $tariffInfo = AuthController::getRegulatedConsultationFee($doctor->getSpecialty());
 $durationMin = FrontController::getSpecialtyDurationMinutes($doctor->getSpecialty());
 
@@ -37,53 +44,242 @@ foreach ($cabinetFiches as $f) {
         break;
     }
 }
+
+$statusLabels = [
+    'confirmed' => ['Confirmé', 'badge-success'],
+    'pending'   => ['En attente', 'badge-warning'],
+    'completed' => ['Terminé', 'badge-info'],
+    'cancelled' => ['Annulé', 'badge-danger'],
+];
 ?>
-<div class="page-header">
-    <div>
-        <h1>Mon Cabinet Médical</h1>
-        <p>
-            <?= $e($doctor->getDisplayName()) ?> &bull;
-            <strong><?= $e($doctor->getSpecialty() ?: 'Médecine Générale') ?></strong> &bull;
-            Tarif CNOM <?= $e($tariffInfo['code']) ?> : <strong><?= number_format((float) $tariffInfo['fee'], 0) ?> TND</strong> &bull;
-            Durée séance : <strong><?= $durationMin ?> min</strong>
-        </p>
+<style>
+.doc-banner {
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 65%, #fef2f2 100%);
+    border: 1px solid var(--border);
+    border-top: 4px solid #b91c1c;
+    border-radius: var(--radius);
+    padding: 1.45rem 1.65rem;
+    box-shadow: var(--shadow-card);
+    margin-bottom: 1.4rem;
+}
+.doc-banner-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.15rem;
+}
+.doc-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #b91c1c;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    margin-bottom: 0.45rem;
+}
+.doc-banner h1 {
+    margin: 0 0 0.3rem;
+    font-size: clamp(1.4rem, 2.5vw, 1.85rem);
+}
+.doc-meta-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.35rem;
+}
+.doc-meta-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+    background: #ffffff;
+    border: 1px solid var(--border);
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+}
+.doc-meta-chip i { color: #b91c1c; }
+.doc-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.9rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--border);
+}
+.doc-kpi {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+.doc-kpi-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #fef2f2;
+    color: #b91c1c;
+    display: grid;
+    place-items: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+.doc-kpi-icon--warn  { background: #fffbeb; color: #b45309; }
+.doc-kpi-icon--ok    { background: #f0fdf4; color: #15803d; }
+.doc-kpi-icon--info  { background: #f0f9ff; color: #0369a1; }
+.doc-kpi-num {
+    font-size: 1.45rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--text);
+}
+.doc-kpi-lbl {
+    font-size: 0.77rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
+}
+.cnom-cabinet-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    background: #ffffff;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #b91c1c;
+    border-radius: var(--radius-sm);
+    padding: 0.85rem 1rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 1.4rem;
+}
+.cnom-cabinet-notice i {
+    color: #b91c1c;
+    margin-top: 0.15rem;
+    flex-shrink: 0;
+}
+.doc-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+.doc-search-box {
+    max-width: 300px;
+    width: 100%;
+}
+.allergy-pill {
+    display: inline-block;
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    padding: 0.15rem 0.5rem;
+    font-weight: 600;
+    font-size: 0.82rem;
+}
+@media (max-width: 960px) {
+    .doc-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+    .doc-kpi-strip { grid-template-columns: 1fr; }
+    .doc-banner { padding: 1.15rem; }
+}
+</style>
+
+<!-- POSTE DE TRAVAIL CLINIQUE — EN-TETE & KPI -->
+<section class="doc-banner" aria-labelledby="doctor-space-title">
+    <div class="doc-banner-top">
+        <div>
+            <span class="doc-eyebrow"><i class="fa-solid fa-stethoscope" aria-hidden="true"></i> Poste Clinique Praticien</span>
+            <h1 id="doctor-space-title">Cabinet <?= $e($doctor->getDisplayName()) ?></h1>
+            <div class="doc-meta-chips">
+                <span class="doc-meta-chip"><i class="fa-solid fa-user-doctor" aria-hidden="true"></i> <?= $e($doctor->getSpecialty() ?: 'Médecine Générale') ?></span>
+                <span class="doc-meta-chip"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Tarif CNOM <?= $e($tariffInfo['code']) ?> : <strong class="mono"><?= number_format((float) $tariffInfo['fee'], 0) ?> TND</strong></span>
+                <span class="doc-meta-chip"><i class="fa-regular fa-clock" aria-hidden="true"></i> Séance : <strong class="mono"><?= $durationMin ?> min</strong></span>
+            </div>
+        </div>
+        <div class="action-row">
+            <a href="index.php?action=medication_form" class="btn btn-primary btn-sm btn-pill">
+                <i class="fa-solid fa-pills" aria-hidden="true"></i> Ajouter un médicament
+            </a>
+            <a href="index.php?action=questions" class="btn btn-outline btn-sm btn-pill">
+                <i class="fa-solid fa-comments-dollar" aria-hidden="true"></i> Répondre aux questions
+            </a>
+            <a href="index.php?action=doctor_profile&id=<?= $doctor->getId() ?>" class="btn btn-outline btn-sm btn-pill">
+                <i class="fa-solid fa-id-card" aria-hidden="true"></i> Mon profil public
+            </a>
+        </div>
     </div>
-    <a href="index.php?action=doctor_profile&id=<?= $doctor->getId() ?>" class="btn btn-outline btn-sm">
-        <i class="fa-solid fa-id-card" aria-hidden="true"></i> Mon profil public
-    </a>
+
+    <div class="doc-kpi-strip">
+        <div class="doc-kpi">
+            <div class="doc-kpi-icon"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i></div>
+            <div>
+                <div class="doc-kpi-num mono"><?= $countToday ?></div>
+                <div class="doc-kpi-lbl">RDV aujourd'hui</div>
+            </div>
+        </div>
+        <div class="doc-kpi">
+            <div class="doc-kpi-icon doc-kpi-icon--warn"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></div>
+            <div>
+                <div class="doc-kpi-num mono"><?= $countPending ?></div>
+                <div class="doc-kpi-lbl">En attente de confirmation</div>
+            </div>
+        </div>
+        <div class="doc-kpi">
+            <div class="doc-kpi-icon doc-kpi-icon--ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></div>
+            <div>
+                <div class="doc-kpi-num mono"><?= $countCompleted ?></div>
+                <div class="doc-kpi-lbl">Consultations terminées</div>
+            </div>
+        </div>
+        <div class="doc-kpi">
+            <div class="doc-kpi-icon doc-kpi-icon--info"><i class="fa-solid fa-folder-medical" aria-hidden="true"></i></div>
+            <div>
+                <div class="doc-kpi-num mono"><?= $countFiches ?></div>
+                <div class="doc-kpi-lbl">Fiches patients actives</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- NOTICE DE CONFIDENTIALITE CNOM -->
+<div class="cnom-cabinet-notice" role="note">
+    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+    <div>
+        <strong>Confidentialité CNOM &amp; Retours Qualité :</strong> conformément au Code de déontologie médicale tunisien, les retours qualité patients sont <strong>strictement privés au cabinet</strong> et ne font l'objet d'aucun classement public concurrentiel.
+    </div>
 </div>
 
 <?php require __DIR__ . '/includes/flash.php'; ?>
 
 <!-- SOUS-ONGLETS DU CABINET (UNIQUE NAVIGATION INTERNE) -->
-<div class="cabinet-tabs mb-24" role="tablist">
-    <a href="index.php?action=doctor_space&tab=agenda" class="btn <?= $doctorTab === 'agenda' ? 'btn-primary' : 'btn-outline' ?>">
-        <i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Mon Agenda (<?= $countTotal ?>)
+<nav class="space-tabs" aria-label="Navigation du cabinet médical">
+    <a href="index.php?action=doctor_space&tab=agenda" <?= $doctorTab === 'agenda' ? 'aria-current="page"' : '' ?>>
+        <i class="fa-solid fa-calendar-days" aria-hidden="true" style="margin-right:0.35rem;"></i> Mon Agenda &amp; Salle d'attente <span class="mono">(<?= $countTotal ?>)</span>
     </a>
-    <a href="index.php?action=doctor_space&tab=fiches" class="btn <?= $doctorTab === 'fiches' ? 'btn-primary' : 'btn-outline' ?>">
-        <i class="fa-solid fa-folder-medical" aria-hidden="true"></i> Fiches Patients (<?= count($cabinetFiches) ?>)
+    <a href="index.php?action=doctor_space&tab=fiches" <?= $doctorTab === 'fiches' ? 'aria-current="page"' : '' ?>>
+        <i class="fa-solid fa-folder-medical" aria-hidden="true" style="margin-right:0.35rem;"></i> Fiches Patients <span class="mono">(<?= $countFiches ?>)</span>
     </a>
-    <a href="index.php?action=doctor_space&tab=secretary" class="btn <?= $doctorTab === 'secretary' ? 'btn-primary' : 'btn-outline' ?>">
-        <i class="fa-solid fa-user-tie" aria-hidden="true"></i> Ma Secrétaire (<?= count($secretaries) ?>)
+    <a href="index.php?action=doctor_space&tab=secretary" <?= $doctorTab === 'secretary' ? 'aria-current="page"' : '' ?>>
+        <i class="fa-solid fa-user-tie" aria-hidden="true" style="margin-right:0.35rem;"></i> Ma Secrétaire &amp; Recrutement <span class="mono">(<?= count($secretaries) ?>)</span>
     </a>
-</div>
+</nav>
 
 <?php if ($doctorTab === 'agenda'): ?>
-    <div class="grid-3 mb-24">
-        <div class="card">
-            <div class="muted" style="font-size:0.8rem;font-weight:600;">TOTAL RENDEZ-VOUS</div>
-            <div style="font-size:1.6rem;font-weight:700;margin-top:0.2rem;"><?= $countTotal ?></div>
-        </div>
-        <div class="card">
-            <div class="muted" style="font-size:0.8rem;font-weight:600;">CONFIRMÉS</div>
-            <div style="font-size:1.6rem;font-weight:700;margin-top:0.2rem;color:var(--success);"><?= $countConfirmed ?></div>
-        </div>
-        <div class="card">
-            <div class="muted" style="font-size:0.8rem;font-weight:600;">EN ATTENTE</div>
-            <div style="font-size:1.6rem;font-weight:700;margin-top:0.2rem;color:var(--warning);"><?= $countPending ?></div>
-        </div>
-    </div>
-
     <?php
     $calendarAction = 'doctor_space';
     $calendarRole = 'doctor';
@@ -91,9 +287,24 @@ foreach ($cabinetFiches as $f) {
     ?>
 
     <section class="card">
-        <h2>Patients ayant réservé un rendez-vous</h2>
+        <div class="doc-toolbar">
+            <div>
+                <h2 style="margin:0;">File des patients &amp; Salle d'attente</h2>
+                <small class="muted">Confirmés : <strong class="mono"><?= $countConfirmed ?></strong> &bull; En attente : <strong class="mono"><?= $countPending ?></strong> &bull; Affichés : <strong class="mono" data-live-count><?= $countTotal ?></strong></small>
+            </div>
+            <?php if (!empty($appointments)): ?>
+                <div class="doc-search-box">
+                    <label for="doc-rdv-filter" class="visually-hidden">Filtrer les rendez-vous</label>
+                    <input type="search" id="doc-rdv-filter" data-live-filter="#doc-rdv-tbody" placeholder="Filtrer par patient, motif, statut...">
+                </div>
+            <?php endif; ?>
+        </div>
+
         <?php if (empty($appointments)): ?>
-            <p class="muted">Aucun patient n'a encore réservé de créneau avec vous.</p>
+            <div class="empty-state">
+                <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                <p class="muted">Aucun patient n'a encore réservé de créneau avec vous.</p>
+            </div>
         <?php else: ?>
             <div tabindex="0" role="region" aria-label="Agenda des rendez-vous patients" class="table-wrapper">
                 <table>
@@ -106,33 +317,39 @@ foreach ($cabinetFiches as $f) {
                             <th scope="col">Mettre à jour</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="doc-rdv-tbody">
                         <?php foreach ($appointments as $rdv): ?>
                             <?php
                             $st = $rdv->getStatus();
-                            $badgeClass = match ($st) {
-                                'confirmed' => 'badge-success',
-                                'pending'   => 'badge-warning',
-                                'cancelled' => 'badge-danger',
-                                default     => 'badge-info',
-                            };
+                            [$stLabel, $badgeClass] = $statusLabels[$st] ?? [$st, 'badge-info'];
+                            $searchBlob = trim($rdv->getPatientName() . ' ' . $rdv->getAppointmentDate() . ' ' . $rdv->getVisitReason() . ' ' . $stLabel . ' ' . $st);
                             ?>
-                            <tr>
-                                <th scope="row"><?= $e($rdv->getPatientName()) ?></th>
-                                <td data-label="Date & Heure"><strong><?= $e($rdv->getAppointmentDate()) ?></strong> à <?= $e($rdv->getAppointmentTime()) ?></td>
-                                <td data-label="Motif"><?= $e($rdv->getVisitReason()) ?><?php if ($rdv->getNotes() !== ''): ?><small class="rdv-notes muted"><?= $e($rdv->getNotes()) ?></small><?php endif; ?></td>
-                                <td data-label="Statut"><span class="badge <?= $badgeClass ?>"><?= $e($st) ?></span></td>
+                            <tr data-search="<?= $e($searchBlob) ?>">
+                                <th scope="row">
+                                    <strong><bdi><?= $e($rdv->getPatientName()) ?></bdi></strong>
+                                    <?php if ($rdv->getAppointmentDate() === $todayStr): ?>
+                                        <span class="badge badge-danger" style="margin-left:0.35rem;">Aujourd'hui</span>
+                                    <?php endif; ?>
+                                </th>
+                                <td data-label="Date & Heure"><strong class="mono"><?= $e($rdv->getAppointmentDate()) ?></strong> à <span class="mono"><?= $e($rdv->getAppointmentTime()) ?></span></td>
+                                <td data-label="Motif">
+                                    <?= $e($rdv->getVisitReason()) ?>
+                                    <?php if ($rdv->getNotes() !== ''): ?>
+                                        <small class="rdv-notes muted"><?= $e($rdv->getNotes()) ?></small>
+                                    <?php endif; ?>
+                                </td>
+                                <td data-label="Statut"><span class="badge <?= $badgeClass ?>"><?= $e($stLabel) ?></span></td>
                                 <td data-label="Mettre à jour">
                                     <form method="POST" action="index.php?action=doctor_rdv_status" class="inline-form">
                                         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                         <input type="hidden" name="appointment_id" value="<?= $rdv->getId() ?>">
-                                        <select name="status" style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;">
+                                        <select name="status" style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;" aria-label="Statut du rendez-vous">
                                             <option value="confirmed" <?= $st === 'confirmed' ? 'selected' : '' ?>>Confirmé</option>
                                             <option value="pending" <?= $st === 'pending' ? 'selected' : '' ?>>En attente</option>
                                             <option value="completed" <?= $st === 'completed' ? 'selected' : '' ?>>Terminé</option>
                                             <option value="cancelled" <?= $st === 'cancelled' ? 'selected' : '' ?>>Annulé</option>
                                         </select>
-                                        <button type="submit" class="btn btn-outline btn-sm">Enregistrer</button>
+                                        <button type="submit" class="btn btn-primary btn-sm">Enregistrer</button>
                                     </form>
                                 </td>
                             </tr>
@@ -147,12 +364,12 @@ foreach ($cabinetFiches as $f) {
     <!-- VUE MAITRE-DETAIL : RECHERCHE & LISTE COMPACTE A GAUCHE, FICHE COMPLETE A DROITE -->
     <div class="fiche-master-detail mb-24">
         <aside class="card">
-            <h2 style="margin-bottom:0.75rem;">Rechercher un patient</h2>
+            <h2 style="margin-bottom:0.75rem;"><i class="fa-solid fa-magnifying-glass" aria-hidden="true" style="color:var(--primary);margin-right:0.35rem;"></i>Rechercher un patient</h2>
             <form method="GET" action="index.php" class="inline-form mb-16" style="width:100%;">
                 <input type="hidden" name="action" value="doctor_space">
                 <input type="hidden" name="tab" value="fiches">
                 <input type="text" name="fq" value="<?= $e($ficheSearch) ?>" placeholder="Nom, tél ou email..." style="flex:1;">
-                <button type="submit" class="btn btn-primary btn-sm">
+                <button type="submit" class="btn btn-primary btn-sm" aria-label="Rechercher">
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 </button>
             </form>
@@ -214,17 +431,17 @@ foreach ($cabinetFiches as $f) {
 
         <section class="card">
             <?php if ($selectedFiche === null): ?>
-                <div style="text-align:center;padding:2.5rem 1rem;" class="muted">
-                    <i class="fa-solid fa-folder-open" style="font-size:2rem;margin-bottom:0.75rem;display:block;" aria-hidden="true"></i>
+                <div class="empty-state">
+                    <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
                     <strong>Sélectionnez un patient à gauche</strong>
-                    <p style="margin:0.35rem 0 0;font-size:0.88rem;">Cliquez sur le nom d'un patient pour consulter sa fiche complète et rédiger une ordonnance.</p>
+                    <p class="muted" style="margin:0.35rem 0 0;font-size:0.88rem;">Cliquez sur le nom d'un patient pour consulter son dossier clinique et rédiger une ordonnance.</p>
                 </div>
             <?php else: ?>
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;flex-wrap:wrap;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;flex-wrap:wrap;margin-bottom:1rem;padding-bottom:0.85rem;border-bottom:1px solid var(--border);">
                     <div>
                         <h2 style="margin:0 0 0.25rem;"><?= $e($selectedFiche['patient_name']) ?></h2>
                         <small class="muted">
-                            <?= $e($selectedFiche['patient_phone'] ?: '—') ?> &bull;
+                            <span class="mono"><?= $e($selectedFiche['patient_phone'] ?: '—') ?></span> &bull;
                             <?= $e($selectedFiche['patient_email']) ?> &bull;
                             <?= $e($selectedFiche['patient_gov']) ?>
                         </small>
@@ -233,9 +450,22 @@ foreach ($cabinetFiches as $f) {
                 </div>
 
                 <div class="grid-3 mb-16" style="font-size:0.88rem;">
-                    <div class="history-item"><strong>Groupe sanguin</strong><br><?= $e($selectedFiche['blood_group'] ?: 'Non renseigné') ?></div>
-                    <div class="history-item"><strong>Allergies</strong><br><?= $e($selectedFiche['allergies'] ?: 'Aucune') ?></div>
-                    <div class="history-item"><strong>Antécédents</strong><br><?= $e($selectedFiche['chronic_conditions'] ?: 'Aucun') ?></div>
+                    <div class="history-item">
+                        <strong class="muted" style="font-size:0.75rem;text-transform:uppercase;">Groupe sanguin</strong><br>
+                        <strong class="mono" style="font-size:1rem;color:#b91c1c;"><?= $e($selectedFiche['blood_group'] ?: 'Non renseigné') ?></strong>
+                    </div>
+                    <div class="history-item">
+                        <strong class="muted" style="font-size:0.75rem;text-transform:uppercase;">Allergies</strong><br>
+                        <?php if (!empty($selectedFiche['allergies'])): ?>
+                            <span class="allergy-pill"><?= $e($selectedFiche['allergies']) ?></span>
+                        <?php else: ?>
+                            <span>Aucune</span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="history-item">
+                        <strong class="muted" style="font-size:0.75rem;text-transform:uppercase;">Antécédents</strong><br>
+                        <?= $e($selectedFiche['chronic_conditions'] ?: 'Aucun') ?>
+                    </div>
                 </div>
 
                 <?php if (!empty($selectedFiche['admin_notes'])): ?>
@@ -248,9 +478,9 @@ foreach ($cabinetFiches as $f) {
                 <?php else: ?>
                     <div class="form-stack mb-24">
                         <?php foreach ($selectedFiche['entries'] as $en): ?>
-                            <div class="history-item">
+                            <div class="history-item" style="border-left:3px solid #b91c1c;">
                                 <div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
-                                    <span class="badge badge-success"><?= $e($en['visit_date']) ?></span>
+                                    <span class="badge badge-success mono"><?= $e($en['visit_date']) ?></span>
                                     <small class="muted"><?= $e($en['vitals']) ?></small>
                                 </div>
                                 <div style="margin-top:0.35rem;"><strong>Diagnostic :</strong> <?= $e($en['diagnosis']) ?></div>
@@ -299,16 +529,16 @@ foreach ($cabinetFiches as $f) {
     <div class="grid-2 mb-24">
         <!-- GAUCHE : SECRETAIRE ACTUELLE + RATTACHEMENT PAR EMAIL -->
         <section class="card">
-            <h2><i class="fa-solid fa-user-tie" aria-hidden="true"></i> Ma Secrétaire Actuelle</h2>
+            <h2><i class="fa-solid fa-user-tie" aria-hidden="true" style="color:var(--primary);margin-right:0.35rem;"></i>Ma Secrétaire Actuelle</h2>
             <?php if (empty($secretaries)): ?>
                 <p class="muted">Aucune secrétaire rattachée à votre cabinet pour le moment.</p>
             <?php else: ?>
                 <ul class="history-list mb-16">
                     <?php foreach ($secretaries as $sec): ?>
-                        <li class="history-item" style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+                        <li class="history-item" style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;border-left:3px solid #15803d;">
                             <div>
                                 <strong><?= $e($sec->getFullName()) ?></strong><br>
-                                <small class="muted"><?= $e($sec->getEmail()) ?> &bull; <?= $e($sec->getPhone() ?: '—') ?></small>
+                                <small class="muted"><?= $e($sec->getEmail()) ?> &bull; <span class="mono"><?= $e($sec->getPhone() ?: '—') ?></span></small>
                             </div>
                             <form method="POST" action="index.php?action=doctor_remove_secretary" data-confirm="Révoquer l'accès de cette secrétaire ?">
                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
@@ -378,7 +608,7 @@ foreach ($cabinetFiches as $f) {
 
         <!-- DROITE : RECRUTER UNE SECRETAIRE (OFFRE + CANDIDATURES) -->
         <section class="card">
-            <h2><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> Recruter une Secrétaire Médicale</h2>
+            <h2><i class="fa-solid fa-bullhorn" aria-hidden="true" style="color:var(--primary);margin-right:0.35rem;"></i>Recruter une Secrétaire Médicale</h2>
             <p class="muted" style="margin-top:0;font-size:0.85rem;">
                 Publiez une offre de recrutement pour votre cabinet (visible dans la page <strong>Offres</strong>) et recrutez en 1 clic parmi les candidatures reçues.
             </p>
@@ -407,20 +637,28 @@ foreach ($cabinetFiches as $f) {
                 <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-start;">Publier l'offre de recrutement</button>
             </form>
 
-            <h3>Candidatures reçues (<?= count($secretaryCandidatures) ?>)</h3>
+            <h3>Candidatures reçues (<span class="mono"><?= count($secretaryCandidatures) ?></span>)</h3>
             <?php if (empty($secretaryCandidatures)): ?>
                 <p class="muted" style="font-size:0.86rem;">Aucune candidature reçue pour vos offres de secrétariat pour le moment.</p>
             <?php else: ?>
                 <ul class="history-list">
                     <?php foreach ($secretaryCandidatures as $cand): ?>
+                        <?php
+                        $candSt = $cand->getStatus();
+                        $candBadge = match ($candSt) {
+                            'accepted' => 'badge-success',
+                            'rejected' => 'badge-danger',
+                            default    => 'badge-warning',
+                        };
+                        ?>
                         <li class="history-item">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
                                 <strong><?= $e($cand->getApplicantName()) ?></strong>
-                                <span class="badge"><?= $e($cand->getStatus()) ?></span>
+                                <span class="badge <?= $candBadge ?>"><?= $e($candSt) ?></span>
                             </div>
-                            <small class="muted"><?= $e($cand->getApplicantEmail()) ?> &bull; <?= $e($cand->getApplicantPhone()) ?> &bull; <?= $cand->getExperienceYears() ?> ans d'exp.</small>
+                            <small class="muted"><?= $e($cand->getApplicantEmail()) ?> &bull; <span class="mono"><?= $e($cand->getApplicantPhone()) ?></span> &bull; <?= $cand->getExperienceYears() ?> ans d'exp.</small>
                             <p style="margin:0.35rem 0 0.5rem;font-size:0.84rem;"><?= $e($cand->getMotivation()) ?></p>
-                            <?php if ($cand->getStatus() !== 'accepted'): ?>
+                            <?php if ($candSt !== 'accepted'): ?>
                                 <form method="POST" action="index.php?action=doctor_hire_secretary">
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                     <input type="hidden" name="candidature_id" value="<?= $cand->getId() ?>">
