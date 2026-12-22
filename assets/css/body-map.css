@@ -1816,3 +1816,21 @@ input.bm-search-input,
         animation: none !important;
     }
 }
+
+
+/* Toggleable floating HUD overlays (Multi-Selection + Camera Presets) */
+.bm-structure-hud,
+.bm-camera-presets {
+    transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.bm-canvas-stage.is-hud-hidden .bm-structure-hud,
+.bm-canvas-stage.is-hud-hidden .bm-camera-presets {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(14px);
+}
+.bm-icon-btn.is-active {
+    background: #b91c1c;
+    border-color: #ef4444;
+    color: #ffffff;
+}

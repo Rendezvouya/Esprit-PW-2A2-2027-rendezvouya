@@ -168,6 +168,7 @@
         searchDropdown: document.getElementById('bm-search-dropdown'),
         layerPills: document.querySelectorAll('.bm-layer-pill'),
         presetBtns: document.querySelectorAll('.bm-camera-preset-btn'),
+        toggleHudBtn: document.getElementById('bm-toggle-hud'),
         resetCamBtn: document.getElementById('bm-reset-camera'),
         muscleSlider: document.getElementById('bm-muscle-slider'),
         muscleValue: document.getElementById('bm-muscle-value'),
@@ -1923,6 +1924,18 @@
             });
         }
 
+        if (dom.toggleHudBtn && dom.stage) {
+            dom.toggleHudBtn.addEventListener('click', () => {
+                const hidden = dom.stage.classList.toggle('is-hud-hidden');
+                dom.toggleHudBtn.classList.toggle('is-active', hidden);
+                dom.toggleHudBtn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+                dom.toggleHudBtn.title = hidden ? 'Afficher les panneaux flottants' : 'Masquer les panneaux flottants';
+                const icon = dom.toggleHudBtn.querySelector('i');
+                if (icon) {
+                    icon.className = hidden ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+                }
+            });
+        }
         if (dom.resetCamBtn) dom.resetCamBtn.addEventListener('click', resetCamera);
         if (dom.peelBtn) dom.peelBtn.addEventListener('click', peelLastStructure);
         if (dom.restorePeelBtn) dom.restorePeelBtn.addEventListener('click', restoreAllPeeled);

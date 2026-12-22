@@ -111,6 +111,9 @@ ob_start();
                 </div>
 
                 <div class="bm-camera-tools">
+                    <button type="button" id="bm-toggle-hud" class="bm-icon-btn" title="Masquer les panneaux flottants" aria-label="Masquer ou afficher les panneaux flottants" aria-pressed="false">
+                        <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+                    </button>
                     <button type="button" id="bm-reset-camera" class="bm-icon-btn" title="Réinitialiser la caméra" aria-label="Réinitialiser la vue 3D">
                         <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
                     </button>
