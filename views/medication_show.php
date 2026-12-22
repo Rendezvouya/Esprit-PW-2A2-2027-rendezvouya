@@ -5,15 +5,43 @@ $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUO
 $medication  = $medication  ?? null;
 $currentRole = (string) ($currentRole  ?? '');
 $csrfToken   = (string) ($csrfToken    ?? '');
+$basePath = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php'))), '/');
+$safeBasePath = $e($basePath);
 
 if ($medication === null) {
     return; // index.php redirige déjà si introuvable
 }
 ?>
+<link rel="stylesheet" href="<?= $safeBasePath ?>/assets/css/body-map.css?v=5">
 
-<section class="page-header">
-    <h1><?= $e($medication->getName()) ?> <span class="mono muted"><?= $e($medication->getDosage()) ?></span></h1>
-    <p><?= $e($medication->getCategoryName()) ?></p>
+<section class="page-header med-hero-header">
+    <div class="med-hero-info">
+        <h1><?= $e($medication->getName()) ?> <span class="mono muted"><?= $e($medication->getDosage()) ?></span></h1>
+        <p class="med-hero-category"><?= $e($medication->getCategoryName()) ?> · <?= $e($medication->getForm()) ?></p>
+        <div class="med-hero-badges">
+            <?php if ($medication->isCnamCovered()): ?>
+                <span class="med-cnam-pill med-cnam-pill--covered">
+                    <i class="fa-solid fa-shield-heart" aria-hidden="true"></i>
+                    Pris en charge CNAM
+                </span>
+            <?php else: ?>
+                <span class="med-cnam-pill">
+                    Non remboursé CNAM
+                </span>
+            <?php endif; ?>
+
+            <?php if ($medication->needsPrescription()): ?>
+                <span class="badge badge-warning">Sur ordonnance</span>
+            <?php else: ?>
+                <span class="badge badge-info">Sans ordonnance</span>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <div class="med-capsule-showcase" aria-hidden="true" title="Aperçu 3D galénique">
+        <span class="capsule-3d capsule-3d--lg"></span>
+        <span class="med-capsule-caption"><?= $e($medication->getDosage()) ?></span>
+    </div>
 </section>
 
 <?php require __DIR__ . '/includes/flash.php'; ?>

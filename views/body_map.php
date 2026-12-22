@@ -19,7 +19,7 @@ $quickSymptoms = [
 
 ob_start();
 ?>
-<link rel="stylesheet" href="<?= $safeBasePath ?>/assets/css/body-map.css?v=4">
+<link rel="stylesheet" href="<?= $safeBasePath ?>/assets/css/body-map.css?v=5">
 
 <section class="bm-studio-header" aria-labelledby="bm-heading">
     <div>
@@ -150,6 +150,28 @@ ob_start();
                 </div>
             </div>
 
+            <!-- Quick Anatomical Camera Presets Bar -->
+            <div class="bm-camera-presets" role="group" aria-label="Vues caméra anatomiques rapides">
+                <button type="button" class="bm-camera-preset-btn is-active" data-preset="full" aria-pressed="true">
+                    <i class="fa-solid fa-child" aria-hidden="true"></i> Corps entier
+                </button>
+                <button type="button" class="bm-camera-preset-btn" data-preset="head" aria-pressed="false">
+                    <i class="fa-solid fa-brain" aria-hidden="true"></i> Tête &amp; Cerveau
+                </button>
+                <button type="button" class="bm-camera-preset-btn" data-preset="thorax" aria-pressed="false">
+                    <i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Thorax &amp; Cœur
+                </button>
+                <button type="button" class="bm-camera-preset-btn" data-preset="abdomen" aria-pressed="false">
+                    <i class="fa-solid fa-lungs" aria-hidden="true"></i> Abdomen
+                </button>
+                <button type="button" class="bm-camera-preset-btn" data-preset="back" aria-pressed="false">
+                    <i class="fa-solid fa-bone" aria-hidden="true"></i> Dos &amp; Colonne
+                </button>
+                <button type="button" class="bm-camera-preset-btn" data-preset="legs" aria-pressed="false">
+                    <i class="fa-solid fa-person-walking" aria-hidden="true"></i> Genoux &amp; Jambes
+                </button>
+            </div>
+
             <!-- Initial Boot Loading Overlay -->
             <div id="bm-stage-status" class="bm-stage-status">
                 <div class="bm-loader-ring" aria-hidden="true"></div>
@@ -157,23 +179,41 @@ ob_start();
             </div>
         </div>
 
-        <!-- Bottom Muscle Layer Controls -->
+        <!-- Bottom Muscle Layer & Skeleton Transparency Controls -->
         <div class="bm-hud-bottom">
             <div class="bm-muscle-control-row">
-                <div class="bm-slider-wrap">
-                    <label for="bm-muscle-slider" class="bm-slider-label">
-                        <span>Couche musculaire (Build-Up pieds &rarr; tête)</span>
-                        <span id="bm-muscle-value" class="bm-slider-value">45%</span>
-                    </label>
-                    <input
-                        type="range"
-                        id="bm-muscle-slider"
-                        class="bm-range"
-                        min="0"
-                        max="100"
-                        value="45"
-                        aria-label="Pourcentage de reconstruction musculaire"
-                    >
+                <div class="bm-sliders-grid">
+                    <div class="bm-slider-wrap">
+                        <label for="bm-muscle-slider" class="bm-slider-label">
+                            <span>Couche musculaire (Build-Up pieds &rarr; tête)</span>
+                            <span id="bm-muscle-value" class="bm-slider-value">45%</span>
+                        </label>
+                        <input
+                            type="range"
+                            id="bm-muscle-slider"
+                            class="bm-range"
+                            min="0"
+                            max="100"
+                            value="45"
+                            aria-label="Pourcentage de reconstruction musculaire"
+                        >
+                    </div>
+
+                    <div class="bm-slider-wrap">
+                        <label for="bm-skeleton-opacity-slider" class="bm-slider-label">
+                            <span>Transparence Squelette (Voir cerveau &amp; organes)</span>
+                            <span id="bm-skeleton-opacity-value" class="bm-slider-value">100%</span>
+                        </label>
+                        <input
+                            type="range"
+                            id="bm-skeleton-opacity-slider"
+                            class="bm-range bm-range--bone"
+                            min="20"
+                            max="100"
+                            value="100"
+                            aria-label="Opacité du squelette de 20 à 100 pour cent"
+                        >
+                    </div>
                 </div>
 
                 <button type="button" id="bm-animate-buildup" class="bm-animate-btn">
@@ -346,7 +386,7 @@ ob_start();
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/DRACOLoader.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
-<script src="<?= $safeBasePath ?>/assets/js/body-map-3d.js?v=5" defer></script>
+<script src="<?= $safeBasePath ?>/assets/js/body-map-3d.js?v=6" defer></script>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/layout.php';

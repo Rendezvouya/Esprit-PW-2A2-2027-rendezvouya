@@ -87,6 +87,45 @@
         target: [0, 0.9, 0]
     };
 
+    const CAMERA_PRESETS = {
+        full: {
+            pos: [0.08, 0.94, 3.22],
+            target: [0, 0.9, 0],
+            revealInternal: false
+        },
+        head: {
+            pos: [0.14, 1.66, 0.92],
+            target: [0, 1.62, 0],
+            revealInternal: true,
+            ensureLayers: ['nervous'],
+            skeletonOpacity: 0.28
+        },
+        thorax: {
+            pos: [0.16, 1.32, 1.08],
+            target: [0, 1.28, 0],
+            revealInternal: true,
+            ensureLayers: ['cardiovascular', 'visceral'],
+            skeletonOpacity: 0.30
+        },
+        abdomen: {
+            pos: [0.12, 1.04, 1.12],
+            target: [0, 1.00, 0],
+            revealInternal: true,
+            ensureLayers: ['visceral'],
+            skeletonOpacity: 0.55
+        },
+        back: {
+            pos: [-0.12, 1.16, -1.68],
+            target: [0, 1.08, 0],
+            revealInternal: false
+        },
+        legs: {
+            pos: [0.16, 0.48, 1.48],
+            target: [0, 0.44, 0],
+            revealInternal: false
+        }
+    };
+
     const MUSCLE_BANDS = 24;
 
     /* =========================================================================
@@ -104,6 +143,8 @@
         },
         xrayMode: false,
         muscleLevel: 0.45,
+        skeletonOpacity: 1.0,
+        activePreset: 'full',
         intensity: 5,
         duration: 'days',
         quickSymptoms: new Set(),
@@ -126,9 +167,12 @@
         searchClear: document.getElementById('bm-search-clear'),
         searchDropdown: document.getElementById('bm-search-dropdown'),
         layerPills: document.querySelectorAll('.bm-layer-pill'),
+        presetBtns: document.querySelectorAll('.bm-camera-preset-btn'),
         resetCamBtn: document.getElementById('bm-reset-camera'),
         muscleSlider: document.getElementById('bm-muscle-slider'),
         muscleValue: document.getElementById('bm-muscle-value'),
+        skeletonOpacitySlider: document.getElementById('bm-skeleton-opacity-slider'),
+        skeletonOpacityValue: document.getElementById('bm-skeleton-opacity-value'),
         animateBtn: document.getElementById('bm-animate-buildup'),
         structureSystem: document.getElementById('bm-structure-system'),
         structureName: document.getElementById('bm-structure-name'),
@@ -181,6 +225,7 @@
 
     let materials = {};
     let muscleBandMats = [];
+    let cardiacHeartMeshes = [];
     let selectedMeshes = new Set();
     let lastSelectedMesh = null;
     let hoveredMesh = null;
@@ -501,6 +546,11 @@
             obj.userData.defaultHidden = isOuterFascia;
             obj.userData.peeled = false;
             obj.userData.worldCenter = tmpCenter.clone();
+            obj.userData.baseScale = obj.scale.clone();
+
+            if (systemKey === 'cardiovascular' && /ventricle|atrium|heart|myocard/i.test(rawName)) {
+                cardiacHeartMeshes.push(obj);
+            }
 
             if (isOuterFascia) {
                 obj.visible = false;
@@ -566,6 +616,9 @@
                     syncLayerVisibility();
                     if (systemKey === 'muscular') {
                         applyMuscleBuildUp(state.muscleLevel);
+                    }
+                    if (systemKey === 'skeletal') {
+                        applySkeletonOpacity(state.skeletonOpacity);
                     }
                     if (showToast) {
                         setLayerLoadingToast(false);
@@ -676,6 +729,82 @@
         });
 
         applyMuscleBuildUp(state.muscleLevel);
+    }
+
+    function applySkeletonOpacity(opacity) {
+        const clamped = Math.max(0.2, Math.min(1, Number(opacity) || 1));
+        state.skeletonOpacity = clamped;
+
+        const pct = Math.round(clamped * 100);
+        if (dom.skeletonOpacitySlider) {
+            dom.skeletonOpacitySlider.value = String(pct);
+        }
+        if (dom.skeletonOpacityValue) {
+            dom.skeletonOpacityValue.textContent = pct < 100 ? `${pct}% · Verre` : '100%';
+        }
+
+        if (materials.bone) {
+            const isGlass = clamped < 0.99;
+            materials.bone.transparent = isGlass;
+            materials.bone.opacity = clamped;
+            materials.bone.depthWrite = !isGlass;
+            materials.bone.roughness = isGlass ? 0.22 : 0.42;
+            materials.bone.needsUpdate = true;
+        }
+    }
+
+    function updatePresetUI(presetKey) {
+        state.activePreset = presetKey;
+        if (!dom.presetBtns) return;
+        dom.presetBtns.forEach((btn) => {
+            const active = btn.dataset.preset === presetKey;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+    }
+
+    function applyCameraPreset(presetKey) {
+        const preset = CAMERA_PRESETS[presetKey];
+        if (!preset || !camera || !controls) return;
+
+        updatePresetUI(presetKey);
+
+        // Automatic internal visibility for Head & Brain / Thorax & Heart / Abdomen
+        if (preset.revealInternal) {
+            state.activeLayers.muscular = false;
+            if (typeof preset.skeletonOpacity === 'number') {
+                state.activeLayers.skeletal = true;
+                applySkeletonOpacity(preset.skeletonOpacity);
+            }
+            if (Array.isArray(preset.ensureLayers)) {
+                preset.ensureLayers.forEach((sys) => {
+                    if (!SYSTEMS[sys]) return;
+                    state.activeLayers[sys] = true;
+                    if (!loadedLayers.has(sys)) {
+                        ensureLayerLoaded(sys, true).then(() => syncLayerVisibility()).catch(() => {});
+                    }
+                });
+            }
+            syncLayerVisibility();
+        } else if (presetKey === 'full' && state.skeletonOpacity < 0.99) {
+            applySkeletonOpacity(1.0);
+        }
+
+        if (typeof window.gsap !== 'undefined' && !state.reducedMotion) {
+            window.gsap.to(camera.position, {
+                x: preset.pos[0], y: preset.pos[1], z: preset.pos[2],
+                duration: 0.9, ease: 'power3.out'
+            });
+            window.gsap.to(controls.target, {
+                x: preset.target[0], y: preset.target[1], z: preset.target[2],
+                duration: 0.9, ease: 'power3.out',
+                onUpdate: () => controls.update()
+            });
+        } else {
+            camera.position.set(...preset.pos);
+            controls.target.set(...preset.target);
+            controls.update();
+        }
     }
 
     function toggleLayer(layerKey) {
@@ -1104,22 +1233,7 @@
     }
 
     function resetCamera() {
-        if (!camera || !controls) return;
-        if (typeof window.gsap !== 'undefined' && !state.reducedMotion) {
-            window.gsap.to(camera.position, {
-                x: DEFAULT_CAMERA.pos[0], y: DEFAULT_CAMERA.pos[1], z: DEFAULT_CAMERA.pos[2],
-                duration: 0.85, ease: 'power3.out'
-            });
-            window.gsap.to(controls.target, {
-                x: DEFAULT_CAMERA.target[0], y: DEFAULT_CAMERA.target[1], z: DEFAULT_CAMERA.target[2],
-                duration: 0.85, ease: 'power3.out',
-                onUpdate: () => controls.update()
-            });
-        } else {
-            camera.position.set(...DEFAULT_CAMERA.pos);
-            controls.target.set(...DEFAULT_CAMERA.target);
-            controls.update();
-        }
+        applyCameraPreset('full');
     }
 
     function raycastVisibleAnatomy(clientX, clientY) {
@@ -1251,6 +1365,21 @@
 
         if (scanRing && scanRing.visible && !state.reducedMotion) {
             scanRing.position.y = 0.06 + ((Math.sin(t * 1.15) + 1) * 0.5) * 1.66;
+        }
+
+        // Subtle living 72 BPM (~1.2 Hz) systolic/diastolic heartbeat pulse on cardiac meshes
+        if (cardiacHeartMeshes.length > 0 && layerGroups.cardiovascular && layerGroups.cardiovascular.visible && !state.reducedMotion) {
+            const cycle = (t * 1.2) % 1;
+            const systole = Math.exp(-Math.pow((cycle - 0.12) / 0.055, 2));
+            const diastole = 0.48 * Math.exp(-Math.pow((cycle - 0.28) / 0.065, 2));
+            const pulse = 1.0 + 0.016 * Math.min(1, systole + diastole);
+            for (let i = 0; i < cardiacHeartMeshes.length; i++) {
+                const heartMesh = cardiacHeartMeshes[i];
+                const base = heartMesh.userData.baseScale;
+                if (base) {
+                    heartMesh.scale.set(base.x * pulse, base.y * pulse, base.z * pulse);
+                }
+            }
         }
 
         renderer.render(scene, camera);
@@ -1569,6 +1698,16 @@
             sub.textContent = subParts.join(' · ');
             meta.appendChild(sub);
 
+            // CNOM Décret n° 93-1155 compliance: no public star ratings
+            const cnom = document.createElement('p');
+            cnom.className = 'bm-doctor-cnom';
+            const cnomIcon = document.createElement('i');
+            cnomIcon.className = 'fa-solid fa-shield-halved';
+            cnomIcon.setAttribute('aria-hidden', 'true');
+            cnom.appendChild(cnomIcon);
+            cnom.appendChild(document.createTextNode(' Inscrit CNOM · Tarif CNOM'));
+            meta.appendChild(cnom);
+
             const cta = document.createElement('a');
             cta.className = 'bm-doctor-cta';
             cta.href = id !== ''
@@ -1590,6 +1729,12 @@
             pill.addEventListener('click', () => toggleLayer(pill.dataset.layer));
         });
 
+        if (dom.presetBtns) {
+            dom.presetBtns.forEach((btn) => {
+                btn.addEventListener('click', () => applyCameraPreset(btn.dataset.preset));
+            });
+        }
+
         if (dom.resetCamBtn) dom.resetCamBtn.addEventListener('click', resetCamera);
         if (dom.peelBtn) dom.peelBtn.addEventListener('click', peelLastStructure);
         if (dom.restorePeelBtn) dom.restorePeelBtn.addEventListener('click', restoreAllPeeled);
@@ -1604,6 +1749,17 @@
                     syncLayerVisibility();
                 }
                 applyMuscleBuildUp(pct);
+            });
+        }
+
+        if (dom.skeletonOpacitySlider) {
+            dom.skeletonOpacitySlider.addEventListener('input', (e) => {
+                const pct = Number(e.target.value) / 100;
+                if (!state.activeLayers.skeletal) {
+                    state.activeLayers.skeletal = true;
+                    syncLayerVisibility();
+                }
+                applySkeletonOpacity(pct);
             });
         }
 
