@@ -1078,6 +1078,137 @@
             .replace(/[\u0300-\u036f]/g, '');
     }
 
+    const SKELETAL_FR_EXACT = {
+        'anterior cells of ethmoid bone': 'Cellules ethmoïdales antérieures',
+        'middle cells of ethmoid bone': 'Cellules ethmoïdales moyennes',
+        'posterior cells of ethmoid bone': 'Cellules ethmoïdales postérieures',
+        'arytenoid cartilage': 'Cartilage aryténoïde',
+        'atlas (c1)': 'Atlas (Vertèbre C1)',
+        'axis (c2)': 'Axis (Vertèbre C2)',
+        'body of sternum': 'Corps du sternum',
+        'manubrium of sternum': 'Manubrium sternal',
+        'xiphoid process': 'Processus xiphoïde',
+        'calcaneus': 'Calcanéus (Os du talon)',
+        'capitate bone': 'Capitatum (Grand os du carpe)',
+        'clavicle': 'Clavicule',
+        'coccyx': 'Coccyx',
+        'corniculate cartilage': 'Cartilage corniculé',
+        'cricoid cartilage': 'Cartilage cricoïde',
+        'thyroid cartilage': 'Cartilage thyroïde',
+        'cuboid bone': 'Os cuboïde',
+        'ethmoid bone': 'Os ethmoïde',
+        'femur': 'Fémur',
+        'fibula': 'Fibula (Péroné)',
+        'frontal bone': 'Os frontal',
+        'hamate bone': 'Hamatum (Os crochu)',
+        'hip bone': 'Os coxal (Hanche)',
+        'humerus': 'Humérus',
+        'hyoid bone': 'Os hyoïde',
+        'incus': 'Enclume (Osselet de l’oreille)',
+        'malleus': 'Marteau (Osselet de l’oreille)',
+        'stapes': 'Étrier (Osselet de l’oreille)',
+        'inferior nasal concha bone': 'Cornet nasal inférieur',
+        'intermediate cuneiform bone': 'Os cunéiforme intermédiaire',
+        'lateral cuneiform bone': 'Os cunéiforme latéral',
+        'medial cuneiform bone': 'Os cunéiforme médial',
+        'lacrimal bone': 'Os lacrymal',
+        'lateral process of nasal septal cartilage': 'Cartilage nasal latéral',
+        'major alar cartilage': 'Grand cartilage alaire du nez',
+        'nasal septal cartilage': 'Cartilage de la cloison nasale',
+        'lunate bone': 'Os lunatum (Semi-lunaire)',
+        'mandible': 'Mandibule (Mâchoire inférieure)',
+        'maxilla': 'Maxillaire (Mâchoire supérieure)',
+        'nasal bone': 'Os nasal',
+        'navicular bone': 'Os naviculaire',
+        'occipital bone': 'Os occipital',
+        'palatine bone': 'Os palatin',
+        'parietal bone': 'Os pariétal',
+        'patella': 'Patella (Rotule)',
+        'pisiform bone': 'Os pisiforme',
+        'radius': 'Radius',
+        'sacrum': 'Sacrum',
+        'scaphoid bone': 'Os scaphoïde',
+        'scapula': 'Scapula (Omoplate)',
+        'sesamoid bones of foot': 'Os sésamoïdes du pied',
+        'sinus of frontal bone': 'Sinus frontal',
+        'sinus of sphenoid bone': 'Sinus sphénoïdal',
+        'sphenoid bone': 'Os sphénoïde',
+        'talus': 'Talus (Astragale)',
+        'temporal bone': 'Os temporal',
+        'tibia': 'Tibia',
+        'trapezium bone': 'Os trapèze',
+        'trapezoid bone': 'Os trapézoïde',
+        'triquetrum bone': 'Os triquetrum (Pyramidal)',
+        'ulna': 'Ulna (Cubitus)',
+        'vomer': 'Vomer',
+        'zygomatic bone': 'Os zygomatique (Pommette)',
+        'lower canine': 'Canine inférieure',
+        'upper canine': 'Canine supérieure',
+        'lower first molar tooth': 'Première molaire inférieure',
+        'upper first molar tooth': 'Première molaire supérieure',
+        'lower second molar tooth': 'Deuxième molaire inférieure',
+        'upper second molar tooth': 'Deuxième molaire supérieure',
+        'lower first premolar': 'Première prémolaire inférieure',
+        'upper first premolar': 'Première prémolaire supérieure',
+        'lower second premolar': 'Deuxième prémolaire inférieure',
+        'upper second premolar': 'Deuxième prémolaire supérieure',
+        'lower lateral incisor': 'Incisive latérale inférieure',
+        'upper lateral incisor': 'Incisive latérale supérieure',
+        'lower medial incisor': 'Incisive centrale inférieure',
+        'upper medial incisor': 'Incisive centrale supérieure'
+    };
+
+    const ORDINAL_FR_FEM = {
+        first: 'Première', second: 'Deuxième', third: 'Troisième', fourth: 'Quatrième',
+        fifth: 'Cinquième', sixth: 'Sixième', seventh: 'Septième', eighth: 'Huitième',
+        ninth: 'Neuvième', tenth: 'Dixième', eleventh: 'Onzième', twelfth: 'Douzième'
+    };
+    const ORDINAL_FR_MASC = {
+        first: 'Premier', second: 'Deuxième', third: 'Troisième', fourth: 'Quatrième', fifth: 'Cinquième'
+    };
+    const FINGER_HAND_FR = {
+        first: 'du pouce', second: 'de l’index', third: 'du majeur', fourth: 'de l’annulaire', fifth: 'de l’auriculaire'
+    };
+    const FINGER_FOOT_FR = {
+        first: 'du gros orteil', second: 'du 2e orteil', third: 'du 3e orteil', fourth: 'du 4e orteil', fifth: 'du 5e orteil'
+    };
+
+    function translateSkeletalToFrench(cleanName) {
+        const key = cleanName.toLowerCase();
+        if (SKELETAL_FR_EXACT[key]) return SKELETAL_FR_EXACT[key];
+
+        // Vertebra C3..C7 / T1..T12 / L1..L5
+        const vMatch = key.match(/^vertebra\s+([ctl])(\d+)$/);
+        if (vMatch) {
+            const grp = vMatch[1] === 'c' ? 'cervicale' : (vMatch[1] === 't' ? 'thoracique' : 'lombaire');
+            return `Vertèbre ${grp} ${vMatch[1].toUpperCase()}${vMatch[2]}`;
+        }
+        // Costal cartilage of X rib
+        const ccMatch = key.match(/^costal cartilage of (\w+) rib$/);
+        if (ccMatch && ORDINAL_FR_FEM[ccMatch[1]]) {
+            return `Cartilage costal (${ORDINAL_FR_FEM[ccMatch[1]].toLowerCase()} côte)`;
+        }
+        // X rib
+        const ribMatch = key.match(/^(\w+) rib$/);
+        if (ribMatch && ORDINAL_FR_FEM[ribMatch[1]]) {
+            return `${ORDINAL_FR_FEM[ribMatch[1]]} côte`;
+        }
+        // X metacarpal / metatarsal bone
+        const metaMatch = key.match(/^(\w+) (metacarpal|metatarsal) bone$/);
+        if (metaMatch && ORDINAL_FR_MASC[metaMatch[1]]) {
+            const kind = metaMatch[2] === 'metacarpal' ? 'métacarpien' : 'métatarsien';
+            return `${ORDINAL_FR_MASC[metaMatch[1]]} ${kind}`;
+        }
+        // Proximal / Middle / Distal phalanx of X finger of hand/foot
+        const phMatch = key.match(/^(proximal|middle|distal) phalanx of (\w+) finger of (hand|foot)$/);
+        if (phMatch) {
+            const pos = phMatch[1] === 'proximal' ? 'Phalange proximale' : (phMatch[1] === 'middle' ? 'Phalange moyenne' : 'Phalange distale');
+            const digit = phMatch[3] === 'hand' ? FINGER_HAND_FR[phMatch[2]] : FINGER_FOOT_FR[phMatch[2]];
+            if (digit) return `${pos} ${digit}`;
+        }
+        return null;
+    }
+
     function formatAnatomicalName(rawName) {
         let name = String(rawName || 'Structure anatomique').trim();
         let side = '';
@@ -1093,6 +1224,10 @@
 
         name = name.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
         if (!name) return 'Structure anatomique' + side;
+
+        // 100% French coverage for all skeletal bones & cartilages
+        const skelFr = translateSkeletalToFrench(name);
+        if (skelFr) return skelFr + side;
 
         for (let i = 0; i < FRENCH_NAME_ALIASES.length; i++) {
             const [regex, fr] = FRENCH_NAME_ALIASES[i];
