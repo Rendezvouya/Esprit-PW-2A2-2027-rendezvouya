@@ -671,23 +671,63 @@
         return mesh.userData.baseMat;
     }
 
+    function removeSelectOutline(mesh) {
+        if (mesh && mesh.userData.selectOutline) {
+            mesh.remove(mesh.userData.selectOutline);
+            if (mesh.userData.selectOutline.material) {
+                mesh.userData.selectOutline.material.dispose();
+            }
+            mesh.userData.selectOutline = null;
+        }
+    }
+
     function applyHighlight(mesh, mode) {
         if (!mesh) return;
+        removeSelectOutline(mesh);
         if (mode === 'none') {
             mesh.material = getRestMaterial(mesh);
+            mesh.renderOrder = 0;
             return;
         }
         const base = getRestMaterial(mesh);
         const clone = base.clone();
-        if (clone.emissive) {
-            // Medical red #DC2626 for multi-selected parts; amber/gold for hover
-            clone.emissive.setHex(mode === 'select' ? 0xdc2626 : 0xf59e0b);
-            clone.emissiveIntensity = mode === 'select' ? 0.72 : 0.5;
-        } else if (clone.color) {
-            clone.color.setHex(mode === 'select' ? 0xdc2626 : 0xfbbf24);
-        }
-        if (clone.transparent) {
-            clone.opacity = Math.max(clone.opacity || 0.5, 0.88);
+        if (mode === 'select') {
+            // High-contrast surgical gold-crimson glow so selected parts pop clearly even over red muscles or ghost-glass bones
+            if (clone.color) clone.color.setHex(0xffe066);
+            if (clone.emissive) {
+                clone.emissive.setHex(0xff2e4c);
+                clone.emissiveIntensity = 1.15;
+            }
+            clone.transparent = false;
+            clone.opacity = 1.0;
+            clone.depthWrite = true;
+            mesh.renderOrder = 25;
+
+            // Add luminous wireframe/rim aura shell around the exact selected mesh
+            const outlineMat = new THREE.MeshBasicMaterial({
+                color: 0xfde047,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.55,
+                depthTest: true
+            });
+            const outline = new THREE.Mesh(mesh.geometry, outlineMat);
+            outline.scale.setScalar(1.022);
+            outline.raycast = () => {};
+            outline.renderOrder = 26;
+            mesh.add(outline);
+            mesh.userData.selectOutline = outline;
+        } else {
+            // Vivid sky-cyan hover highlight for instant high-contrast feedback
+            if (clone.color) clone.color.setHex(0x7dd3fc);
+            if (clone.emissive) {
+                clone.emissive.setHex(0x0284c7);
+                clone.emissiveIntensity = 0.78;
+            }
+            if (clone.transparent) {
+                clone.opacity = Math.max(clone.opacity || 0.5, 0.92);
+            }
+            mesh.renderOrder = 15;
         }
         mesh.material = clone;
     }
@@ -1361,6 +1401,19 @@
             const breath = Math.sin(t * 1.35);
             anatomyRoot.scale.set(1 + breath * 0.0025, 1 + breath * 0.0018, 1 + breath * 0.004);
             bodyRoot.rotation.y = Math.sin(t * 0.24) * 0.02;
+
+            // Pulsing luminous glow on all multi-selected 3D structures
+            if (selectedMeshes.size > 0) {
+                const glowPulse = 0.92 + Math.sin(t * 4.2) * 0.35;
+                selectedMeshes.forEach((m) => {
+                    if (m.material && typeof m.material.emissiveIntensity === 'number') {
+                        m.material.emissiveIntensity = glowPulse;
+                    }
+                    if (m.userData.selectOutline && m.userData.selectOutline.material) {
+                        m.userData.selectOutline.material.opacity = 0.38 + Math.sin(t * 4.2) * 0.22;
+                    }
+                });
+            }
         }
 
         if (scanRing && scanRing.visible && !state.reducedMotion) {
