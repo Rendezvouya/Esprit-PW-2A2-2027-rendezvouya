@@ -169,6 +169,7 @@
         layerPills: document.querySelectorAll('.bm-layer-pill'),
         presetBtns: document.querySelectorAll('.bm-camera-preset-btn'),
         toggleHudBtn: document.getElementById('bm-toggle-hud'),
+        toggleNervesBtn: document.getElementById('bm-toggle-nerves'),
         resetCamBtn: document.getElementById('bm-reset-camera'),
         muscleSlider: document.getElementById('bm-muscle-slider'),
         muscleValue: document.getElementById('bm-muscle-value'),
@@ -741,6 +742,12 @@
                 grp.visible = Boolean(state.activeLayers.muscular && state.muscleLevel > 0.005);
             } else {
                 grp.visible = Boolean(state.activeLayers[sys]);
+            }
+            if (sys === 'nervous' && grp.visible) {
+                (layerMeshes.nervous || []).forEach((m) => {
+                    const isNerve = m.userData.baseMat === materials.nerve;
+                    m.visible = !peeledMeshes.has(m) && !(state.hideNerves && isNerve);
+                });
             }
         });
 
@@ -1924,6 +1931,16 @@
             });
         }
 
+        if (dom.toggleNervesBtn) {
+            dom.toggleNervesBtn.addEventListener('click', () => {
+                state.hideNerves = !state.hideNerves;
+                dom.toggleNervesBtn.classList.toggle('is-active', state.hideNerves);
+                dom.toggleNervesBtn.setAttribute('aria-pressed', state.hideNerves ? 'true' : 'false');
+                const lbl = dom.toggleNervesBtn.querySelector('span');
+                if (lbl) lbl.textContent = state.hideNerves ? 'Afficher nerfs' : 'Masquer nerfs';
+                syncLayerVisibility();
+            });
+        }
         if (dom.toggleHudBtn && dom.stage) {
             dom.toggleHudBtn.addEventListener('click', () => {
                 const hidden = dom.stage.classList.toggle('is-hud-hidden');

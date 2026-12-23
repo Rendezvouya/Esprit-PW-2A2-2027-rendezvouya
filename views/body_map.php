@@ -96,6 +96,9 @@ ob_start();
                     <button type="button" class="bm-layer-pill" data-layer="nervous" aria-pressed="false">
                         <i class="fa-solid fa-brain" aria-hidden="true"></i> Cerveau &amp; Nerfs
                     </button>
+                    <button type="button" id="bm-toggle-nerves" class="bm-layer-pill" aria-pressed="false" title="Masquer uniquement les nerfs périphériques tout en gardant le cerveau">
+                        <i class="fa-solid fa-bolt-lightning" aria-hidden="true"></i> <span>Masquer nerfs</span>
+                    </button>
                     <button type="button" class="bm-layer-pill" data-layer="cardiovascular" aria-pressed="false">
                         <i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Cœur &amp; Vaisseaux
                     </button>
