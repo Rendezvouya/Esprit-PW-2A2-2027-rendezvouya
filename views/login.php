@@ -38,6 +38,7 @@ $loggedOut = isset($_GET['logout']);
 
         <form method="POST" action="index.php?action=login" class="form-stack" data-validate="true" novalidate>
             <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+            <input type="hidden" name="next" value="<?= $e($next ?? '') ?>">
 
             <div class="form-group">
                 <label for="login_email">Adresse Email *</label>

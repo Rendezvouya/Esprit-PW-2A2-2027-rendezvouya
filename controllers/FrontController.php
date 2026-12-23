@@ -618,8 +618,13 @@ class FrontController extends Controller
         }
         return [$upcoming, array_reverse($past)];
     }
+
     public function cancelAppointment(int $appointmentId, int $userId): array
     {
+        if ($this->findAppointmentForUser($appointmentId, $userId, false)?->getStatus() === 'cancelled') {
+            return ['success' => true, 'message' => 'Aucun changement : ce rendez-vous est déjà annulé.'];
+        }
+
         $stmt = $this->db->prepare(
             "UPDATE appointments SET status = 'cancelled'
              WHERE id = :id AND status != 'completed' AND (patient_id = :uid OR doctor_id = :did)"
@@ -1101,14 +1106,21 @@ class FrontController extends Controller
             return ['success' => false, 'errors' => ['Statut ou rendez-vous invalide.']];
         }
 
+        // Lire le statut d'abord : MySQL compte 0 ligne modifiée quand la valeur ne change pas
+        $find = $this->db->prepare('SELECT status FROM appointments WHERE id = :id AND doctor_id = :did');
+        $find->execute([':id' => $appointmentId, ':did' => $doctorId]);
+        $current = $find->fetchColumn();
+        if ($current === false) {
+            return ['success' => false, 'errors' => ['Rendez-vous introuvable ou non autorisé.']];
+        }
+        if ($current === $status) {
+            return ['success' => true, 'message' => 'Aucun changement : ce rendez-vous a déjà le statut « ' . self::APPOINTMENT_STATUSES[$status][0] . ' ».'];
+        }
+
         $stmt = $this->db->prepare(
             'UPDATE appointments SET status = :status WHERE id = :id AND doctor_id = :did'
         );
         $stmt->execute([':status' => $status, ':id' => $appointmentId, ':did' => $doctorId]);
-
-        if ($stmt->rowCount() === 0) {
-            return ['success' => false, 'errors' => ['Rendez-vous introuvable ou non autorisé.']];
-        }
 
         $this->auth->logHistory($doctorId, 'RDV_STATUS', "Mise à jour du RDV #{$appointmentId} en {$status}");
         return ['success' => true, 'message' => 'Statut du rendez-vous mis à jour.'];
@@ -1992,8 +2004,6 @@ class FrontController extends Controller
             'governorate'  => $doc->getGovernorate(),
             'fee'          => (int) round($doc->getConsultationFee()),
             'cnam_mode'    => $doc->getCnamMode(),
-            'rating_avg'   => round($doc->getRatingAverage(), 1),
-            'rating_count' => $doc->getRatingCount(),
         ], $collected);
     }
 }

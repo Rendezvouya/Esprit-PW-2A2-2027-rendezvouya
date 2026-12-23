@@ -181,8 +181,10 @@ switch ($action) {
         break;
 
     case 'login':
+        // Page à rouvrir après la connexion (ex : profil médecin avec son motif pré-rempli)
+        $next = AuthController::safeNextUrl($_POST['next'] ?? $_GET['next'] ?? '');
         if ($auth->isAuthenticated()) {
-            $dest = 'index.php?action=' . $homeForRole((string) ($_SESSION['role'] ?? 'user'));
+            $dest = $next ?: 'index.php?action=' . $homeForRole((string) ($_SESSION['role'] ?? 'user'));
             header('Location: ' . $dest);
             exit;
         }
@@ -191,7 +193,7 @@ switch ($action) {
         if ($method === 'POST') {
             $res = $auth->login($_POST);
             if (!empty($res['success'])) {
-                $dest = 'index.php?action=' . $homeForRole((string) ($res['role'] ?? 'user'));
+                $dest = $next ?: 'index.php?action=' . $homeForRole((string) ($res['role'] ?? 'user'));
                 header('Location: ' . $dest);
                 exit;
             }
@@ -206,6 +208,7 @@ switch ($action) {
             'turnstileSiteKey' => app_env('TURNSTILE_SITE_KEY', ''),
             'errors'           => $errors,
             'old'              => $old,
+            'next'             => $next,
             'flashSuccess'     => $flashSuccess,
         ], 'layout');
         break;
@@ -1539,8 +1542,6 @@ switch ($action) {
             'fee'              => (int) round($doc->getConsultationFee()),
             'consultation_fee' => (int) round($doc->getConsultationFee()),
             'cnam_mode'        => $doc->getCnamMode(),
-            'rating_avg'       => round($doc->getRatingAverage(), 1),
-            'rating_count'     => $doc->getRatingCount(),
         ], array_slice($matched, 0, 6));
         echo json_encode([
             'specialty' => $mappedSpec !== '' ? $mappedSpec : $rawSpec,

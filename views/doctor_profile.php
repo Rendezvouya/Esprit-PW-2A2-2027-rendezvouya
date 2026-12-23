@@ -13,6 +13,13 @@ $old               = $old ?? [];
 $prefillReason     = (string) ($prefillReason ?? '');
 $isLogged          = isset($_SESSION['user_id'], $_SESSION['role']);
 
+// Après la connexion, le visiteur revient sur ce profil avec son motif de triage
+$loginUrl = 'index.php?action=login&next=' . urlencode('index.php?' . http_build_query(array_filter([
+    'action'         => 'doctor_profile',
+    'id'             => $doctor->getId(),
+    'prefill_reason' => $prefillReason,
+])) . '#reserver');
+
 $specialty  = $doctor->getSpecialty() ?: 'Médecine Générale';
 $tariffInfo = $tariffInfo ?? AuthController::getRegulatedConsultationFee($specialty);
 $duration   = FrontController::getSpecialtyDurationMinutes($specialty);
@@ -81,7 +88,7 @@ foreach (array_slice(preg_split('/\s+/u', trim($doctor->getFullName() ?: 'MD')),
             require __DIR__ . '/includes/favorite_button.php';
             ?>
         <?php else: ?>
-            <a href="index.php?action=login" class="favorite-btn" aria-label="Se connecter pour ajouter ce médecin à mes favoris"><i class="fa-regular fa-heart" aria-hidden="true"></i></a>
+            <a href="<?= $e($loginUrl) ?>" class="favorite-btn" aria-label="Se connecter pour ajouter ce médecin à mes favoris"><i class="fa-regular fa-heart" aria-hidden="true"></i></a>
         <?php endif; ?>
         <div class="profile-tariff">
             <strong class="mono"><?= number_format((float) $tariffInfo['fee'], 0) ?> TND</strong>
@@ -345,7 +352,7 @@ foreach (array_slice(preg_split('/\s+/u', trim($doctor->getFullName() ?: 'MD')),
                     <?php endif; ?>
                 </div>
                 <div class="booking-submit">
-                    <a href="index.php?action=login" class="btn btn-primary btn-block btn-lg">Se connecter pour réserver &rarr;</a>
+                    <a href="<?= $e($loginUrl) ?>" class="btn btn-primary btn-block btn-lg">Se connecter pour réserver &rarr;</a>
                     <p class="muted booking-trust-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Confirmation immédiate · Export .ics · <a href="index.php?action=register">Créer un compte</a></p>
                 </div>
             <?php else: ?>

@@ -87,6 +87,18 @@ class AuthController extends Controller
         }
     }
 
+    /**
+     * Adresse de retour après connexion : uniquement une page de ce site (index.php?...), sinon ''.
+     * Bloque les redirections ouvertes (https://pirate.tn, //pirate.tn, javascript:) et les retours à la ligne.
+     */
+    public static function safeNextUrl(mixed $next): string
+    {
+        $isLocal = is_string($next)
+            && strlen($next) <= 1500
+            && preg_match('/\Aindex\.php\?[A-Za-z0-9_\-.~%&=+#]*\z/', $next) === 1;
+        return $isLocal ? $next : '';
+    }
+
     public function hasRole(string $role): bool
     {
         return $this->isAuthenticated() && ($_SESSION['role'] ?? '') === $role;
