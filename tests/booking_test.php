@@ -30,6 +30,9 @@ $rdv = AppointmentModel::fromArray([
 $check('référence', $rdv->getReference() === 'RDV-000042');
 $check('type de visite lu dans les notes', FrontController::getVisitTypeLabel($rdv) === 'Cabinet (présentiel)');
 $check('ancien rendez-vous sans type : cabinet', FrontController::getVisitTypeLabel(new AppointmentModel()) === 'Cabinet (présentiel)');
+$check('notes du patient sans le type de visite', FrontController::getPatientNotes($rdv) === 'Note privée');
+$check('notes : type de visite seul', FrontController::getPatientNotes(AppointmentModel::fromArray(['notes' => 'Type de visite : Téléconsultation'])) === '');
+$check('notes : ancien rendez-vous sans type', FrontController::getPatientNotes(AppointmentModel::fromArray(['notes' => "Ligne 1\nLigne 2"])) === "Ligne 1\nLigne 2");
 $check('modes non proposés retirés', array_keys(FrontController::getSupportedVisitTypes($doctor)) === ['cabinet']);
 $check('date en français', FrontController::formatDateFr('2026-12-29') === 'mardi 29 décembre 2026');
 

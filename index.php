@@ -537,6 +537,27 @@ switch ($action) {
         echo FrontController::buildAppointmentIcs($rdv, $rdvDoctor);
         exit;
 
+    // Récapitulatif A4 imprimable : réservé au patient, au médecin du rendez-vous et à l'admin.
+    // Même réponse 403 si le numéro n'existe pas : on ne révèle pas quels rendez-vous existent.
+    case 'consultation_summary':
+        $auth->requireAuth();
+        $rdv = $front->findAppointmentForUser((int) $getText('id'), $currentUserId, $auth->hasRole('admin'));
+        $rdvDoctor = $rdv !== null ? $auth->findById($rdv->getDoctorId()) : null;
+        if ($rdv === null || $rdvDoctor === null) {
+            http_response_code(403);
+            exit('Accès refusé (403) : ce récapitulatif est réservé au patient et au médecin du rendez-vous.');
+        }
+        header('Cache-Control: private, no-store');
+        $front->render('consultation_summary', [
+            'pageTitle'   => 'Récapitulatif ' . $rdv->getReference() . ' — Rendezvouya',
+            'currentPage' => 'user_space',
+            'rdv'         => $rdv,
+            'doctor'      => $rdvDoctor,
+            'verifyUrl'   => app_base_url() . '/index.php?action=consultation_summary&id=' . $rdv->getId(),
+            'backUrl'     => 'index.php?action=' . ($rdv->getPatientId() === $currentUserId ? 'user_space' : $homeForRole((string) $_SESSION['role'])),
+        ] + $common, 'layout');
+        break;
+
     case 'reschedule_rdv':
         $auth->requireAuth();
         if ($method === 'POST') {

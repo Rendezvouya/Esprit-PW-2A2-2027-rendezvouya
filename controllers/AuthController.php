@@ -79,10 +79,14 @@ class AuthController extends Controller
         return isset($_SESSION['user_id'], $_SESSION['role']) && (int) $_SESSION['user_id'] > 0;
     }
 
-    public function requireAuth(): void
+    /** @param bool $comeBack Rouvrir cette page après la connexion (lien partagé, QR code) */
+    public function requireAuth(bool $comeBack = true): void
     {
         if (!$this->isAuthenticated()) {
-            header('Location: index.php?action=login');
+            $next = $comeBack && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET'
+                ? self::safeNextUrl('index.php?' . ($_SERVER['QUERY_STRING'] ?? ''))
+                : '';
+            header('Location: index.php?action=login' . ($next !== '' ? '&next=' . urlencode($next) : ''));
             exit;
         }
     }
@@ -111,7 +115,8 @@ class AuthController extends Controller
 
     public function requireRole(string $role): void
     {
-        $this->requireAuth();
+        // Pas de retour automatique ici : un autre rôle tomberait sur la page 403
+        $this->requireAuth(false);
         if (!$this->hasRole($role)) {
             http_response_code(403);
             exit('Accès refusé (403) : vous ne disposez pas des permissions requises pour cet espace.');

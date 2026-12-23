@@ -1,0 +1,108 @@
+/* ==========================================================================
+   Rendezvouya — Récapitulatif de consultation A4 (chargé uniquement sur cette page)
+   ========================================================================== */
+.cs-sheet {
+    max-width: 210mm;
+    margin-inline: auto;
+    padding: 14mm;
+    border: 1px solid var(--border);
+    border-top: 6px solid var(--primary);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    box-shadow: var(--shadow-lift);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+.cs-sheet p { margin: 0 0 0.2rem; overflow-wrap: anywhere; }
+
+.cs-sheet h2 {
+    margin: 0 0 0.6rem;
+    color: var(--primary);
+    font-size: 1rem;
+}
+
+.cs-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.cs-brand { display: flex; align-items: center; gap: 0.8rem; }
+.cs-brand img { border-radius: 10px; }
+.cs-brand strong { display: block; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
+.cs-brand span { color: var(--text-muted); font-size: 0.85rem; }
+
+.cs-ref { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; }
+.cs-ref > span:first-child { color: var(--text-muted); font-size: 0.85rem; }
+.cs-ref strong { font-size: 1.25rem; }
+
+.cs-parties {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+    padding-block: 1.5rem;
+}
+
+.cs-sheet .cs-name { margin-bottom: 0.4rem; font-size: 1.15rem; font-weight: 700; }
+
+.cs-facts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.25rem 1rem;
+    margin: 0;
+}
+
+.cs-facts dt { color: var(--text-muted); }
+.cs-facts dd { margin: 0; font-weight: 600; }
+
+.cs-block { padding-block: 1.5rem; border-top: 1px solid var(--border); }
+.cs-notes { color: var(--text-muted); white-space: pre-line; }
+
+.cs-money {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 42mm;
+    gap: 2rem;
+    align-items: start;
+}
+
+.cs-table { font-size: 0.95rem; }
+.cs-table :is(th, td) { padding: 0.55rem 0; }
+.cs-table th { font-weight: 500; }
+.cs-table td { text-align: right; white-space: nowrap; }
+.cs-table .cs-total :is(th, td) { padding-inline: 0.75rem; background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+
+.cs-qr { margin: 0; text-align: center; }
+.cs-qr svg { display: block; width: 42mm; height: 42mm; fill: var(--text); }
+.cs-qr figcaption { color: var(--text-muted); font-size: 0.75rem; line-height: 1.35; }
+
+.cs-foot {
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+@media (max-width: 640px) {
+    .cs-sheet { padding: 1.25rem; }
+    .cs-parties, .cs-money { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .cs-table td { white-space: normal; }
+    .cs-qr { justify-self: center; }
+}
+
+/* --- Impression : la feuille seule, sur une page A4 --- */
+@media print {
+    @page { size: A4; margin: 12mm; }
+
+    .fo-navbar, .fo-footer, .spinner-overlay, .page-header { display: none !important; }
+
+    body, .main-content, .container { width: auto; min-height: 0; margin: 0; padding: 0; background: #fff; }
+    .cs-sheet { max-width: none; padding: 6mm 0 0; border-width: 6px 0 0; border-radius: 0; box-shadow: none; font-size: 10.5pt; }
+    .cs-parties { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cs-money { grid-template-columns: minmax(0, 1fr) 42mm; }
+    .cs-block, .cs-parties, .cs-foot { break-inside: avoid; }
+}

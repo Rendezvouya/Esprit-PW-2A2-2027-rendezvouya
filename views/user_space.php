@@ -427,6 +427,7 @@ $tabs = [
                                             <a href="index.php?action=review_form&appointment_id=<?= $rdv->getId() ?>" class="btn btn-primary btn-sm">Retour qualité</a>
                                         <?php endif; ?>
                                         <?php if ($rdv->getStatus() !== 'cancelled'): ?>
+                                            <a href="index.php?action=consultation_summary&id=<?= $rdv->getId() ?>" class="btn btn-outline btn-sm" aria-label="Récapitulatif imprimable, rendez-vous <?= $rdv->getReference() ?>">Récapitulatif</a>
                                             <a href="index.php?action=appointment_ics&id=<?= $rdv->getId() ?>" class="btn btn-outline btn-sm" aria-label="Télécharger .ics, rendez-vous <?= $rdv->getReference() ?>">.ics</a>
                                         <?php endif; ?>
                                         <a href="index.php?action=doctor_profile&id=<?= $rdv->getDoctorId() ?>#reserver" class="btn btn-outline btn-sm">Reprendre RDV</a>

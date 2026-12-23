@@ -351,6 +351,9 @@ $statusLabels = [
                                         </select>
                                         <button type="submit" class="btn btn-outline btn-sm">Enregistrer</button>
                                     </form>
+                                    <?php if ($st !== 'cancelled'): ?>
+                                        <a href="index.php?action=consultation_summary&id=<?= $rdv->getId() ?>" class="btn btn-outline btn-sm" aria-label="Récapitulatif imprimable, rendez-vous <?= $rdv->getReference() ?>">Récapitulatif</a>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

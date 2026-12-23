@@ -54,6 +54,14 @@ class FrontController extends Controller
         'cancelled' => ['Annulé', 'badge-danger'],
     ];
 
+    /** Régimes CNAM : valeur de cnam_card_type => libellé affiché. */
+    public const CNAM_CARDS = [
+        'jaune' => 'Carnet Jaune',
+        'rouge' => 'Carnet Rouge',
+        'apci'  => 'APCI (maladie chronique)',
+        'none'  => 'Sans CNAM',
+    ];
+
     public const DAYS_FR = [1 => 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
     public const MONTHS_FR = [1 => 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
@@ -383,6 +391,14 @@ class FrontController extends Controller
         return str_starts_with($firstLine, self::VISIT_TYPE_PREFIX)
             ? substr($firstLine, strlen(self::VISIT_TYPE_PREFIX))
             : self::VISIT_TYPES['cabinet'];
+    }
+
+    /** Notes écrites par le patient, sans la première ligne réservée au type de visite. */
+    public static function getPatientNotes(AppointmentModel $rdv): string
+    {
+        return trim(str_starts_with($rdv->getNotes(), self::VISIT_TYPE_PREFIX)
+            ? explode("\n", $rdv->getNotes(), 2)[1] ?? ''
+            : $rdv->getNotes());
     }
 
     public function bookAppointment(int $patientId, array $post): array
