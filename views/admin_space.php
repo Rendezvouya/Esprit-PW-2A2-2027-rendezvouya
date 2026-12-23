@@ -273,7 +273,7 @@ $flashSuccess = $flashSuccess ?? '';
                                         Modifier
                                     </button>
                                     <?php if ($u->getId() !== (int) ($_SESSION['user_id'] ?? 0)): ?>
-                                        <form method="POST" action="index.php?action=admin_user_delete" class="inline-form" data-confirm="Supprimer définitivement cet utilisateur ?">
+                                        <form method="POST" action="index.php?action=admin_user_delete" class="inline-form" data-confirm="Supprimer définitivement cet utilisateur ?" data-validate="true" novalidate>
                                             <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                             <input type="hidden" name="user_id" value="<?= $u->getId() ?>">
                                             <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
@@ -315,10 +315,10 @@ $flashSuccess = $flashSuccess ?? '';
                             <td data-label="Statut"><span class="badge"><?= $e($rdv->getStatus()) ?></span></td>
                             <td data-label="Actions">
                                 <div class="inline-form" style="flex-wrap:wrap;">
-                                    <form method="POST" action="index.php?action=admin_rdv_status" class="inline-form">
+                                    <form method="POST" action="index.php?action=admin_rdv_status" class="inline-form" data-validate="true" novalidate>
                                         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                         <input type="hidden" name="appointment_id" value="<?= $rdv->getId() ?>">
-                                        <select name="status" style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;">
+                                        <select name="status" required style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;">
                                             <option value="confirmed" <?= $rdv->getStatus() === 'confirmed' ? 'selected' : '' ?>>confirmed</option>
                                             <option value="pending" <?= $rdv->getStatus() === 'pending' ? 'selected' : '' ?>>pending</option>
                                             <option value="completed" <?= $rdv->getStatus() === 'completed' ? 'selected' : '' ?>>completed</option>
@@ -326,7 +326,7 @@ $flashSuccess = $flashSuccess ?? '';
                                         </select>
                                         <button type="submit" class="btn btn-outline btn-sm">OK</button>
                                     </form>
-                                    <form method="POST" action="index.php?action=admin_rdv_delete" class="inline-form" data-confirm="Supprimer ce rendez-vous ?">
+                                    <form method="POST" action="index.php?action=admin_rdv_delete" class="inline-form" data-confirm="Supprimer ce rendez-vous ?" data-validate="true" novalidate>
                                         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                         <input type="hidden" name="appointment_id" value="<?= $rdv->getId() ?>">
                                         <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
@@ -412,10 +412,10 @@ $flashSuccess = $flashSuccess ?? '';
                             <td data-label="Expérience"><?= $cand->getExperienceYears() ?> ans</td>
                             <td data-label="Statut"><span class="badge"><?= $e($cand->getStatus()) ?></span></td>
                             <td data-label="Décision">
-                                <form method="POST" action="index.php?action=admin_candidature_status" class="inline-form">
+                                <form method="POST" action="index.php?action=admin_candidature_status" class="inline-form" data-validate="true" novalidate>
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                     <input type="hidden" name="candidature_id" value="<?= $cand->getId() ?>">
-                                    <select name="status" style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;">
+                                    <select name="status" required style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;">
                                         <option value="pending" <?= $cand->getStatus() === 'pending' ? 'selected' : '' ?>>pending</option>
                                         <option value="accepted" <?= $cand->getStatus() === 'accepted' ? 'selected' : '' ?>>accepted</option>
                                         <option value="rejected" <?= $cand->getStatus() === 'rejected' ? 'selected' : '' ?>>rejected</option>
@@ -516,7 +516,7 @@ $flashSuccess = $flashSuccess ?? '';
                             <td data-label="Prix"><?= number_format($prod->getPriceTnd(), 2) ?> TND</td>
                             <td data-label="Stock"><?= $prod->getStock() ?></td>
                             <td data-label="Action">
-                                <form method="POST" action="index.php?action=admin_product_delete" class="inline-form" data-confirm="Supprimer ce produit ?">
+                                <form method="POST" action="index.php?action=admin_product_delete" class="inline-form" data-confirm="Supprimer ce produit ?" data-validate="true" novalidate>
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                     <input type="hidden" name="product_id" value="<?= $prod->getId() ?>">
                                     <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
@@ -550,10 +550,10 @@ $flashSuccess = $flashSuccess ?? '';
                             <td data-label="Total"><strong><?= number_format($ord->getTotalTnd(), 2) ?> TND</strong></td>
                             <td data-label="Statut"><span class="badge"><?= $e($ord->getStatus()) ?></span></td>
                             <td data-label="Action">
-                                <form method="POST" action="index.php?action=admin_order_status" class="inline-form">
+                                <form method="POST" action="index.php?action=admin_order_status" class="inline-form" data-validate="true" novalidate>
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                     <input type="hidden" name="order_id" value="<?= $ord->getId() ?>">
-                                    <select name="status" style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;">
+                                    <select name="status" required style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;">
                                         <option value="paid" <?= $ord->getStatus() === 'paid' ? 'selected' : '' ?>>paid</option>
                                         <option value="pending" <?= $ord->getStatus() === 'pending' ? 'selected' : '' ?>>pending</option>
                                         <option value="shipped" <?= $ord->getStatus() === 'shipped' ? 'selected' : '' ?>>shipped</option>

@@ -181,12 +181,6 @@
     font-size: 0.92rem;
     font-weight: 700;
     white-space: nowrap;
-    background: var(--primary);
-    box-shadow: 0 6px 16px -6px rgba(185, 28, 28, 0.55);
-}
-
-.btn-search:hover {
-    background: var(--primary-hover);
 }
 
 /* Bandeau de confiance sous la barre de recherche */
@@ -544,41 +538,6 @@
     white-space: nowrap;
 }
 
-/* --- Cases à cocher présentées en étiquettes --- */
-.toggle-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 1rem;
-}
-
-.toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.4rem 0.75rem;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    font-size: 0.88rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color 0.15s, border-color 0.15s;
-}
-
-.toggle input {
-    accent-color: var(--primary);
-    margin: 0;
-}
-
-.toggle:hover {
-    border-color: var(--primary);
-}
-
-.toggle:has(input:checked) {
-    background: var(--primary-soft);
-    border-color: var(--primary);
-}
-
 /* --- Sections de page --- */
 .section {
     margin-bottom: 3rem;
@@ -712,6 +671,14 @@
     font-size: 1.25rem;
 }
 
+.duty-card p {
+    margin: 0;
+}
+
+.duty-card .action-row {
+    margin-top: auto;
+}
+
 .open-until {
     display: inline-flex;
     align-items: center;
@@ -723,15 +690,6 @@
     color: var(--accent-text);
     font-size: 0.85rem;
     font-weight: 600;
-}
-
-.btn-accent {
-    background: var(--primary-vivid);
-    color: #fff;
-}
-
-.btn-accent:hover {
-    background: var(--primary-hover);
 }
 
 /* Boutons segmentés (Aujourd'hui / Cette nuit / Demain, Clinique / Labo...) */
@@ -770,26 +728,18 @@
 }
 
 /* --- Éléments communs aux fiches --- */
-.badge-row,
-.action-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-}
-
 .item-card {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
 }
 
-.item-card h3 {
+.item-card :is(h2, h3) {
     margin: 0;
     font-size: 1.2rem;
 }
 
-.item-card h3 a {
+.item-card :is(h2, h3) a {
     color: inherit;
 }
 
@@ -1174,7 +1124,8 @@ a.favorite-btn:hover {
 .booking-submit {
     position: sticky;
     bottom: 0;
-    padding-block: 0.6rem 1.1rem;
+    margin-inline: -22px;
+    padding: 0.75rem 22px 1.1rem;
     background: var(--surface);
     border-top: 1px solid var(--border);
 }
@@ -1610,7 +1561,7 @@ a.favorite-btn:hover {
     border: 1px solid #e2e8f0;
     border-top: 4px solid #b91c1c;
     border-radius: 16px;
-    padding: 22px;
+    padding: 22px 22px 0;
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
     position: sticky;
     top: 84px;
@@ -1916,8 +1867,6 @@ a.favorite-btn:hover {
     background: var(--primary-soft);
     color: var(--primary);
 }
-
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .compare-bar {
     position: fixed;

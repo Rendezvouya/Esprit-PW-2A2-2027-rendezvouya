@@ -247,7 +247,7 @@ $statusLabels = [
             </div>
         </div>
         <div class="doc-kpi">
-            <div class="doc-kpi-icon doc-kpi-icon--info"><i class="fa-solid fa-folder-medical" aria-hidden="true"></i></div>
+            <div class="doc-kpi-icon doc-kpi-icon--info"><i class="fa-solid fa-notes-medical" aria-hidden="true"></i></div>
             <div>
                 <div class="doc-kpi-num mono"><?= $countFiches ?></div>
                 <div class="doc-kpi-lbl">Fiches patients actives</div>
@@ -272,7 +272,7 @@ $statusLabels = [
         <i class="fa-solid fa-calendar-days" aria-hidden="true" style="margin-right:0.35rem;"></i> Mon Agenda &amp; Salle d'attente <span class="mono">(<?= $countTotal ?>)</span>
     </a>
     <a href="index.php?action=doctor_space&tab=fiches" <?= $doctorTab === 'fiches' ? 'aria-current="page"' : '' ?>>
-        <i class="fa-solid fa-folder-medical" aria-hidden="true" style="margin-right:0.35rem;"></i> Fiches Patients <span class="mono">(<?= $countFiches ?>)</span>
+        <i class="fa-solid fa-notes-medical" aria-hidden="true" style="margin-right:0.35rem;"></i> Fiches Patients <span class="mono">(<?= $countFiches ?>)</span>
     </a>
     <a href="index.php?action=doctor_space&tab=secretary" <?= $doctorTab === 'secretary' ? 'aria-current="page"' : '' ?>>
         <i class="fa-solid fa-user-tie" aria-hidden="true" style="margin-right:0.35rem;"></i> Ma Secrétaire &amp; Recrutement <span class="mono">(<?= count($secretaries) ?>)</span>
@@ -340,16 +340,16 @@ $statusLabels = [
                                 </td>
                                 <td data-label="Statut"><span class="badge <?= $badgeClass ?>"><?= $e($stLabel) ?></span></td>
                                 <td data-label="Mettre à jour">
-                                    <form method="POST" action="index.php?action=doctor_rdv_status" class="inline-form">
+                                    <form method="POST" action="index.php?action=doctor_rdv_status" class="inline-form" data-validate="true" novalidate>
                                         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                         <input type="hidden" name="appointment_id" value="<?= $rdv->getId() ?>">
-                                        <select name="status" style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;" aria-label="Statut du rendez-vous">
+                                        <select name="status" required style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;" aria-label="Statut du rendez-vous">
                                             <option value="confirmed" <?= $st === 'confirmed' ? 'selected' : '' ?>>Confirmé</option>
                                             <option value="pending" <?= $st === 'pending' ? 'selected' : '' ?>>En attente</option>
                                             <option value="completed" <?= $st === 'completed' ? 'selected' : '' ?>>Terminé</option>
                                             <option value="cancelled" <?= $st === 'cancelled' ? 'selected' : '' ?>>Annulé</option>
                                         </select>
-                                        <button type="submit" class="btn btn-primary btn-sm">Enregistrer</button>
+                                        <button type="submit" class="btn btn-outline btn-sm">Enregistrer</button>
                                     </form>
                                 </td>
                             </tr>
@@ -540,7 +540,7 @@ $statusLabels = [
                                 <strong><?= $e($sec->getFullName()) ?></strong><br>
                                 <small class="muted"><?= $e($sec->getEmail()) ?> &bull; <span class="mono"><?= $e($sec->getPhone() ?: '—') ?></span></small>
                             </div>
-                            <form method="POST" action="index.php?action=doctor_remove_secretary" data-confirm="Révoquer l'accès de cette secrétaire ?">
+                            <form method="POST" action="index.php?action=doctor_remove_secretary" data-confirm="Révoquer l'accès de cette secrétaire ?" data-validate="true" novalidate>
                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                 <input type="hidden" name="secretary_id" value="<?= $sec->getId() ?>">
                                 <button type="submit" class="btn btn-outline-danger btn-sm">Révoquer</button>
@@ -659,7 +659,7 @@ $statusLabels = [
                             <small class="muted"><?= $e($cand->getApplicantEmail()) ?> &bull; <span class="mono"><?= $e($cand->getApplicantPhone()) ?></span> &bull; <?= $cand->getExperienceYears() ?> ans d'exp.</small>
                             <p style="margin:0.35rem 0 0.5rem;font-size:0.84rem;"><?= $e($cand->getMotivation()) ?></p>
                             <?php if ($candSt !== 'accepted'): ?>
-                                <form method="POST" action="index.php?action=doctor_hire_secretary">
+                                <form method="POST" action="index.php?action=doctor_hire_secretary" data-validate="true" novalidate>
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                     <input type="hidden" name="candidature_id" value="<?= $cand->getId() ?>">
                                     <button type="submit" class="btn btn-primary btn-sm">Recruter &amp; Rattacher au cabinet</button>

@@ -33,7 +33,7 @@ $hasActiveFilters = $filterType !== '' || $filterGov !== '' || $filterQuery !== 
         <?php endforeach; ?>
     </nav>
 
-    <a href="index.php?action=pharmacies" class="btn btn-accent btn-sm">Pharmacies de garde</a>
+    <a href="index.php?action=pharmacies" class="btn btn-outline-danger btn-sm">Pharmacies de garde</a>
     <?php if ($currentRole === 'clinic'): ?>
         <a href="index.php?action=my_facilities" class="btn btn-primary btn-sm">Gérer mes établissements</a>
     <?php endif; ?>

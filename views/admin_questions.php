@@ -175,7 +175,7 @@ $statusBadgeClass = static fn (string $status): string => match ($status) {
                             </td>
                             <td class="table-actions">
                                 <?php if ($q->getStatus() !== 'published' && $q->getStatus() !== 'answered'): ?>
-                                    <form method="POST" action="index.php?action=admin_question_status" style="display:inline">
+                                    <form method="POST" action="index.php?action=admin_question_status" style="display:inline" data-validate="true" novalidate>
                                         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
                                         <input type="hidden" name="question_id" value="<?= $q->getId() ?>">
                                         <input type="hidden" name="status" value="published">
@@ -183,7 +183,7 @@ $statusBadgeClass = static fn (string $status): string => match ($status) {
                                     </form>
                                 <?php endif; ?>
                                 <?php if ($q->getStatus() !== 'closed'): ?>
-                                    <form method="POST" action="index.php?action=admin_question_status" style="display:inline">
+                                    <form method="POST" action="index.php?action=admin_question_status" style="display:inline" data-validate="true" novalidate>
                                         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
                                         <input type="hidden" name="question_id" value="<?= $q->getId() ?>">
                                         <input type="hidden" name="status" value="closed">
@@ -191,9 +191,9 @@ $statusBadgeClass = static fn (string $status): string => match ($status) {
                                     </form>
                                 <?php endif; ?>
                                 <a href="index.php?action=admin_questions&edit=<?= $q->getId() ?>#question-form"
-                                   class="btn btn-accent btn-sm">Modifier</a>
+                                   class="btn btn-outline btn-sm">Modifier</a>
                                 <form method="POST" action="index.php?action=admin_question_delete" style="display:inline"
-                                      data-confirm="Supprimer la question #<?= $q->getId() ?> et toutes ses réponses ?">
+                                      data-confirm="Supprimer la question #<?= $q->getId() ?> et toutes ses réponses ?" data-validate="true" novalidate>
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
                                     <input type="hidden" name="question_id" value="<?= $q->getId() ?>">
                                     <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
@@ -321,9 +321,9 @@ $statusBadgeClass = static fn (string $status): string => match ($status) {
                             </td>
                             <td class="table-actions">
                                 <a href="index.php?action=admin_questions&edit_answer=<?= $ans->getId() ?>#answer-form"
-                                   class="btn btn-accent btn-sm">Modifier</a>
+                                   class="btn btn-outline btn-sm">Modifier</a>
                                 <form method="POST" action="index.php?action=admin_answer_delete" style="display:inline"
-                                      data-confirm="Supprimer la réponse #<?= $ans->getId() ?> ?">
+                                      data-confirm="Supprimer la réponse #<?= $ans->getId() ?> ?" data-validate="true" novalidate>
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
                                     <input type="hidden" name="answer_id" value="<?= $ans->getId() ?>">
                                     <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>

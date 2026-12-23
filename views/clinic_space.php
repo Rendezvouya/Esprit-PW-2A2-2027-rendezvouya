@@ -146,7 +146,7 @@ $candStatusMap = [
         </div>
         <div class="action-row">
             <a href="index.php?action=my_facilities" class="btn btn-primary btn-sm btn-pill">
-                <i class="fa-solid fa-clinic-medical" aria-hidden="true"></i> Gérer mes établissements &amp; pharmacies de garde
+                <i class="fa-solid fa-clinic-medical" aria-hidden="true"></i> Gérer mes établissements &amp; gardes
             </a>
             <a href="index.php?action=profile" class="btn btn-outline btn-sm btn-pill">
                 <i class="fa-solid fa-gear" aria-hidden="true"></i> Paramètres
@@ -228,15 +228,15 @@ $candStatusMap = [
                             </td>
                             <td data-label="Statut"><span class="badge <?= $badgeClass ?>"><?= $e($stLabel) ?></span></td>
                             <td data-label="Décision">
-                                <form method="POST" action="index.php?action=clinic_candidature_status" class="inline-form">
+                                <form method="POST" action="index.php?action=clinic_candidature_status" class="inline-form" data-validate="true" novalidate>
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                     <input type="hidden" name="candidature_id" value="<?= $cand->getId() ?>">
-                                    <select name="status" style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;" aria-label="Décision candidature">
+                                    <select name="status" required style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;" aria-label="Décision candidature">
                                         <option value="pending" <?= $st === 'pending' ? 'selected' : '' ?>>En attente</option>
                                         <option value="accepted" <?= $st === 'accepted' ? 'selected' : '' ?>>Accepter</option>
                                         <option value="rejected" <?= $st === 'rejected' ? 'selected' : '' ?>>Refuser</option>
                                     </select>
-                                    <button type="submit" class="btn btn-primary btn-sm">Valider</button>
+                                    <button type="submit" class="btn btn-outline btn-sm">Valider</button>
                                 </form>
                             </td>
                         </tr>

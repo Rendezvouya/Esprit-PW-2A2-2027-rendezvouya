@@ -208,7 +208,7 @@ foreach (array_slice(preg_split('/\s+/u', trim($doctor->getFullName() ?: 'MD')),
             <div class="section-title">
                 <h2><i class="fa-solid fa-scale-balanced text-red" aria-hidden="true"></i> Démarche Qualité &amp; Déontologie CNOM</h2>
                 <?php if ($reviewableRdv !== null): ?>
-                    <a href="index.php?action=review_form&appointment_id=<?= $reviewableRdv->getId() ?>" class="btn btn-accent btn-sm">
+                    <a href="index.php?action=review_form&appointment_id=<?= $reviewableRdv->getId() ?>" class="btn btn-primary btn-sm">
                         <i class="fa-solid fa-lock" aria-hidden="true"></i> Transmettre un retour qualité confidentiel
                     </a>
                 <?php endif; ?>

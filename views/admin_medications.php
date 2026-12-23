@@ -156,7 +156,7 @@ $catOld     = ($old['form'] ?? '') === 'admin_medcat'       ? $old    : [];
                            class="btn btn-outline btn-sm">Modifier</a>
                         <form method="POST" action="index.php?action=admin_medication_delete"
                               style="display:inline"
-                              data-confirm="Supprimer la fiche « <?= $e($med->getName()) ?> » ?">
+                              data-confirm="Supprimer la fiche « <?= $e($med->getName()) ?> » ?" data-validate="true" novalidate>
                             <input type="hidden" name="csrf_token"    value="<?= $e($csrfToken) ?>">
                             <input type="hidden" name="medication_id" value="<?= $med->getId() ?>">
                             <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
@@ -253,7 +253,7 @@ $catOld     = ($old['form'] ?? '') === 'admin_medcat'       ? $old    : [];
 
                         <form method="POST" action="index.php?action=admin_medcat_delete"
                               style="display:inline"
-                              data-confirm="Supprimer la classe « <?= $e($cat->getName()) ?> » ? Impossible si elle contient des médicaments.">
+                              data-confirm="Supprimer la classe « <?= $e($cat->getName()) ?> » ? Impossible si elle contient des médicaments." data-validate="true" novalidate>
                             <input type="hidden" name="csrf_token"   value="<?= $e($csrfToken) ?>">
                             <input type="hidden" name="category_id" value="<?= $cat->getId() ?>">
                             <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>

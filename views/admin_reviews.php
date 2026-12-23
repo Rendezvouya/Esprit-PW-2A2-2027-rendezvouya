@@ -118,7 +118,7 @@ if ($filterStatus !== '') {
                             </td>
                             <td data-label="Actions" class="table-actions">
                                 <?php if ($rv->getStatus() !== 'approved'): ?>
-                                    <form method="POST" action="index.php?action=admin_review_status" class="inline-form">
+                                    <form method="POST" action="index.php?action=admin_review_status" class="inline-form" data-validate="true" novalidate>
                                         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                         <input type="hidden" name="review_id" value="<?= $rv->getId() ?>">
                                         <input type="hidden" name="status" value="approved">
@@ -126,7 +126,7 @@ if ($filterStatus !== '') {
                                     </form>
                                 <?php endif; ?>
                                 <?php if ($rv->getStatus() !== 'rejected'): ?>
-                                    <form method="POST" action="index.php?action=admin_review_status" class="inline-form">
+                                    <form method="POST" action="index.php?action=admin_review_status" class="inline-form" data-validate="true" novalidate>
                                         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                         <input type="hidden" name="review_id" value="<?= $rv->getId() ?>">
                                         <input type="hidden" name="status" value="rejected">
@@ -134,9 +134,9 @@ if ($filterStatus !== '') {
                                     </form>
                                 <?php endif; ?>
                                 <a href="index.php?action=admin_reviews&edit=<?= $rv->getId() ?><?= $filterStatus !== '' ? '&status=' . $e($filterStatus) : '' ?>#admin-review-form"
-                                   class="btn btn-sm btn-accent">Modifier</a>
+                                   class="btn btn-sm btn-outline">Modifier</a>
                                 <form method="POST" action="index.php?action=admin_review_delete" class="inline-form"
-                                      data-confirm="Supprimer définitivement ce retour qualité confidentiel ?">
+                                      data-confirm="Supprimer définitivement ce retour qualité confidentiel ?" data-validate="true" novalidate>
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                     <input type="hidden" name="review_id" value="<?= $rv->getId() ?>">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>

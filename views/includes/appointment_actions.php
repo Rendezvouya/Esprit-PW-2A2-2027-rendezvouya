@@ -11,7 +11,7 @@ $rdvId = $rdv->getId();
         <a href="index.php?action=appointment_ics&id=<?= $rdvId ?>" class="btn btn-outline btn-sm" aria-label="Télécharger .ics, rendez-vous <?= $rdv->getReference() ?>">
             <i class="fa-regular fa-calendar-plus" aria-hidden="true"></i> Télécharger .ics
         </a>
-        <form method="POST" action="index.php?action=cancel_rdv" class="inline-form" data-confirm="Annuler ce rendez-vous ?">
+        <form method="POST" action="index.php?action=cancel_rdv" class="inline-form" data-confirm="Annuler ce rendez-vous ?" data-validate="true" novalidate>
             <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
             <input type="hidden" name="appointment_id" value="<?= $rdvId ?>">
             <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Annuler le rendez-vous <?= $rdv->getReference() ?>">Annuler</button>

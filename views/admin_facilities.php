@@ -278,7 +278,7 @@ $dNotes = (string) ($dutyOld['notes']       ?? ($editDuty ? $editDuty->getNotes(
                             <a href="index.php?action=admin_facilities&edit=<?= $fac->getId() ?>#facility-form"
                                class="btn btn-outline btn-sm">Modifier</a>
                             <form method="POST" action="index.php?action=admin_facility_delete" style="display:inline"
-                                  data-confirm="Supprimer « <?= $e($fac->getName()) ?> » et ses gardes ?">
+                                  data-confirm="Supprimer « <?= $e($fac->getName()) ?> » et ses gardes ?" data-validate="true" novalidate>
                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
                                 <input type="hidden" name="facility_id" value="<?= $fac->getId() ?>">
                                 <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
@@ -399,7 +399,7 @@ $dNotes = (string) ($dutyOld['notes']       ?? ($editDuty ? $editDuty->getNotes(
                             <a href="index.php?action=admin_facilities&edit_duty=<?= $duty->getId() ?>#duties"
                                class="btn btn-outline btn-sm">Modifier</a>
                             <form method="POST" action="index.php?action=admin_duty_delete" style="display:inline"
-                                  data-confirm="Supprimer la garde #<?= $duty->getId() ?> ?">
+                                  data-confirm="Supprimer la garde #<?= $duty->getId() ?> ?" data-validate="true" novalidate>
                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
                                 <input type="hidden" name="duty_id" value="<?= $duty->getId() ?>">
                                 <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>

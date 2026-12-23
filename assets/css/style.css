@@ -219,6 +219,13 @@ a:hover {
     flex-shrink: 0;
 }
 
+/* Un nom long (clinique) ne doit pas élargir la page */
+.nav-user-name {
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* Menu « Mon espace » : balise native <details>, sans JavaScript */
 .nav-menu {
     position: relative;
@@ -346,25 +353,35 @@ a:hover {
 }
 
 .mb-16 { margin-bottom: 1rem; }
+.mb-20 { margin-bottom: 1.25rem; }
 .mb-24 { margin-bottom: 1.5rem; }
+.mb-32 { margin-bottom: 2rem; }
 .mt-16 { margin-top: 1rem; }
+.mt-20 { margin-top: 1.25rem; }
+.mt-24 { margin-top: 1.5rem; }
 .muted { color: var(--text-muted); }
 
-/* --- Buttons --- */
+/* --- Boutons : une seule hiérarchie pour tout le site ---
+   .btn-primary        action principale (une seule par carte ou section)
+   .btn-outline        action secondaire
+   .btn-outline-danger action destructive ou urgente */
 .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    padding: 0.55rem 1rem;
+    min-height: 40px;
+    padding: 0.5rem 1.05rem;
+    border: 1.5px solid transparent;
     border-radius: var(--radius-sm);
     font-family: inherit;
     font-size: 0.9rem;
     font-weight: 600;
-    border: 1px solid transparent;
-    cursor: pointer;
+    line-height: 1.25; /* même hauteur pour <a> et <button> */
+    text-align: center;
     text-decoration: none;
-    transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.1s;
 }
 
 .btn:hover {
@@ -375,13 +392,20 @@ a:hover {
     transform: translateY(1px);
 }
 
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .btn-primary {
     background: var(--primary);
     color: #fff;
+    box-shadow: 0 4px 12px rgba(185, 28, 28, 0.2);
 }
 
 .btn-primary:hover {
     background: var(--primary-hover);
+    color: #fff;
 }
 
 .btn-outline {
@@ -391,31 +415,97 @@ a:hover {
 }
 
 .btn-outline:hover {
-    background: var(--surface-subtle);
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-color: var(--primary-border);
 }
 
 .btn-outline-danger {
     background: var(--surface);
-    color: var(--danger);
+    color: var(--primary-vivid);
     border-color: var(--primary-border);
 }
 
 .btn-outline-danger:hover {
     background: var(--danger-soft);
+    color: var(--danger);
+    border-color: var(--primary-vivid);
+}
+
+.btn-sm {
+    min-height: 34px;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.82rem;
+}
+
+.btn-lg {
+    min-height: 48px;
+    padding: 0.7rem 1.4rem;
+    font-size: 1rem;
 }
 
 .btn-pill {
     border-radius: var(--radius-pill);
-    padding-inline: 1.05rem;
-}
-
-.btn-sm {
-    padding: 0.35rem 0.7rem;
-    font-size: 0.82rem;
 }
 
 .btn-block {
     width: 100%;
+}
+
+/* Rangées de boutons et de badges (Front et Back Office) */
+.badge-row,
+.action-row,
+.table-actions:not(td) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Une cellule reste une cellule : en flex, les filets des lignes se décalent */
+td.table-actions {
+    min-width: 215px;
+}
+
+td.table-actions .btn {
+    margin: 0.2rem 0.25rem 0.2rem 0;
+    vertical-align: middle;
+}
+
+/* --- Cases à cocher présentées en étiquettes --- */
+.toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.toggle input {
+    accent-color: var(--primary);
+    margin: 0;
+}
+
+.toggle:hover {
+    border-color: var(--primary);
+}
+
+.toggle:has(input:checked) {
+    background: var(--primary-soft);
+    border-color: var(--primary);
 }
 
 /* --- Forms & Modern Validation --- */
@@ -467,6 +557,18 @@ textarea {
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
     transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+/* Champs et boutons d'une même rangée : même hauteur */
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+select,
+.filter-bar .btn {
+    min-height: 42px;
+}
+
+.inline-form :is(input, select) {
+    min-height: 34px;
+    padding-block: 0.3rem;
 }
 
 input:focus,
@@ -527,6 +629,45 @@ textarea:focus {
     grid-template-columns: 2fr 1.2fr 1.2fr auto;
     gap: 0.75rem;
     align-items: end;
+}
+
+/* Variante en rangée souple : le nombre de champs change selon la page */
+.filter-bar:has(> .search-row) {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 1.25rem;
+    padding: 1.1rem 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+}
+
+.filter-bar .toggle-row {
+    margin-top: 0;
+}
+
+.filter-bar .toggle-row > .btn {
+    margin-left: auto;
+}
+
+.search-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.search-row > .form-group {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.search-row > .form-group:has(> .btn, > .toggle) {
+    flex: 0 0 auto;
+}
+
+.search-row > .form-group > .toggle {
+    min-height: 42px;
 }
 
 /* --- Responsive Tables --- */
@@ -704,6 +845,19 @@ tbody tr:last-child th {
     gap: 0.75rem;
 }
 
+/* Petits écrans de bureau : on resserre avant de passer au menu mobile */
+@media (min-width: 961px) and (max-width: 1180px) {
+    .nav-inner { gap: 0.75rem; }
+    .nav-links { gap: 0.1rem; }
+    .nav-link { padding-inline: 0.48rem; }
+    .nav-user-name { max-width: 130px; }
+    .role-badge { display: none; }
+}
+
+@media (min-width: 961px) and (max-width: 1023px) {
+    .nav-link i { display: none; }
+}
+
 @media (max-width: 960px) {
     .grid-2, .grid-3, .form-row-2, .filter-bar {
         grid-template-columns: 1fr;
@@ -730,6 +884,13 @@ tbody tr:last-child th {
     .fo-navbar.is-open .nav-user-actions {
         display: flex;
     }
+    /* Cibles tactiles confortables dans le menu ouvert */
+    .nav-link,
+    .nav-menu-panel a,
+    .nav-user-actions .btn {
+        min-height: 44px;
+    }
+    .nav-user-name { max-width: none; }
     .nav-menu-panel {
         position: static;
         margin-top: 0.5rem;
@@ -856,11 +1017,6 @@ tbody tr:last-child th {
 }
 
 
-.btn-lg {
-    padding: 0.75rem 1.4rem;
-    font-size: 1rem;
-}
-
 .grid-4 {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -879,6 +1035,17 @@ tbody tr:last-child th {
     border-color: var(--border-strong);
     box-shadow: var(--shadow-lift);
     transform: translateY(-2px);
+}
+
+/* Les boutons restent alignés en bas, quelle que soit la longueur du nom */
+.doctor-preview-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.doc-preview-footer,
+.doctor-card > .action-row {
+    margin-top: auto;
 }
 
 .doc-avatar {

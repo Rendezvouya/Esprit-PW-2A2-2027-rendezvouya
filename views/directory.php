@@ -329,7 +329,7 @@ $filterUrl = static fn (array $changes): string => 'index.php?' . http_build_que
                     <a href="<?= $e($filterUrl(['page' => $page - 1])) ?>" class="btn btn-outline btn-sm">&larr; Précédent</a>
                 <?php endif; ?>
                 <?php if ($page < $totalPages): ?>
-                    <a href="<?= $e($filterUrl(['page' => $page + 1])) ?>" class="btn btn-primary btn-sm">Suivant &rarr;</a>
+                    <a href="<?= $e($filterUrl(['page' => $page + 1])) ?>" class="btn btn-outline btn-sm">Suivant &rarr;</a>
                 <?php endif; ?>
             </div>
         </nav>

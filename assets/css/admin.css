@@ -146,8 +146,6 @@
 }
 
 /* --- Indicateurs : une seule bande, chiffres en police mono --- */
-.mb-20 { margin-bottom: 1.25rem; }
-
 .kpi-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -185,6 +183,7 @@
 }
 
 .admin-tab {
+    background: var(--surface);
     padding: 0.45rem 0.85rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
@@ -194,8 +193,8 @@
 }
 
 .admin-tab:hover {
-    background: var(--surface-subtle);
-    color: var(--text);
+    background: var(--primary-soft);
+    color: var(--primary);
     text-decoration: none;
 }
 
@@ -254,12 +253,6 @@
 
 .check-row input {
     accent-color: var(--primary);
-}
-
-.table-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
 }
 
 @media (max-width: 960px) {

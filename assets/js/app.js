@@ -102,6 +102,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Case qui filtre tout de suite (la CSP interdit onchange="" dans le HTML)
+    document.querySelectorAll('[data-autosubmit]').forEach((input) => {
+        input.addEventListener('change', () => input.form.submit());
+    });
+
     // Ferme le menu « Mon espace » quand on clique ailleurs
     const navMenu = document.querySelector('.nav-menu');
     if (navMenu) {

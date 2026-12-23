@@ -6,20 +6,9 @@ $basePath = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME
 $safeBasePath = $e($basePath);
 $safeCsrf = $e((string) ($csrfToken ?? ($_SESSION['csrf_token'] ?? '')));
 
-$quickSymptoms = [
-    'Douleur lancinante',
-    'Oppression / gêne',
-    'Engourdissement / fourmillements',
-    'Gonflement / inflammation',
-    'Fièvre / frissons',
-    'Essoufflement',
-    'Raideur / blocage',
-    'Vertiges / nausées',
-];
-
 ob_start();
 ?>
-<link rel="stylesheet" href="<?= $safeBasePath ?>/assets/css/body-map.css?v=5">
+<link rel="stylesheet" href="<?= $safeBasePath ?>/assets/css/body-map.css?v=6">
 
 <section class="bm-studio-header" aria-labelledby="bm-heading">
     <div>
@@ -69,6 +58,48 @@ ob_start();
             <div id="bm-search-dropdown" class="bm-search-dropdown" role="listbox" aria-label="Résultats anatomiques"></div>
         </div>
 
+        <!-- Barre d'outils : 7 couches anatomiques + X-Ray -->
+        <div class="bm-hud-top">
+            <div class="bm-layer-pills" role="group" aria-label="Systèmes anatomiques affichés">
+                <button type="button" class="bm-layer-pill is-active" data-layer="skeletal" aria-pressed="true">
+                    <i class="fa-solid fa-bone" aria-hidden="true"></i> Squelette
+                </button>
+                <button type="button" class="bm-layer-pill is-active" data-layer="muscular" aria-pressed="true">
+                    <i class="fa-solid fa-person" aria-hidden="true"></i> Muscles
+                </button>
+                <button type="button" class="bm-layer-pill" data-layer="visceral" aria-pressed="false">
+                    <i class="fa-solid fa-lungs" aria-hidden="true"></i> Organes
+                </button>
+                <button type="button" class="bm-layer-pill" data-layer="nervous" aria-pressed="false">
+                    <i class="fa-solid fa-brain" aria-hidden="true"></i> Cerveau &amp; Nerfs
+                </button>
+                <button type="button" id="bm-toggle-nerves" class="bm-layer-pill" aria-pressed="false" title="Masquer uniquement les nerfs périphériques tout en gardant le cerveau">
+                    <i class="fa-solid fa-bolt-lightning" aria-hidden="true"></i> <span>Masquer nerfs</span>
+                </button>
+                <button type="button" class="bm-layer-pill" data-layer="cardiovascular" aria-pressed="false">
+                    <i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Cœur &amp; Vaisseaux
+                </button>
+                <button type="button" class="bm-layer-pill" data-layer="joints" aria-pressed="false">
+                    <i class="fa-solid fa-link" aria-hidden="true"></i> Articulations
+                </button>
+                <button type="button" class="bm-layer-pill" data-layer="lymphatic" aria-pressed="false">
+                    <i class="fa-solid fa-shield-virus" aria-hidden="true"></i> Lymphatique
+                </button>
+                <button type="button" class="bm-layer-pill" data-layer="xray" aria-pressed="false">
+                    <i class="fa-solid fa-radiation" aria-hidden="true"></i> Bio-Scan X-Ray
+                </button>
+            </div>
+
+            <div class="bm-camera-tools">
+                <button type="button" id="bm-toggle-hud" class="bm-icon-btn" title="Masquer les panneaux flottants" aria-label="Masquer ou afficher les panneaux flottants" aria-pressed="false">
+                    <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+                </button>
+                <button type="button" id="bm-reset-camera" class="bm-icon-btn" title="Réinitialiser la caméra" aria-label="Réinitialiser la vue 3D">
+                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+
         <div
             id="bm-canvas-stage"
             class="bm-canvas-stage"
@@ -81,48 +112,6 @@ ob_start();
             data-joints-url="<?= $safeBasePath ?>/assets/models/joints.glb"
             data-lymphatic-url="<?= $safeBasePath ?>/assets/models/lymphatic.glb"
         >
-            <!-- Top Floating HUD: 7 Toggleable Anatomical Layers + X-Ray -->
-            <div class="bm-hud-top">
-                <div class="bm-layer-pills" role="group" aria-label="Systèmes anatomiques affichés">
-                    <button type="button" class="bm-layer-pill is-active" data-layer="skeletal" aria-pressed="true">
-                        <i class="fa-solid fa-bone" aria-hidden="true"></i> Squelette
-                    </button>
-                    <button type="button" class="bm-layer-pill is-active" data-layer="muscular" aria-pressed="true">
-                        <i class="fa-solid fa-person" aria-hidden="true"></i> Muscles
-                    </button>
-                    <button type="button" class="bm-layer-pill" data-layer="visceral" aria-pressed="false">
-                        <i class="fa-solid fa-lungs" aria-hidden="true"></i> Organes
-                    </button>
-                    <button type="button" class="bm-layer-pill" data-layer="nervous" aria-pressed="false">
-                        <i class="fa-solid fa-brain" aria-hidden="true"></i> Cerveau &amp; Nerfs
-                    </button>
-                    <button type="button" id="bm-toggle-nerves" class="bm-layer-pill" aria-pressed="false" title="Masquer uniquement les nerfs périphériques tout en gardant le cerveau">
-                        <i class="fa-solid fa-bolt-lightning" aria-hidden="true"></i> <span>Masquer nerfs</span>
-                    </button>
-                    <button type="button" class="bm-layer-pill" data-layer="cardiovascular" aria-pressed="false">
-                        <i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Cœur &amp; Vaisseaux
-                    </button>
-                    <button type="button" class="bm-layer-pill" data-layer="joints" aria-pressed="false">
-                        <i class="fa-solid fa-link" aria-hidden="true"></i> Articulations
-                    </button>
-                    <button type="button" class="bm-layer-pill" data-layer="lymphatic" aria-pressed="false">
-                        <i class="fa-solid fa-shield-virus" aria-hidden="true"></i> Lymphatique
-                    </button>
-                    <button type="button" class="bm-layer-pill" data-layer="xray" aria-pressed="false">
-                        <i class="fa-solid fa-radiation" aria-hidden="true"></i> Bio-Scan X-Ray
-                    </button>
-                </div>
-
-                <div class="bm-camera-tools">
-                    <button type="button" id="bm-toggle-hud" class="bm-icon-btn" title="Masquer les panneaux flottants" aria-label="Masquer ou afficher les panneaux flottants" aria-pressed="false">
-                        <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
-                    </button>
-                    <button type="button" id="bm-reset-camera" class="bm-icon-btn" title="Réinitialiser la caméra" aria-label="Réinitialiser la vue 3D">
-                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-                    </button>
-                </div>
-            </div>
-
             <!-- On-Demand Layer Loading Indicator -->
             <div id="bm-layer-loading-toast" class="bm-layer-loading-toast" role="status" aria-live="polite">
                 <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
@@ -190,8 +179,8 @@ ob_start();
             <div class="bm-muscle-control-row">
                 <div class="bm-sliders-grid">
                     <div class="bm-slider-wrap">
-                        <label for="bm-muscle-slider" class="bm-slider-label">
-                            <span>Couche musculaire (Build-Up pieds &rarr; tête)</span>
+                        <label for="bm-muscle-slider" class="bm-slider-label" title="Reconstruction des pieds vers la tête">
+                            <span>Couche musculaire</span>
                             <span id="bm-muscle-value" class="bm-slider-value">45%</span>
                         </label>
                         <input
@@ -206,8 +195,8 @@ ob_start();
                     </div>
 
                     <div class="bm-slider-wrap">
-                        <label for="bm-skeleton-opacity-slider" class="bm-slider-label">
-                            <span>Transparence Squelette (Voir cerveau &amp; organes)</span>
+                        <label for="bm-skeleton-opacity-slider" class="bm-slider-label" title="Baissez la valeur pour voir le cerveau et les organes">
+                            <span>Transparence Squelette</span>
                             <span id="bm-skeleton-opacity-value" class="bm-slider-value">100%</span>
                         </label>
                         <input
@@ -242,7 +231,7 @@ ob_start();
             <div class="bm-card-header">
                 <h2 class="bm-card-title">
                     <i class="fa-solid fa-bullseye" aria-hidden="true"></i>
-                    Parties sélectionnées pour l'IA (<span id="bm-ai-sel-count">0</span>)
+                    <span>Parties sélectionnées pour l'IA (<span id="bm-ai-sel-count">0</span>)</span>
                 </h2>
                 <button type="button" id="bm-clear-sel-panel" class="bm-clear-all-link" style="display: none;">Tout effacer</button>
             </div>
@@ -278,11 +267,14 @@ ob_start();
                     <span>Symptômes rapides (clic pour ajouter)</span>
                 </div>
                 <div id="bm-quick-symptoms" class="bm-symptom-chips" role="group" aria-label="Symptômes rapides">
-                    <?php foreach ($quickSymptoms as $sym): ?>
-                        <button type="button" class="bm-symptom-chip" data-symptom="<?= $e($sym) ?>" aria-pressed="false">
-                            <?= $e($sym) ?>
-                        </button>
-                    <?php endforeach; ?>
+                    <button type="button" class="bm-symptom-chip" data-symptom="Douleur lancinante" aria-pressed="false">Douleur lancinante</button>
+                    <button type="button" class="bm-symptom-chip" data-symptom="Oppression / gêne" aria-pressed="false">Oppression / gêne</button>
+                    <button type="button" class="bm-symptom-chip" data-symptom="Engourdissement / fourmillements" aria-pressed="false">Engourdissement / fourmillements</button>
+                    <button type="button" class="bm-symptom-chip" data-symptom="Gonflement / inflammation" aria-pressed="false">Gonflement / inflammation</button>
+                    <button type="button" class="bm-symptom-chip" data-symptom="Fièvre / frissons" aria-pressed="false">Fièvre / frissons</button>
+                    <button type="button" class="bm-symptom-chip" data-symptom="Essoufflement" aria-pressed="false">Essoufflement</button>
+                    <button type="button" class="bm-symptom-chip" data-symptom="Raideur / blocage" aria-pressed="false">Raideur / blocage</button>
+                    <button type="button" class="bm-symptom-chip" data-symptom="Vertiges / nausées" aria-pressed="false">Vertiges / nausées</button>
                 </div>
             </div>
 
