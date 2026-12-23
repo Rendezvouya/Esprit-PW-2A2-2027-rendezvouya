@@ -845,6 +845,11 @@ tbody tr:last-child th {
     gap: 0.75rem;
 }
 
+/* Le texte passe à la ligne, le bouton reste à droite */
+.footer-inner > div {
+    flex: 1 1 260px;
+}
+
 /* Petits écrans de bureau : on resserre avant de passer au menu mobile */
 @media (min-width: 961px) and (max-width: 1180px) {
     .nav-inner { gap: 0.75rem; }

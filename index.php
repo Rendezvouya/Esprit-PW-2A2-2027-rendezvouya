@@ -1501,6 +1501,13 @@ switch ($action) {
         $redirectWithFlash('index.php?action=medical_passport', $passports->deletePassport($currentUserId));
         break;
 
+    case 'cnam_simulator':
+        $front->render('cnam_simulator', [
+            'pageTitle' => 'Simulateur de remboursement CNAM — Rendezvouya',
+            'grid'      => FrontController::CNAM_GRID,
+        ] + $common, 'layout');
+        break;
+
     case 'legal':
         $front->render('legal', [
             'pageTitle'   => 'Conformité CNOM & INPDP — Mentions légales | Rendezvouya',

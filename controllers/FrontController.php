@@ -62,6 +62,70 @@ class FrontController extends Controller
         'none'  => 'Sans CNAM',
     ];
 
+    /**
+     * Barème du simulateur CNAM (taux en %, montants en TND).
+     * Taux : décret JORT n° 41 du 11 mai 2021, repris par le CLEISS. Tarifs et tickets publics : rapport OSAR, février 2025.
+     * Tarifs privés : grille CNOM (voir AuthController::getRegulatedConsultationFee). Le prix des examens est un exemple modifiable.
+     */
+    public const CNAM_GRID = [
+        'consultation' => 70,
+        'doctors' => [
+            'generaliste' => ['label' => 'Médecine Générale', 'code' => 'C', 'range' => '40 – 55 TND', 'fee' => 50, 'max_base' => 55, 'public_fee' => 7, 'public_ticket' => 2],
+            'specialiste' => ['label' => 'Spécialiste', 'code' => 'CS', 'range' => '55 – 80 TND', 'fee' => 80, 'max_base' => 80, 'public_fee' => 10, 'public_ticket' => 3],
+            'professeur'  => ['label' => 'Professeur', 'code' => 'CS', 'range' => '55 – 80 TND', 'fee' => 80, 'max_base' => 80, 'public_fee' => 14, 'public_ticket' => 4.5],
+        ],
+        'acts' => [
+            'ecg'   => ['label' => 'ECG', 'rate' => 80, 'price' => 40],
+            'echo'  => ['label' => 'Échographie', 'rate' => 75, 'price' => 80],
+            'bilan' => ['label' => 'Bilan biologique', 'rate' => 75, 'price' => 60],
+            'radio' => ['label' => 'Radio', 'rate' => 75, 'price' => 45],
+        ],
+        'medications' => [
+            'vital'         => ['label' => 'Vitaux', 'rate' => 100],
+            'essentiel'     => ['label' => 'Essentiels', 'rate' => 85],
+            'intermediaire' => ['label' => 'Intermédiaires', 'rate' => 40],
+            'confort'       => ['label' => 'De confort', 'rate' => 0],
+        ],
+        'pathways' => [
+            'publique' => [
+                'label' => 'Filière publique',
+                'hint'  => 'Hôpitaux et centres de santé publics',
+                'steps' => [
+                    'Présentez votre carte de soins dans une structure publique.',
+                    'Réglez seulement le ticket modérateur : 2 TND à l\'hôpital local, 3 TND au régional, 4,5 TND au CHU.',
+                    'La CNAM paie directement la structure. Une hospitalisation vous coûte 80 TND au maximum.',
+                ],
+            ],
+            'famille' => [
+                'label' => 'Médecin de famille',
+                'hint'  => 'Privé conventionné, tiers payant',
+                'steps' => [
+                    'Consultez d\'abord votre médecin de famille. L\'accès est direct en gynécologie, ophtalmologie, pédiatrie et soins dentaires.',
+                    'Réglez seulement votre part et un éventuel dépassement d\'honoraires.',
+                    'La CNAM paie le reste au médecin et à la pharmacie conventionnés.',
+                ],
+            ],
+            'libre' => [
+                'label' => 'Remboursement libre',
+                'hint'  => 'Vous avancez tous les frais',
+                'steps' => [
+                    'Choisissez librement un médecin conventionné.',
+                    'Payez la totalité et gardez le bulletin de soins signé.',
+                    'Déposez le bulletin à la CNAM dans les 60 jours pour être remboursé.',
+                ],
+            ],
+            'apci' => [
+                'label' => 'APCI 100 %',
+                'hint'  => 'Maladie chronique ou grave reconnue',
+                'steps' => [
+                    'Demandez l\'accord de la CNAM : il précise la maladie prise en charge.',
+                    'Les soins liés à cette maladie sont couverts en totalité, au tarif conventionnel.',
+                    'Ces soins ne comptent pas dans votre plafond annuel.',
+                ],
+            ],
+        ],
+    ];
+
     public const DAYS_FR = [1 => 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
     public const MONTHS_FR = [1 => 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
