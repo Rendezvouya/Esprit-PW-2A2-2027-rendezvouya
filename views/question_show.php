@@ -57,7 +57,7 @@ $oldForm = (string) ($old['form'] ?? '');
     <div class="action-row" style="margin-top:1rem">
         <a href="index.php?action=question_form&id=<?= $question->getId() ?>" class="btn btn-outline btn-sm">Modifier</a>
         <form method="POST" action="index.php?action=question_delete"
-              data-confirm="Supprimer cette question définitivement ?">
+              data-confirm="Supprimer cette question définitivement ?" data-validate="true" novalidate>
             <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
             <input type="hidden" name="question_id" value="<?= $question->getId() ?>">
             <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
@@ -123,7 +123,7 @@ $oldForm = (string) ($old['form'] ?? '');
                     <a href="index.php?action=question_show&id=<?= $question->getId() ?>&edit_answer=<?= $ans->getId() ?>"
                        class="btn btn-outline btn-sm">Modifier</a>
                     <form method="POST" action="index.php?action=answer_delete"
-                          data-confirm="Supprimer cette réponse ?">
+                          data-confirm="Supprimer cette réponse ?" data-validate="true" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
                         <input type="hidden" name="answer_id" value="<?= $ans->getId() ?>">
                         <input type="hidden" name="question_id" value="<?= $question->getId() ?>">

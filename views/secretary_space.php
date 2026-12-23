@@ -134,26 +134,6 @@ $statusMap = [
     gap: 0.35rem;
     align-items: center;
 }
-.btn-confirm {
-    background: #15803d;
-    color: #ffffff;
-    border: 1px solid #15803d;
-}
-.btn-confirm:hover {
-    background: #166534;
-    color: #ffffff;
-    text-decoration: none;
-}
-.btn-complete {
-    background: #0369a1;
-    color: #ffffff;
-    border: 1px solid #0369a1;
-}
-.btn-complete:hover {
-    background: #075985;
-    color: #ffffff;
-    text-decoration: none;
-}
 @media (max-width: 960px) {
     .sec-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -279,29 +259,29 @@ $statusMap = [
                                 <td data-label="Actions">
                                     <div class="sec-quick-actions">
                                         <?php if ($st !== 'confirmed'): ?>
-                                            <form method="POST" action="index.php?action=secretary_rdv_status" class="inline-form">
+                                            <form method="POST" action="index.php?action=secretary_rdv_status" class="inline-form" data-validate="true" novalidate>
                                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                                 <input type="hidden" name="appointment_id" value="<?= $rdv->getId() ?>">
                                                 <input type="hidden" name="status" value="confirmed">
-                                                <button type="submit" class="btn btn-confirm btn-sm">
+                                                <button type="submit" class="btn btn-primary btn-sm">
                                                     <i class="fa-solid fa-check" aria-hidden="true"></i> Confirmer
                                                 </button>
                                             </form>
                                         <?php endif; ?>
 
                                         <?php if ($st !== 'completed'): ?>
-                                            <form method="POST" action="index.php?action=secretary_rdv_status" class="inline-form">
+                                            <form method="POST" action="index.php?action=secretary_rdv_status" class="inline-form" data-validate="true" novalidate>
                                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                                 <input type="hidden" name="appointment_id" value="<?= $rdv->getId() ?>">
                                                 <input type="hidden" name="status" value="completed">
-                                                <button type="submit" class="btn btn-complete btn-sm">
+                                                <button type="submit" class="btn btn-outline btn-sm">
                                                     <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i> Terminer
                                                 </button>
                                             </form>
                                         <?php endif; ?>
 
                                         <?php if ($st !== 'cancelled'): ?>
-                                            <form method="POST" action="index.php?action=secretary_rdv_status" class="inline-form" data-confirm="Annuler ce rendez-vous ?">
+                                            <form method="POST" action="index.php?action=secretary_rdv_status" class="inline-form" data-confirm="Annuler ce rendez-vous ?" data-validate="true" novalidate>
                                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                                 <input type="hidden" name="appointment_id" value="<?= $rdv->getId() ?>">
                                                 <input type="hidden" name="status" value="cancelled">
@@ -389,7 +369,7 @@ $statusMap = [
 
         <section class="card">
             <div class="sec-queue-head">
-                <h2><i class="fa-solid fa-folder-medical" aria-hidden="true" style="color:var(--primary);margin-right:0.4rem;"></i>Fiches du Cabinet</h2>
+                <h2><i class="fa-solid fa-notes-medical" aria-hidden="true" style="color:var(--primary);margin-right:0.4rem;"></i>Fiches du Cabinet</h2>
                 <span class="badge badge-info mono"><?= count($cabinetFiches) ?></span>
             </div>
             <?php if (empty($cabinetFiches)): ?>

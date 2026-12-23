@@ -87,7 +87,7 @@ $textFields = [
 
         <?php if ($passport !== null): ?>
             <form method="POST" action="index.php?action=passport_delete" class="passport-delete"
-                  data-confirm="Supprimer définitivement votre passeport médical ?">
+                  data-confirm="Supprimer définitivement votre passeport médical ?" data-validate="true" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                 <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer mon passeport</button>
                 <small class="muted">Enregistré le <?= $e(date('d/m/Y à H:i', (int) strtotime($passport->getUpdatedAt()))) ?></small>

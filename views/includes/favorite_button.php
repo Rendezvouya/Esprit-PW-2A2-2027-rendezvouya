@@ -5,7 +5,7 @@
  * string $favoriteBack ('directory', 'profile' ou 'user_space'), string $csrfToken
  */
 ?>
-<form method="POST" action="index.php?action=favorite_toggle" class="js-favorite">
+<form method="POST" action="index.php?action=favorite_toggle" class="js-favorite" data-validate="true" novalidate>
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>">
     <input type="hidden" name="doctor_id" value="<?= (int) $favoriteDoctorId ?>">
     <input type="hidden" name="back" value="<?= htmlspecialchars((string) $favoriteBack, ENT_QUOTES, 'UTF-8') ?>">

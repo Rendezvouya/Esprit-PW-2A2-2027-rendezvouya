@@ -11,11 +11,11 @@ $basePath = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME
     <link rel="icon" type="image/png" href="<?= $basePath ?>/assets/img/brand-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=JetBrains+Mono:wght@400..700&family=Plus+Jakarta+Sans:wght@400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..700&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="<?= $basePath ?>/assets/css/style.css?v=6">
-    <link rel="stylesheet" href="<?= $basePath ?>/assets/css/modules.css?v=3">
+    <link rel="stylesheet" href="<?= $basePath ?>/assets/css/style.css?v=7">
+    <link rel="stylesheet" href="<?= $basePath ?>/assets/css/modules.css?v=4">
     <?php if (!empty($turnstileSiteKey)): ?>
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <?php endif; ?>

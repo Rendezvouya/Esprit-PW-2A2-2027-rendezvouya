@@ -100,7 +100,6 @@ $cnamLabels     = ['jaune' => 'Carnet Jaune', 'rouge' => 'Carnet Rouge', 'apci' 
         <div class="form-group toggle-row">
             <label class="toggle">
                 <input type="checkbox" name="cnam" value="1" <?= $filterCnam ? 'checked' : '' ?>>
-                <span class="toggle-track" aria-hidden="true"></span>
                 CNAM uniquement
             </label>
         </div>
@@ -113,7 +112,7 @@ $cnamLabels     = ['jaune' => 'Carnet Jaune', 'rouge' => 'Carnet Rouge', 'apci' 
 </form>
 
 <!-- Compteur en temps réel (mis à jour par app.js) + bouton médecin -->
-<div class="action-row">
+<div class="action-row mb-16">
     <span class="muted">
         <span data-live-count="#medication-list"><?= count($medications) ?></span>
         médicament(s) trouvé(s)
@@ -132,7 +131,7 @@ $cnamLabels     = ['jaune' => 'Carnet Jaune', 'rouge' => 'Carnet Rouge', 'apci' 
 <?php else: ?>
     <div class="grid-3" id="medication-list">
         <?php foreach ($medications as $med): ?>
-            <article class="item-card"
+            <article class="card item-card"
                      data-search="<?= $e($med->getName() . ' ' . $med->getActiveIngredient() . ' ' . $med->getLaboratory() . ' ' . $med->getCategoryName()) ?>">
 
                 <h2 class="item-card-title">
@@ -162,7 +161,7 @@ $cnamLabels     = ['jaune' => 'Carnet Jaune', 'rouge' => 'Carnet Rouge', 'apci' 
 
                         <form method="POST" action="index.php?action=medication_delete"
                               style="display:inline"
-                              data-confirm="Supprimer la fiche « <?= $e($med->getName()) ?> » ?">
+                              data-confirm="Supprimer la fiche « <?= $e($med->getName()) ?> » ?" data-validate="true" novalidate>
                             <input type="hidden" name="csrf_token"    value="<?= $e($csrfToken) ?>">
                             <input type="hidden" name="medication_id" value="<?= $med->getId() ?>">
                             <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>

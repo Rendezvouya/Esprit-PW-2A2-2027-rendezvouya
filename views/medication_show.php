@@ -12,7 +12,7 @@ if ($medication === null) {
     return; // index.php redirige déjà si introuvable
 }
 ?>
-<link rel="stylesheet" href="<?= $safeBasePath ?>/assets/css/body-map.css?v=5">
+<link rel="stylesheet" href="<?= $safeBasePath ?>/assets/css/body-map.css?v=6">
 
 <section class="page-header med-hero-header">
     <div class="med-hero-info">
@@ -122,7 +122,7 @@ if ($medication === null) {
 
         <form method="POST" action="index.php?action=medication_delete"
               style="display:inline"
-              data-confirm="Supprimer la fiche « <?= $e($medication->getName()) ?> » ?">
+              data-confirm="Supprimer la fiche « <?= $e($medication->getName()) ?> » ?" data-validate="true" novalidate>
             <input type="hidden" name="csrf_token"    value="<?= $e($csrfToken) ?>">
             <input type="hidden" name="medication_id" value="<?= $medication->getId() ?>">
             <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>

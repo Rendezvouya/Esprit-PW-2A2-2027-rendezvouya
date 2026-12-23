@@ -424,7 +424,7 @@ $tabs = [
                                 <td data-label="Actions">
                                     <div class="action-row">
                                         <?php if (in_array($rdv->getId(), $reviewableIds, true)): ?>
-                                            <a href="index.php?action=review_form&appointment_id=<?= $rdv->getId() ?>" class="btn btn-accent btn-sm">Retour qualité</a>
+                                            <a href="index.php?action=review_form&appointment_id=<?= $rdv->getId() ?>" class="btn btn-primary btn-sm">Retour qualité</a>
                                         <?php endif; ?>
                                         <?php if ($rdv->getStatus() !== 'cancelled'): ?>
                                             <a href="index.php?action=appointment_ics&id=<?= $rdv->getId() ?>" class="btn btn-outline btn-sm" aria-label="Télécharger .ics, rendez-vous <?= $rdv->getReference() ?>">.ics</a>
@@ -554,7 +554,7 @@ $tabs = [
                 <?php foreach ($reviewable as $rdv): ?>
                     <li>
                         <span><strong><bdi><?= $e($rdv->getDoctorName()) ?></bdi></strong> &bull; <?= $e(FrontController::formatDateFr($rdv->getAppointmentDate())) ?></span>
-                        <a href="index.php?action=review_form&appointment_id=<?= $rdv->getId() ?>" class="btn btn-accent btn-sm">Transmettre un retour qualité</a>
+                        <a href="index.php?action=review_form&appointment_id=<?= $rdv->getId() ?>" class="btn btn-primary btn-sm">Transmettre un retour qualité</a>
                     </li>
                 <?php endforeach; ?>
             </ul>
@@ -592,7 +592,7 @@ $tabs = [
                                     <div class="action-row">
                                         <a href="index.php?action=review_form&id=<?= $rv->getId() ?>" class="btn btn-outline btn-sm">Modifier</a>
                                         <form method="POST" action="index.php?action=review_delete" class="inline-form"
-                                              data-confirm="Supprimer ce retour qualité définitivement ?">
+                                              data-confirm="Supprimer ce retour qualité définitivement ?" data-validate="true" novalidate>
                                             <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                             <input type="hidden" name="review_id" value="<?= $rv->getId() ?>">
                                             <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>

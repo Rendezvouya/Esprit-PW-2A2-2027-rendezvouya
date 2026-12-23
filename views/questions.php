@@ -67,8 +67,7 @@ $statusBadge = static function (string $status): string {
     <div class="toggle-row">
         <?php if ($currentUserId > 0): ?>
             <label class="toggle">
-                <input type="checkbox" name="mine" value="1" <?= $showMine ? 'checked' : '' ?>
-                    onchange="this.form.submit()">
+                <input type="checkbox" name="mine" value="1" data-autosubmit <?= $showMine ? 'checked' : '' ?>>
                 Mes questions seulement
             </label>
         <?php endif; ?>

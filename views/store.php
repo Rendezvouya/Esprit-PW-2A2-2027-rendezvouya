@@ -23,9 +23,9 @@ $old = $old ?? [];
 
 <div class="card mb-24">
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-        <a href="index.php?action=store" class="btn btn-sm <?= $selectedCategory === 0 ? 'btn-primary' : 'btn-outline' ?>">Toutes les catégories</a>
+        <a href="index.php?action=store" class="chip <?= $selectedCategory === 0 ? 'chip--active' : '' ?>">Toutes les catégories</a>
         <?php foreach ($categories as $cat): ?>
-            <a href="index.php?action=store&category_id=<?= (int) $cat['id'] ?>" class="btn btn-sm <?= $selectedCategory === (int) $cat['id'] ? 'btn-primary' : 'btn-outline' ?>">
+            <a href="index.php?action=store&category_id=<?= (int) $cat['id'] ?>" class="chip <?= $selectedCategory === (int) $cat['id'] ? 'chip--active' : '' ?>">
                 <?= $e($cat['name']) ?>
             </a>
         <?php endforeach; ?>
@@ -59,10 +59,10 @@ $old = $old ?? [];
                         </div>
 
                         <?php if ($prod->getStock() > 0): ?>
-                            <form method="POST" action="index.php?action=cart_add" class="inline-form mt-16">
+                            <form method="POST" action="index.php?action=cart_add" class="inline-form mt-16" data-validate="true" novalidate>
                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                 <input type="hidden" name="product_id" value="<?= $prod->getId() ?>">
-                                <input type="number" name="qty" value="1" min="1" max="<?= $prod->getStock() ?>" style="width:80px;">
+                                <input type="number" name="qty" value="1" min="1" max="<?= min(20, $prod->getStock()) ?>" required data-validate-range="1,<?= min(20, $prod->getStock()) ?>" aria-label="Quantité" style="width:80px;">
                                 <button type="submit" class="btn btn-primary btn-sm">Ajouter au panier</button>
                             </form>
                         <?php endif; ?>
@@ -84,7 +84,7 @@ $old = $old ?? [];
                             <strong><?= $e($item['name'] ?? '') ?></strong><br>
                             <small class="muted"><?= (int) ($item['qty'] ?? 1) ?> x <?= number_format((float) ($item['price_tnd'] ?? 0), 2) ?> TND = <strong><?= number_format((float) ($item['line_total'] ?? 0), 2) ?> TND</strong></small>
                         </div>
-                        <form method="POST" action="index.php?action=cart_remove" class="inline-form">
+                        <form method="POST" action="index.php?action=cart_remove" class="inline-form" data-validate="true" novalidate>
                             <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                             <input type="hidden" name="product_id" value="<?= (int) ($item['id'] ?? 0) ?>">
                             <button type="submit" class="btn btn-outline-danger btn-sm">Retirer</button>

@@ -34,7 +34,7 @@ $adminLinks = [
             <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Voir le site
         </a>
         <span class="admin-user-chip"><?= $adminName ?></span>
-        <form method="POST" action="index.php?action=logout">
+        <form method="POST" action="index.php?action=logout" data-validate="true" novalidate>
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>">
             <button type="submit" class="btn btn-outline btn-sm btn-block">Déconnexion</button>
         </form>

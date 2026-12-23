@@ -369,7 +369,7 @@ $sessionMin = (int) ($sessionMinutes ?? 30);
             <section class="card mb-24">
                 <h2><i class="fa-solid fa-sliders" aria-hidden="true" style="color:var(--primary);margin-right:0.4rem;"></i>Mes services dans l'annuaire</h2>
                 <p class="muted">Les patients filtrent les médecins selon ces services.</p>
-                <form method="POST" action="index.php?action=update_services">
+                <form method="POST" action="index.php?action=update_services" data-validate="true" novalidate>
                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                     <div class="toggle-row mb-16">
                         <label class="toggle"><input type="checkbox" name="teleconsultation" value="1" <?= $services?->isTeleconsultation() ? 'checked' : '' ?>> Téléconsultation</label>
@@ -434,7 +434,7 @@ $sessionMin = (int) ($sessionMinutes ?? 30);
                                     <?php if (!empty($cert['year_obtained'])): ?>
                                         <span class="badge mono" style="align-self:flex-start;"><?= $e($cert['year_obtained']) ?></span>
                                     <?php endif; ?>
-                                    <form method="POST" action="index.php?action=delete_certificate" class="mt-16" data-confirm="Supprimer ce certificat ?">
+                                    <form method="POST" action="index.php?action=delete_certificate" class="mt-16" data-confirm="Supprimer ce certificat ?" data-validate="true" novalidate>
                                         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                         <input type="hidden" name="certificate_id" value="<?= (int) $cert['id'] ?>">
                                         <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>

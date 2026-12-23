@@ -206,7 +206,7 @@ $dNotes = (string) ($dutyOld['notes']       ?? ($editDuty ? $editDuty->getNotes(
                                 <a href="index.php?action=my_facilities&edit=<?= $fac->getId() ?>#facility-form"
                                    class="btn btn-outline btn-sm">Modifier</a>
                                 <form method="POST" action="index.php?action=facility_delete" style="display:inline"
-                                      data-confirm="Supprimer « <?= $e($fac->getName()) ?> » et ses gardes associées ?">
+                                      data-confirm="Supprimer « <?= $e($fac->getName()) ?> » et ses gardes associées ?" data-validate="true" novalidate>
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
                                     <input type="hidden" name="facility_id" value="<?= $fac->getId() ?>">
                                     <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
@@ -284,7 +284,7 @@ $dNotes = (string) ($dutyOld['notes']       ?? ($editDuty ? $editDuty->getNotes(
             </div>
 
             <div class="action-row span-all">
-                <button type="submit" class="btn btn-accent">
+                <button type="submit" class="btn btn-primary">
                     <?= $editDuty !== null ? 'Enregistrer la garde' : 'Ajouter au planning' ?>
                 </button>
                 <?php if ($editDuty !== null): ?>
@@ -330,7 +330,7 @@ $dNotes = (string) ($dutyOld['notes']       ?? ($editDuty ? $editDuty->getNotes(
                                 <a href="index.php?action=my_facilities&edit_duty=<?= $duty->getId() ?>#duties"
                                    class="btn btn-outline btn-sm">Modifier</a>
                                 <form method="POST" action="index.php?action=duty_delete" style="display:inline"
-                                      data-confirm="Supprimer cette garde du <?= $e($duty->getDutyDate()) ?> ?">
+                                      data-confirm="Supprimer cette garde du <?= $e($duty->getDutyDate()) ?> ?" data-validate="true" novalidate>
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
                                     <input type="hidden" name="duty_id" value="<?= $duty->getId() ?>">
                                     <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>

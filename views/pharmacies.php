@@ -59,7 +59,7 @@ $govQuery = $filterGov !== '' ? '&governorate=' . urlencode($filterGov) : '';
             </select>
         </div>
 
-        <button type="submit" class="btn btn-accent btn-sm">Filtrer</button>
+        <button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
         <?php if ($filterGov !== ''): ?>
             <a href="index.php?action=pharmacies&when=<?= $e($when) ?>" class="btn btn-outline btn-sm">Réinitialiser</a>
         <?php endif; ?>
@@ -169,7 +169,7 @@ $govQuery = $filterGov !== '' ? '&governorate=' . urlencode($filterGov) : '';
                 <?php endif; ?>
 
                 <div class="action-row">
-                    <a href="tel:+216<?= $e($duty->getPhone()) ?>" class="btn btn-accent btn-sm mono">
+                    <a href="tel:+216<?= $e($duty->getPhone()) ?>" class="btn btn-primary btn-sm mono">
                         <i class="fa-solid fa-phone" aria-hidden="true"></i>
                         <?= $e($duty->getPhone()) ?>
                     </a>

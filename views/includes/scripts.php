@@ -5,6 +5,6 @@
 <script src="<?= $basePath ?>/assets/js/validation.js?v=6"></script>
 <script src="<?= $basePath ?>/assets/js/map.js?v=3"></script>
 <script src="<?= $basePath ?>/assets/js/slots.js?v=3"></script>
-<script src="<?= $basePath ?>/assets/js/app.js?v=1"></script>
+<script src="<?= $basePath ?>/assets/js/app.js?v=2"></script>
 </body>
 </html>

@@ -99,7 +99,6 @@ $specialties = [
         <div class="toggle-row">
             <label class="toggle">
                 <input type="checkbox" name="is_anonymous" value="1"<?= $isAnonymous ? ' checked' : '' ?>>
-                <span class="toggle-track"></span>
                 <span class="toggle-label">Poster de façon anonyme</span>
             </label>
             <p class="muted" style="margin:0;font-size:.85rem">

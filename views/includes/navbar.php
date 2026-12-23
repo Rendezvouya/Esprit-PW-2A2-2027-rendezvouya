@@ -29,6 +29,7 @@ $spaceLinks = match ($role) {
     'clinic'    => ['clinic_space' => ['fa-hospital-user', 'Espace clinique'], 'my_facilities' => ['fa-house-medical', 'Mes établissements & gardes']] + $patientLinks,
     default     => $patientLinks,
 };
+$roleLabel = ['admin' => 'Admin', 'doctor' => 'Médecin', 'secretary' => 'Secrétaire', 'clinic' => 'Clinique'][$role] ?? 'Patient';
 $spaceLinks['profile'] = ['fa-user-pen', 'Mon profil'];
 ?>
 <header class="fo-navbar" id="site-header">
@@ -57,8 +58,9 @@ $spaceLinks['profile'] = ['fa-user-pen', 'Mon profil'];
             <?php if ($isLogged): ?>
                 <details class="nav-menu">
                     <summary>
-                        <i class="fa-regular fa-circle-user" aria-hidden="true"></i> <?= $displayName ?>
-                        <span class="role-badge"><?= htmlspecialchars($role, ENT_QUOTES, 'UTF-8') ?></span>
+                        <i class="fa-regular fa-circle-user" aria-hidden="true"></i>
+                        <span class="nav-user-name" title="<?= $displayName ?>"><?= $displayName ?></span>
+                        <span class="role-badge"><?= $roleLabel ?></span>
                     </summary>
                     <div class="nav-menu-panel">
                         <?php foreach ($spaceLinks as $page => [$icon, $label]): ?>
@@ -67,7 +69,7 @@ $spaceLinks['profile'] = ['fa-user-pen', 'Mon profil'];
                                 <?php if ($page === 'store' && $cartCount > 0): ?><span class="cart-badge"><?= $cartCount ?></span><?php endif; ?>
                             </a>
                         <?php endforeach; ?>
-                        <form method="POST" action="index.php?action=logout">
+                        <form method="POST" action="index.php?action=logout" data-validate="true" novalidate>
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                             <button type="submit" class="btn btn-outline-danger btn-sm btn-block">Déconnexion</button>
                         </form>
