@@ -55,6 +55,9 @@ $spaceLinks['profile'] = ['fa-user-pen', 'Mon profil'];
         </nav>
 
         <div class="nav-user-actions">
+            <button type="button" class="palette-trigger" data-open-palette aria-haspopup="dialog" aria-keyshortcuts="Control+K" title="Rechercher une page (Ctrl+K)" hidden>
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> <span>Rechercher</span> <kbd aria-hidden="true">Ctrl K</kbd>
+            </button>
             <?php if ($isLogged): ?>
                 <details class="nav-menu">
                     <summary>

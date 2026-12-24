@@ -4,6 +4,7 @@
  * 2. Filtrage instantané d'une liste (médicaments)
  * 3. Favori en un clic, sans recharger la page
  * 4. Apparition des sections au défilement (GSAP)
+ * 5. Palette de navigation rapide (Ctrl+K)
  */
 document.addEventListener('DOMContentLoaded', () => {
     // ------------------------------------------------------------------
@@ -112,6 +113,80 @@ document.addEventListener('DOMContentLoaded', () => {
     if (navMenu) {
         document.addEventListener('click', (event) => {
             if (!navMenu.contains(event.target)) navMenu.open = false;
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // 5. PALETTE DE NAVIGATION (Ctrl+K)
+    // <dialog> natif : le navigateur gère Échap, le fond et le retour du focus.
+    // Le focus reste dans le champ ; aria-activedescendant annonce la page choisie.
+    // ------------------------------------------------------------------
+    const palette = document.getElementById('command-palette');
+    if (palette) {
+        const input = palette.querySelector('#palette-input');
+        const empty = palette.querySelector('.palette-empty');
+        const links = Array.from(palette.querySelectorAll('[role="option"]'));
+        let matches = links;
+
+        const activate = (link) => {
+            links.forEach((item) => item.setAttribute('aria-selected', String(item === link)));
+            if (link) {
+                input.setAttribute('aria-activedescendant', link.id);
+                link.scrollIntoView({ block: 'nearest' });
+            } else {
+                input.removeAttribute('aria-activedescendant');
+            }
+        };
+
+        const filter = () => {
+            const words = normalize(input.value).split(/\s+/).filter(Boolean);
+            matches = links.filter((link) => words.every((word) => normalize(link.dataset.words).includes(word)));
+            links.forEach((link) => { link.parentElement.hidden = !matches.includes(link); });
+            empty.textContent = matches.length === 0 ? 'Aucune page ne correspond. Essayez « médecin » ou « garde ».' : '';
+            activate(matches[0]);
+        };
+
+        const openPalette = () => {
+            input.value = '';
+            filter();
+            palette.showModal();
+        };
+
+        document.addEventListener('keydown', (event) => {
+            if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return;
+            event.preventDefault(); // Ctrl+K ouvre sinon la recherche du navigateur
+            if (palette.open) {
+                palette.close();
+            } else {
+                openPalette();
+            }
+        });
+
+        document.querySelectorAll('[data-open-palette]').forEach((button) => {
+            button.hidden = false;
+            button.addEventListener('click', openPalette);
+        });
+
+        input.addEventListener('input', filter);
+        input.addEventListener('keydown', (event) => {
+            const current = matches.findIndex((link) => link.getAttribute('aria-selected') === 'true');
+            const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+            if (step && matches.length > 0) {
+                event.preventDefault();
+                activate(matches[(current + step + matches.length) % matches.length]);
+            } else if (event.key === 'Enter' && !event.isComposing) {
+                event.preventDefault();
+                matches[current]?.click();
+            }
+        });
+
+        palette.addEventListener('mousemove', (event) => {
+            const link = event.target.closest('[role="option"]');
+            if (link && link.getAttribute('aria-selected') !== 'true') activate(link);
+        });
+        palette.addEventListener('click', (event) => {
+            // Clic sur le fond, sur « Échap » ou sur une page : on ferme (utile au retour arrière)
+            if (event.target === palette || event.target.closest('a, .palette-close')) palette.close();
         });
     }
 });
