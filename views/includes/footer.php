@@ -6,6 +6,10 @@
                 <i class="fa-solid fa-truck-medical" aria-hidden="true"></i> SAMU 190
             </span>
             <span class="muted">Protection civile <span class="mono">198</span> ·</span>
+            <a href="index.php?action=cnam_simulator">
+                <i class="fa-solid fa-calculator" aria-hidden="true"></i> Simulateur CNAM
+            </a>
+            <span class="muted">·</span>
             <a href="index.php?action=legal">
                 <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Conformité CNOM &amp; INPDP · Mentions légales
             </a>

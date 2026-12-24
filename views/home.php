@@ -195,7 +195,7 @@ $totalGovernorates = count($governorates);
     <ul class="trust-metrics-strip" aria-label="Chiffres clés Rendezvouya">
         <li><i class="fa-solid fa-user-doctor" aria-hidden="true"></i> <strong class="mono"><?= $e($totalDoctorsLabel) ?></strong> Médecins &amp; Professeurs</li>
         <li><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> <strong class="mono"><?= $totalGovernorates ?></strong> Gouvernorats</li>
-        <li><i class="fa-solid fa-shield-heart" aria-hidden="true"></i> <strong>CNAM</strong> &amp; Tiers Payant</li>
+        <li><i class="fa-solid fa-shield-heart" aria-hidden="true"></i> <strong>CNAM</strong> <a href="index.php?action=cnam_simulator">Simuler mon remboursement</a></li>
         <li><i class="fa-solid fa-cube" aria-hidden="true"></i> <strong class="mono">1 060+</strong> Structures 3D</li>
     </ul>
 </section>
