@@ -545,7 +545,7 @@ $flashSuccess = $flashSuccess ?? '';
                 <tbody>
                     <?php foreach ($orders as $ord): ?>
                         <tr>
-                            <th scope="row"><?= $e($ord->getCustomerName()) ?><br><small class="muted"><?= $e($ord->getGovernorate()) ?></small></th>
+                            <th scope="row"><?= $e($ord->getCustomerName()) ?><br><small class="muted"><?= $e($ord->getGovernorate()) ?></small><br><a href="index.php?action=order_receipt&id=<?= $ord->getId() ?>" class="mono"><?= $ord->getReference() ?></a></th>
                             <td data-label="Articles"><?= $e($ord->getItemsSummary()) ?></td>
                             <td data-label="Total"><strong><?= number_format($ord->getTotalTnd(), 2) ?> TND</strong></td>
                             <td data-label="Statut"><span class="badge"><?= $e($ord->getStatus()) ?></span></td>

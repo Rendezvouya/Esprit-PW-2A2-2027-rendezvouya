@@ -1,0 +1,127 @@
+<?php
+$e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8');
+/** @var OrderModel $order */
+/** @var array $lines Lignes d'order_items, vide pour une ancienne commande */
+/** @var string $verifyUrl */
+$isPickup = $order->getPaymentMethod() === 'pickup';
+$isPaid   = in_array($order->getPaymentMethod(), ['card', 'edinar'], true);
+[$statusLabel, $statusClass] = FrontController::ORDER_STATUSES[$order->getStatus()];
+
+$subtotal = 0.0;
+foreach ($lines as $line) {
+    $subtotal += (float) $line['unit_price'] * (int) $line['quantity'];
+}
+$delivery = round($order->getTotalTnd() - $subtotal, 2); // Montant figé à la commande, pas recalculé avec le tarif actuel
+?>
+<link rel="stylesheet" href="assets/css/consultation.css?v=2">
+<link rel="stylesheet" href="assets/css/checkout.css?v=1">
+
+<div class="page-header">
+    <div>
+        <h1>Reçu de commande</h1>
+        <p>Une page A4 à imprimer, ou à enregistrer en PDF depuis la fenêtre d'impression.</p>
+    </div>
+    <div class="action-row">
+        <a href="index.php?action=store" class="btn btn-outline">&larr; Retour à la parapharmacie</a>
+        <button type="button" id="cs-print" class="btn btn-primary">
+            <i class="fa-solid fa-print" aria-hidden="true"></i> Imprimer / Enregistrer en PDF
+        </button>
+    </div>
+</div>
+
+<?php require __DIR__ . '/includes/flash.php'; ?>
+
+<article class="cs-sheet" aria-label="Reçu <?= $order->getReference() ?>">
+    <header class="cs-head">
+        <div class="cs-brand">
+            <img src="assets/img/brand-icon.png" alt="" width="44" height="44">
+            <div>
+                <strong>Rendezvouya</strong>
+                <span>Parapharmacie en ligne, Tunisie</span>
+            </div>
+        </div>
+        <div class="cs-ref">
+            <span>Facture</span>
+            <strong class="mono"><?= $order->getReference() ?></strong>
+            <span class="badge <?= $statusClass ?>"><?= $e($statusLabel) ?></span>
+        </div>
+    </header>
+
+    <div class="cs-parties">
+        <section aria-labelledby="or-customer">
+            <h2 id="or-customer">Client</h2>
+            <p class="cs-name"><bdi><?= $e($order->getCustomerName()) ?></bdi></p>
+            <p class="mono"><?= $e($order->getCustomerPhone()) ?></p>
+            <p>Commande du <?= $e(FrontController::formatDateFr($order->getCreatedAt())) ?></p>
+        </section>
+        <section aria-labelledby="or-delivery">
+            <h2 id="or-delivery"><?= $isPickup ? 'Pharmacie de retrait' : 'Livraison' ?></h2>
+            <p><bdi><?= $e($order->getDeliveryAddress()) ?></bdi></p>
+            <p><?= $e($order->getGovernorate()) ?></p>
+        </section>
+    </div>
+
+    <section class="cs-block" aria-labelledby="or-items">
+        <h2 id="or-items">Articles</h2>
+        <?php if (empty($lines)): ?>
+            <ul>
+                <?php foreach (explode(' | ', $order->getItemsSummary()) as $item): ?>
+                    <li><?= $e($item) ?></li>
+                <?php endforeach; ?>
+            </ul>
+            <p class="cs-notes">Le détail des prix n'était pas enregistré à la date de cette commande.</p>
+        <?php else: ?>
+            <table class="cs-table or-lines">
+                <thead>
+                    <tr>
+                        <th scope="col">Article</th>
+                        <th scope="col">Quantité</th>
+                        <th scope="col">Prix unitaire</th>
+                        <th scope="col">Montant</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($lines as $line): ?>
+                        <tr>
+                            <th scope="row">
+                                <?= $e($line['product_name']) ?>
+                                <?php if ($line['sku'] !== null): ?><small class="mono"><?= $e($line['sku']) ?></small><?php endif; ?>
+                            </th>
+                            <td><?= (int) $line['quantity'] ?></td>
+                            <td><?= FrontController::formatTnd((float) $line['unit_price']) ?></td>
+                            <td><?= FrontController::formatTnd((float) $line['unit_price'] * (int) $line['quantity']) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php endif; ?>
+    </section>
+
+    <section class="cs-block cs-money" aria-labelledby="or-payment">
+        <div>
+            <h2 id="or-payment">Paiement</h2>
+            <p class="or-method"><?= $e(FrontController::getPaymentLabel($order->getPaymentMethod())) ?></p>
+            <table class="cs-table">
+                <tbody>
+                    <?php if (!empty($lines)): ?>
+                        <tr><th scope="row">Sous-total</th><td><?= FrontController::formatTnd($subtotal) ?></td></tr>
+                        <tr><th scope="row"><?= $isPickup ? 'Retrait en pharmacie' : 'Livraison' ?></th><td><?= $delivery > 0 ? FrontController::formatTnd($delivery) : 'Offerte' ?></td></tr>
+                    <?php endif; ?>
+                    <tr class="cs-total"><th scope="row"><?= $isPaid ? 'Total payé (simulation)' : ($isPickup ? 'Total à régler au retrait' : 'Total à régler à la livraison') ?></th><td><?= FrontController::formatTnd($order->getTotalTnd()) ?></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <figure class="cs-qr" id="cs-qr" data-url="<?= $e($verifyUrl) ?>" hidden>
+            <svg role="img" aria-label="QR code de vérification de la commande <?= $order->getReference() ?>"><path></path></svg>
+            <figcaption>Scannez pour comparer avec l'original (connexion requise)</figcaption>
+        </figure>
+    </section>
+
+    <footer class="cs-foot">
+        <p>Document de démonstration, projet étudiant ESPRIT, sans valeur fiscale. Le numéro de carte n'est jamais enregistré.</p>
+        <p>Édité le <span class="mono"><?= date('d/m/Y à H:i') ?></span></p>
+    </footer>
+</article>
+
+<script src="assets/js/qr-svg.js?v=1" defer></script>
+<script src="assets/js/consultation.js?v=1" defer></script>

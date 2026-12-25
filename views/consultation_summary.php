@@ -16,7 +16,7 @@ $rest   = $rdv->getPatientPayRest();
 $total  = $refund + $rest;
 $rate   = $total > 0 ? (int) round($refund / $total * 100) : 0;
 ?>
-<link rel="stylesheet" href="assets/css/consultation.css?v=1">
+<link rel="stylesheet" href="assets/css/consultation.css?v=2">
 
 <div class="page-header">
     <div>
