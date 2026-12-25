@@ -1515,6 +1515,13 @@ switch ($action) {
         ] + $common, 'layout');
         break;
 
+    case 'accessibility':
+        $front->render('accessibility_hub', [
+            'pageTitle'   => 'Accessibilité & Soins Inclusifs — Rendezvouya',
+            'currentPage' => 'accessibility',
+        ] + $common, 'layout');
+        break;
+
     case 'body_map':
         $pageTitle = 'Corps Humain 3D & Triage Symptômes — Rendezvouya';
         $currentPage = 'body_map';

@@ -16,6 +16,7 @@ $basePath = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="<?= $basePath ?>/assets/css/style.css?v=9">
     <link rel="stylesheet" href="<?= $basePath ?>/assets/css/modules.css?v=4">
+    <link rel="stylesheet" href="<?= $basePath ?>/assets/css/accessibility.css?v=1">
     <?php if (!empty($turnstileSiteKey)): ?>
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <?php endif; ?>

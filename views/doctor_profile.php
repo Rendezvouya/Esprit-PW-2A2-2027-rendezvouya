@@ -372,6 +372,27 @@ foreach (array_slice(preg_split('/\s+/u', trim($doctor->getFullName() ?: 'MD')),
                         <textarea id="dp_notes" name="notes" rows="2" data-validate-maxlen="500"
                                   placeholder="Traitement en cours, adresse si visite à domicile"><?= $e($oldBooking['notes'] ?? '') ?></textarea>
                         <small class="field-error" aria-live="polite"></small>
+
+                        <div class="a11y-booking-box" role="group" aria-label="Besoins d'accessibilité pour la consultation">
+                            <div class="a11y-booking-title">
+                                <i class="fa-solid fa-universal-access" aria-hidden="true"></i>
+                                <span>Besoin d'accessibilité (facultatif) :</span>
+                            </div>
+                            <div class="a11y-booking-pills">
+                                <label class="a11y-booking-pill">
+                                    <input type="checkbox" class="js-a11y-booking-pill" value="Sourd / Malentendant">
+                                    <span>Sourd / Malentendant</span>
+                                </label>
+                                <label class="a11y-booking-pill">
+                                    <input type="checkbox" class="js-a11y-booking-pill" value="Accès PMR">
+                                    <span>Accès PMR</span>
+                                </label>
+                                <label class="a11y-booking-pill">
+                                    <input type="checkbox" class="js-a11y-booking-pill" value="Langue des signes (LSF/LST)">
+                                    <span>Langue des signes</span>
+                                </label>
+                            </div>
+                        </div>
                     </div>
                 </fieldset>
 
