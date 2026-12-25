@@ -584,7 +584,7 @@ textarea:focus {
     background-color: var(--danger-soft);
 }
 
-:is(input, select, textarea):is(:user-valid, .user-valid-fallback) {
+:is(input, select, textarea):is(:user-valid, .user-valid-fallback):not(.input-invalid) {
     border-color: var(--success);
 }
 

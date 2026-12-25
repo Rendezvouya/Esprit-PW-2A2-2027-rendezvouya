@@ -213,7 +213,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `customer_phone` VARCHAR(20) NOT NULL,
   `governorate` VARCHAR(60) NOT NULL,
   `delivery_address` VARCHAR(255) NOT NULL,
-  `payment_method` ENUM('card', 'edinar', 'cash_on_delivery') NOT NULL DEFAULT 'card',
+  `payment_method` ENUM('card', 'edinar', 'cash_on_delivery', 'pickup') NOT NULL DEFAULT 'card',
   `card_holder` VARCHAR(120) NOT NULL DEFAULT '',
   `card_last4` VARCHAR(4) NOT NULL DEFAULT '',
   `total_tnd` DECIMAL(10,2) NOT NULL,
@@ -314,7 +314,7 @@ INSERT INTO `products` (`category_id`, `name`, `sku`, `price_tnd`, `stock`, `cna
 (3, 'Trousse Premiers Secours Complète 45 Pièces', 'RDV-SEC-04', 49.50, 40, 0, 'Bandages stériles, antiseptique, ciseaux médicaux et couverture de survie.');
 
 INSERT INTO `orders` (`user_id`, `customer_name`, `customer_phone`, `governorate`, `delivery_address`, `payment_method`, `card_holder`, `card_last4`, `total_tnd`, `status`, `items_summary`) VALUES
-(2, 'Youssef Ben Ali', '22345678', 'Tunis', '14 Avenue Habib Bourguiba, Tunis', 'card', 'YOUSSEF BEN ALI', '4242', 165.00, 'paid', '1x Tensiomètre Électronique Brassard Omron M2');
+(2, 'Youssef Ben Ali', '22345678', 'Tunis', '14 Avenue Habib Bourguiba, Tunis', 'card', '', '', 165.00, 'paid', '1x Tensiomètre Électronique Brassard Omron M2');
 
 INSERT INTO `ai_consultations` (`user_id`, `age_group`, `symptoms`, `recommended_specialty`, `recommended_doctor`, `urgency_badge`, `guidance_text`) VALUES
 (2, 'adult', 'Palpitations légères et fatigue à l effort', 'Cardiologie', 'Dr. Amira Khelifi', 'Bilan recommandé sous 48h', 'Une consultation en Cardiologie est recommandée pour réaliser un ECG et un bilan tensionnel.');
@@ -634,3 +634,33 @@ SELECT id, 'A+', 'Pénicilline', 'Asthme léger', 'Ventoline 100 µg si besoin',
 FROM `users` WHERE email = 'patient@rendezvouya.tn';
 
 COMMIT;
+
+-- ============================================================================
+-- [MODULE PANIER] Lignes de commande et retrait en pharmacie, importable seul
+-- sur une base existante (voir config/auto_seed.php).
+-- ============================================================================
+ALTER TABLE `orders`
+  MODIFY `payment_method` ENUM('card', 'edinar', 'cash_on_delivery', 'pickup') NOT NULL DEFAULT 'card';
+
+-- orders 1 -- N order_items N -- 0..1 products : le nom et le prix payés restent même si le produit change
+CREATE TABLE IF NOT EXISTS `order_items` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `order_id` INT UNSIGNED NOT NULL,
+  `product_id` INT UNSIGNED NULL DEFAULT NULL,
+  `product_name` VARCHAR(150) NOT NULL,
+  `unit_price` DECIMAL(8,2) NOT NULL,
+  `quantity` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_item_order` (`order_id`),
+  KEY `idx_item_product` (`product_id`),
+  CONSTRAINT `fk_item_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_item_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Ligne de la commande de démonstration
+INSERT INTO `order_items` (`order_id`, `product_id`, `product_name`, `unit_price`, `quantity`)
+SELECT o.id, p.id, p.name, 165.00, 1
+FROM `orders` o
+JOIN `products` p ON p.sku = 'RDV-TEN-01'
+WHERE o.items_summary = '1x Tensiomètre Électronique Brassard Omron M2' AND o.total_tnd = 165.00
+  AND NOT EXISTS (SELECT 1 FROM `order_items` i WHERE i.order_id = o.id);

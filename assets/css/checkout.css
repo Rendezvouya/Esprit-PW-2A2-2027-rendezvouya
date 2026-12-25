@@ -1,0 +1,123 @@
+/* ==========================================================================
+   Rendezvouya — Commande en 3 étapes et reçu (chargé dans la parapharmacie et le reçu)
+   ========================================================================== */
+.co-title { margin: 0 0 1rem; font-size: 1.25rem; }
+.co-title:focus { outline: none; } /* focus posé par le script au changement d'étape */
+
+.co-product { display: flex; gap: 1rem; align-items: flex-start; justify-content: space-between; }
+.co-product h3 { margin: 0 0 0.4rem; }
+.co-product p { margin: 0.5rem 0 0; font-size: 0.88rem; }
+.co-product .price-tag { white-space: nowrap; }
+.inline-form .co-qty-input { width: 80px; }
+
+.co { align-self: start; scroll-margin-top: 84px; }
+
+/* --- Etapes --- */
+.co-steps { display: flex; gap: 0.75rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
+.co-steps li {
+    display: flex;
+    flex: 1 1 auto;
+    gap: 0.5rem;
+    align-items: center;
+    padding-bottom: 0.7rem;
+    border-bottom: 3px solid var(--border);
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+.co-steps span {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--bg);
+}
+.co-steps :is([aria-current], [data-done]) { border-color: var(--primary); }
+.co-steps [aria-current] { color: var(--primary); }
+.co-steps [aria-current] span { border-color: var(--primary); background: var(--primary); color: var(--surface); }
+.co-steps [data-done] span { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+
+/* --- 1. Panier --- */
+.co-items { margin: 0; padding: 0; list-style: none; }
+.co-items li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.6rem 1rem;
+    align-items: center;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--border);
+}
+.co-items li:first-child { padding-top: 0; }
+.co-items form { margin: 0; }
+.co-items form:last-child { justify-self: end; }
+.co-item-name span { display: block; font-size: 0.86rem; }
+.co-item-total { white-space: nowrap; }
+
+.co-qty { display: inline-flex; justify-self: start; align-items: center; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.co-qty button { width: 40px; height: 40px; border: 0; background: var(--bg); color: var(--primary); font-family: inherit; font-size: 1.15rem; font-weight: 700; cursor: pointer; }
+.co-qty button:hover:not(:disabled) { background: var(--primary-soft); }
+.co-qty button:focus-visible { outline-offset: -2px; }
+.co-qty button:disabled { opacity: 0.35; cursor: not-allowed; }
+.co-qty span { min-width: 2.5rem; font-weight: 700; text-align: center; }
+
+.co-remove { min-height: 40px; padding: 0 0.25rem; border: 0; background: none; color: var(--primary); font-family: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.co-remove:hover { text-decoration: underline; }
+
+.co-free { margin-block: 1.25rem; padding: 1rem; border-radius: var(--radius-sm); background: var(--primary-soft); }
+.co-free progress { display: block; width: 100%; height: 10px; margin-block: 0.5rem; overflow: hidden; border: 0; border-radius: 5px; background: var(--border); appearance: none; }
+.co-free progress::-webkit-progress-bar { background: var(--border); }
+.co-free progress::-webkit-progress-value { border-radius: 5px; background: var(--primary-vivid); }
+.co-free progress::-moz-progress-bar { border-radius: 5px; background: var(--primary-vivid); }
+
+.co-sums { display: grid; grid-template-columns: 1fr auto; row-gap: 0.5rem; margin: 0 0 1.25rem; }
+.co-sums dd { margin: 0; font-weight: 600; text-align: right; }
+.co-sums .co-sums-total { padding-top: 0.75rem; border-top: 1px solid var(--border); font-size: 1.2rem; font-weight: 800; }
+.co-sums dd.co-sums-total { color: var(--primary); }
+
+/* --- 2. Livraison et paiement --- */
+.co-pay, .co-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+.co-pay legend, .co-fields legend { margin-bottom: 0.6rem; padding: 0; font-weight: 700; }
+.co-fields:not([hidden]) { display: grid; gap: 1rem; }
+
+.co-pay-card {
+    display: flex;
+    gap: 0.9rem;
+    align-items: center;
+    margin-bottom: 0.6rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    cursor: pointer;
+}
+.co-pay-card:hover { background: var(--bg); }
+.co-pay-card:has(:checked) { border-color: var(--primary); background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+.co-pay-card:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.co-pay-card input { flex-shrink: 0; width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+.co-pay-card i { width: 1.5rem; color: var(--primary); font-size: 1.15rem; text-align: center; }
+.co-pay-card small { display: block; font-size: 0.84rem; }
+
+.co-warning { margin: 0; padding: 0.85rem 1rem; border: 1px solid var(--primary-vivid); border-radius: var(--radius-sm); background: var(--primary-soft); font-size: 0.88rem; }
+.co-warning strong { color: var(--primary); }
+
+.co-foot { display: flex; gap: 0.75rem; }
+.co-foot [type="submit"] { flex: 1; }
+
+/* --- 3. Reçu (base : consultation.css) --- */
+.or-lines thead th { padding: 0.55rem 0; border-color: var(--border); background: none; color: var(--text); font-weight: 700; }
+.or-lines :is(th, td):not(:first-child) { padding-left: 1rem; text-align: right; }
+.or-lines tbody th small { display: block; }
+.or-method { font-weight: 600; }
+
+@media (max-width: 560px) {
+    .co-steps li { flex-direction: column; font-size: 0.8rem; text-align: center; }
+    .co-steps li:nth-child(2) { flex-grow: 1.5; }
+    .or-lines thead { display: none; }
+    .or-lines tr { display: grid; grid-template-columns: auto 1fr 1fr; padding-block: 0.6rem; border-bottom: 1px solid var(--border); }
+    .or-lines tbody th { grid-column: 1 / -1; }
+    .or-lines tbody :is(th, td) { padding-block: 0.15rem; border: 0; }
+    .or-lines tbody td:nth-child(2) { padding-left: 0; }
+    .or-lines tbody td:nth-child(2)::after { content: " ×"; }
+}

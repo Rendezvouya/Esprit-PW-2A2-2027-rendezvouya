@@ -72,6 +72,27 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        // Carte simulée : mêmes règles que FrontController::checkoutOrder()
+        if (vType === 'card_number' && !/^[0-9]{12,19}$/.test(val.replace(/[\s-]+/g, ''))) {
+            setFieldError(input, 'Numéro de carte invalide (12 à 19 chiffres).');
+            return false;
+        }
+        if (vType === 'card_expiry') {
+            const [, month, year] = /^(0[1-9]|1[0-2])\/([0-9]{2})$/.exec(val) || [];
+            if (!month) {
+                setFieldError(input, 'Format MM/AA requis.');
+                return false;
+            }
+            if (`20${year}-${month}` < new Date().toLocaleDateString('en-CA').slice(0, 7)) {
+                setFieldError(input, 'Cette carte est expirée.');
+                return false;
+            }
+        }
+        if (vType === 'card_cvv' && !/^[0-9]{3,4}$/.test(val)) {
+            setFieldError(input, '3 ou 4 chiffres requis.');
+            return false;
+        }
+
         const minLen = Number(input.dataset.validateMinlen || 0);
         if (minLen > 0 && val !== '' && val.length < minLen) {
             setFieldError(input, `Minimum ${minLen} caractères requis.`);
@@ -128,39 +149,12 @@ document.addEventListener('DOMContentLoaded', () => {
             let firstInvalid = null;
 
             inputs.forEach((input) => {
-                if (input.disabled) return;
+                if (input.matches(':disabled')) return; // y compris dans un <fieldset disabled>
                 if (!validateInput(input)) {
                     valid = false;
                     if (!firstInvalid) firstInvalid = input;
                 }
             });
-
-            if (form.id === 'checkout-form') {
-                const pmSelect = document.getElementById('chk_method');
-                if (pmSelect && (pmSelect.value === 'card' || pmSelect.value === 'edinar')) {
-                    const holder = document.getElementById('chk_holder');
-                    const num = document.getElementById('chk_number');
-                    const exp = document.getElementById('chk_exp');
-                    const cvv = document.getElementById('chk_cvv');
-
-                    if (holder && holder.value.trim().length < 3) {
-                        setFieldError(holder, 'Nom du titulaire requis.');
-                        valid = false;
-                    }
-                    if (num && !/^[0-9]{12,19}$/.test(num.value.replace(/\D+/g, ''))) {
-                        setFieldError(num, 'Numéro de carte invalide (12 à 19 chiffres).');
-                        valid = false;
-                    }
-                    if (exp && !/^(0[1-9]|1[0-2])\/[0-9]{2}$/.test(exp.value.trim())) {
-                        setFieldError(exp, 'Format MM/AA requis.');
-                        valid = false;
-                    }
-                    if (cvv && !/^[0-9]{3,4}$/.test(cvv.value.trim())) {
-                        setFieldError(cvv, '3 ou 4 chiffres requis.');
-                        valid = false;
-                    }
-                }
-            }
 
             if (!valid) {
                 event.preventDefault();
@@ -183,18 +177,6 @@ document.addEventListener('DOMContentLoaded', () => {
             navToggle.setAttribute('aria-expanded', String(!expanded));
             siteHeader.classList.toggle('is-open', !expanded);
         });
-    }
-
-    // Affichage conditionnel des champs carte bancaire / e-Dinar
-    const paymentSelect = document.getElementById('chk_method');
-    const cardFields = document.getElementById('card-fields-group');
-    if (paymentSelect && cardFields) {
-        const toggleCardFields = () => {
-            const needsCard = paymentSelect.value === 'card' || paymentSelect.value === 'edinar';
-            cardFields.style.display = needsCard ? 'block' : 'none';
-        };
-        paymentSelect.addEventListener('change', toggleCardFields);
-        toggleCardFields();
     }
 
     // Confirmation avant suppression

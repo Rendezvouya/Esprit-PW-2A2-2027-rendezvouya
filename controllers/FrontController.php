@@ -54,6 +54,24 @@ class FrontController extends Controller
         'cancelled' => ['Annulé', 'badge-danger'],
     ];
 
+    /** Modes proposés au paiement : valeur en base => [libellé, icône, précision]. */
+    public const PAYMENT_METHODS = [
+        'cash_on_delivery' => ['Paiement à la livraison', 'fa-money-bill-wave', 'En espèces, à la réception du colis'],
+        'card'             => ['Carte e-Dinar / Bancaire — Simulation', 'fa-credit-card', 'Projet étudiant : aucun débit réel'],
+        'pickup'           => ['Retrait en pharmacie', 'fa-store', 'Sans frais, vous réglez sur place'],
+    ];
+
+    /** Statuts d'une commande : valeur en base => [libellé, classe du badge]. */
+    public const ORDER_STATUSES = [
+        'paid'      => ['Payée', 'badge-success'],
+        'pending'   => ['À régler', 'badge-warning'],
+        'shipped'   => ['Expédiée', 'badge-info'],
+        'cancelled' => ['Annulée', 'badge-danger'],
+    ];
+
+    public const FREE_DELIVERY_FROM_TND = 80.0;
+    public const DELIVERY_FEE_TND = 7.0;
+
     /** Régimes CNAM : valeur de cnam_card_type => libellé affiché. */
     public const CNAM_CARDS = [
         'jaune' => 'Carnet Jaune',
@@ -941,6 +959,22 @@ class FrontController extends Controller
         return ['success' => true, 'message' => '« ' . $product['name'] . ' » ajouté au panier (' . $nextQty . ').'];
     }
 
+    /** Boutons − et + du panier : remplace la quantité d'un article déjà ajouté. */
+    public function updateCartQty(int $productId, int $qty): array
+    {
+        if (!isset($_SESSION['cart'][$productId])) {
+            return ['success' => false, 'errors' => ['Cet article n\'est plus dans votre panier.']];
+        }
+        $stmt = $this->db->prepare('SELECT name, stock FROM products WHERE id = :id');
+        $stmt->execute([':id' => $productId]);
+        $product = $stmt->fetch();
+        if (!$product || $qty < 1 || $qty > (int) $product['stock']) {
+            return ['success' => false, 'errors' => ['Quantité invalide : ' . (int) ($product['stock'] ?? 0) . ' unité(s) en stock.']];
+        }
+        $_SESSION['cart'][$productId] = $qty;
+        return ['success' => true, 'message' => '« ' . $product['name'] . ' » : quantité ' . $qty . '.'];
+    }
+
     public function removeFromCart(int $productId): void
     {
         if (isset($_SESSION['cart'][$productId])) {
@@ -969,6 +1003,7 @@ class FrontController extends Controller
                     'id'         => (int) $prod['id'],
                     'name'       => (string) $prod['name'],
                     'price_tnd'  => (float) $prod['price_tnd'],
+                    'stock'      => (int) $prod['stock'],
                     'qty'        => (int) $qty,
                     'line_total' => $lineTotal,
                 ];
@@ -980,6 +1015,34 @@ class FrontController extends Controller
         return ['items' => $items, 'total' => round($total, 2), 'count' => $count];
     }
 
+    /** Frais de livraison : gratuits en retrait ou dès FREE_DELIVERY_FROM_TND d'achats. */
+    public static function getDeliveryFee(float $subtotal, string $paymentMethod): float
+    {
+        return $paymentMethod === 'pickup' || $subtotal >= self::FREE_DELIVERY_FROM_TND ? 0.0 : self::DELIVERY_FEE_TND;
+    }
+
+    /** « 12/28 » : format MM/AA et mois non dépassé (une carte reste valable jusqu'à la fin du mois). */
+    public static function isCardExpiryValid(string $expiry, ?string $currentMonth = null): bool
+    {
+        return preg_match('/\A(0[1-9]|1[0-2])\/([0-9]{2})\z/', $expiry, $parts) === 1
+            && '20' . $parts[2] . '-' . $parts[1] >= ($currentMonth ?? date('Y-m'));
+    }
+
+    public static function formatTnd(float $amount): string
+    {
+        return number_format($amount, 2, ',', ' ') . ' TND';
+    }
+
+    /** Libellé d'un mode de paiement ; « edinar » n'existe plus que sur d'anciennes commandes. */
+    public static function getPaymentLabel(string $method): string
+    {
+        return self::PAYMENT_METHODS[$method][0] ?? 'Carte e-Dinar — Simulation';
+    }
+
+    /**
+     * Valide la livraison et le paiement, puis enregistre la commande, ses lignes et le stock dans une seule transaction.
+     * Paiement par carte simulé : le format est contrôlé, puis la carte est oubliée (ni base de données, ni session).
+     */
     public function checkoutOrder(int $userId, array $post): array
     {
         $cart = $this->getCartSummary();
@@ -990,63 +1053,64 @@ class FrontController extends Controller
         $errors = [];
         $name = trim((string) ($post['customer_name'] ?? ''));
         $phone = preg_replace('/\s+/', '', (string) ($post['customer_phone'] ?? ''));
-        $governorate = trim((string) ($post['governorate'] ?? 'Tunis'));
+        $governorate = trim((string) ($post['governorate'] ?? ''));
         $address = trim((string) ($post['delivery_address'] ?? ''));
-        $paymentMethod = trim((string) ($post['payment_method'] ?? 'card'));
-        $cardHolder = strtoupper(trim((string) ($post['card_holder'] ?? '')));
-        $cardNumber = preg_replace('/\D+/', '', (string) ($post['card_number'] ?? ''));
-        $cardExpiry = trim((string) ($post['card_expiry'] ?? ''));
-        $cardCvv = trim((string) ($post['card_cvv'] ?? ''));
+        $paymentMethod = trim((string) ($post['payment_method'] ?? ''));
 
-        if (mb_strlen($name) < 3) {
-            $errors['customer_name'] = 'Le nom du destinataire est requis (min 3 caractères).';
+        if (mb_strlen($name) < 3 || mb_strlen($name) > 120) {
+            $errors['customer_name'] = 'Le nom du destinataire est requis (3 à 120 caractères).';
         }
-        if (!preg_match('/^[0-9]{8}$/', $phone)) {
+        if (!preg_match('/\A[0-9]{8}\z/', $phone)) {
             $errors['customer_phone'] = 'Numéro de téléphone invalide (8 chiffres requis).';
         }
-        if (!in_array($governorate, AuthController::ALLOWED_GOVERNORATES, true)) {
-            $governorate = 'Tunis';
-        }
-        if (mb_strlen($address) < 8) {
-            $errors['delivery_address'] = 'L\'adresse de livraison complète est requise (min 8 caractères).';
-        }
-        if (!in_array($paymentMethod, ['card', 'edinar', 'cash_on_delivery'], true)) {
+        if (!isset(self::PAYMENT_METHODS[$paymentMethod])) {
             $errors['payment_method'] = 'Mode de paiement invalide.';
+        } elseif ($paymentMethod === 'pickup') {
+            // Le lieu de retrait vient de la base, jamais du formulaire
+            $stmt = $this->db->prepare("SELECT name, address, governorate FROM facilities WHERE id = :id AND type = 'pharmacy'");
+            $stmt->execute([':id' => (int) ($post['pickup_pharmacy_id'] ?? 0)]);
+            $pharmacy = $stmt->fetch();
+            if ($pharmacy) {
+                $governorate = (string) $pharmacy['governorate'];
+                $address = mb_substr($pharmacy['name'] . ', ' . $pharmacy['address'], 0, 255);
+            } else {
+                $errors['pickup_pharmacy_id'] = 'Choisissez une pharmacie de retrait.';
+            }
+        } else {
+            if (!in_array($governorate, AuthController::ALLOWED_GOVERNORATES, true)) {
+                $errors['governorate'] = 'Choisissez un gouvernorat de la liste.';
+            }
+            if (mb_strlen($address) < 8 || mb_strlen($address) > 255) {
+                $errors['delivery_address'] = 'L\'adresse de livraison complète est requise (8 à 255 caractères).';
+            }
         }
 
-        $cardLast4 = '';
-        if ($paymentMethod === 'card' || $paymentMethod === 'edinar') {
-            if (mb_strlen($cardHolder) < 3) {
+        if ($paymentMethod === 'card') {
+            if (mb_strlen(trim((string) ($post['card_holder'] ?? ''))) < 3) {
                 $errors['card_holder'] = 'Le nom du titulaire de la carte est obligatoire.';
             }
-            if (strlen($cardNumber) < 12 || strlen($cardNumber) > 19) {
+            if (!preg_match('/\A[0-9]{12,19}\z/', preg_replace('/[\s-]+/', '', (string) ($post['card_number'] ?? '')))) {
                 $errors['card_number'] = 'Numéro de carte bancaire ou e-Dinar invalide (12 à 19 chiffres).';
             }
-            if (!preg_match('/^(0[1-9]|1[0-2])\/[0-9]{2}$/', $cardExpiry)) {
-                $errors['card_expiry'] = 'Date d\'expiration invalide (format MM/AA).';
+            if (!self::isCardExpiryValid(trim((string) ($post['card_expiry'] ?? '')))) {
+                $errors['card_expiry'] = 'Date d\'expiration invalide ou dépassée (format MM/AA).';
             }
-            if (!preg_match('/^[0-9]{3,4}$/', $cardCvv)) {
+            if (!preg_match('/\A[0-9]{3,4}\z/', trim((string) ($post['card_cvv'] ?? '')))) {
                 $errors['card_cvv'] = 'Code CVV invalide (3 ou 4 chiffres).';
             }
-            $cardLast4 = substr($cardNumber, -4);
         }
 
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
         }
 
-        $summaryParts = [];
-        foreach ($cart['items'] as $item) {
-            $summaryParts[] = $item['qty'] . 'x ' . $item['name'];
-        }
-        $summaryText = implode(' | ', $summaryParts);
-        $status = $paymentMethod === 'cash_on_delivery' ? 'pending' : 'paid';
+        $total = $cart['total'] + self::getDeliveryFee($cart['total'], $paymentMethod);
 
         $this->db->beginTransaction();
         try {
             $orderStmt = $this->db->prepare(
-                'INSERT INTO orders (user_id, customer_name, customer_phone, governorate, delivery_address, payment_method, card_holder, card_last4, total_tnd, status, items_summary)
-                 VALUES (:uid, :name, :phone, :gov, :addr, :pm, :holder, :last4, :total, :status, :summary)'
+                'INSERT INTO orders (user_id, customer_name, customer_phone, governorate, delivery_address, payment_method, total_tnd, status, items_summary)
+                 VALUES (:uid, :name, :phone, :gov, :addr, :pm, :total, :status, :summary)'
             );
             $orderStmt->execute([
                 ':uid'     => $userId,
@@ -1055,35 +1119,75 @@ class FrontController extends Controller
                 ':gov'     => $governorate,
                 ':addr'    => $address,
                 ':pm'      => $paymentMethod,
-                ':holder'  => $cardHolder,
-                ':last4'   => $cardLast4,
-                ':total'   => $cart['total'],
-                ':status'  => $status,
-                ':summary' => $summaryText,
+                ':total'   => $total,
+                ':status'  => $paymentMethod === 'card' ? 'paid' : 'pending',
+                ':summary' => implode(' | ', array_map(static fn (array $item): string => $item['qty'] . 'x ' . $item['name'], $cart['items'])),
             ]);
+            $orderId = (int) $this->db->lastInsertId();
 
+            $lineStmt = $this->db->prepare(
+                'INSERT INTO order_items (order_id, product_id, product_name, unit_price, quantity)
+                 VALUES (:order_id, :product_id, :name, :price, :qty)'
+            );
             $stockStmt = $this->db->prepare('UPDATE products SET stock = stock - :qty WHERE id = :id AND stock >= :qty2');
             foreach ($cart['items'] as $item) {
-                $stockStmt->execute([
-                    ':qty'  => $item['qty'],
-                    ':id'   => $item['id'],
-                    ':qty2' => $item['qty'],
+                $stockStmt->execute([':qty' => $item['qty'], ':id' => $item['id'], ':qty2' => $item['qty']]);
+                if ($stockStmt->rowCount() === 0) {
+                    // Un autre client a pris les dernières unités entre-temps
+                    $this->db->rollBack();
+                    return ['success' => false, 'errors' => ['Stock insuffisant pour « ' . $item['name'] . ' ». Réduisez la quantité ou retirez l\'article.']];
+                }
+                $lineStmt->execute([
+                    ':order_id'   => $orderId,
+                    ':product_id' => $item['id'],
+                    ':name'       => $item['name'],
+                    ':price'      => $item['price_tnd'],
+                    ':qty'        => $item['qty'],
                 ]);
             }
 
             $this->db->commit();
         } catch (Throwable $e) {
             $this->db->rollBack();
+            error_log('Commande refusée : ' . $e->getMessage());
             return ['success' => false, 'errors' => ['Erreur lors de la validation de la commande.']];
         }
 
         $_SESSION['cart'] = [];
-        $this->auth->logHistory($userId, 'ORDER_PLACED', 'Commande validée (' . number_format((float) $cart['total'], 2) . ' TND)');
+        $reference = OrderModel::formatReference($orderId);
+        $this->auth->logHistory($userId, 'ORDER_PLACED', 'Commande ' . $reference . ' validée (' . self::formatTnd($total) . ')');
 
         return [
-            'success' => true,
-            'message' => 'Commande confirmée (' . number_format((float) $cart['total'], 2) . ' TND) — Mode : ' . $paymentMethod . '.',
+            'success'  => true,
+            'order_id' => $orderId,
+            'message'  => 'Commande ' . $reference . ' confirmée : ' . self::formatTnd($total) . '. Voici votre reçu.',
         ];
+    }
+
+    /** Commande lisible par son client ou un administrateur ; sinon null. */
+    public function findOrderForUser(int $orderId, int $userId, bool $isAdmin): ?OrderModel
+    {
+        $stmt = $this->db->prepare('SELECT * FROM orders WHERE id = :id');
+        $stmt->execute([':id' => $orderId]);
+        $row = $stmt->fetch();
+        return $row && ($isAdmin || (int) $row['user_id'] === $userId) ? OrderModel::fromArray($row) : null;
+    }
+
+    /**
+     * Lignes du reçu, au prix payé (orders 1 -- N order_items N -- 0..1 products).
+     * Vide pour une commande passée avant la table order_items : le reçu affiche alors items_summary.
+     */
+    public function getOrderLines(int $orderId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT i.product_name, i.unit_price, i.quantity, p.sku
+             FROM order_items i
+             LEFT JOIN products p ON p.id = i.product_id
+             WHERE i.order_id = :id
+             ORDER BY i.id ASC'
+        );
+        $stmt->execute([':id' => $orderId]);
+        return $stmt->fetchAll();
     }
 
     /**

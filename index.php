@@ -418,7 +418,7 @@ switch ($action) {
             exit;
         }
         $tab = $getText('tab');
-        if (!in_array($tab, ['rdv', 'favoris', 'questions', 'avis'], true)) {
+        if (!in_array($tab, ['rdv', 'commandes', 'favoris', 'questions', 'avis'], true)) {
             $tab = 'rdv';
         }
         $front->render('user_space', [
@@ -618,6 +618,8 @@ switch ($action) {
             'selectedCategory' => $catId,
             'cart'             => $front->getCartSummary(),
             'orders'           => $front->getUserOrders((int) $_SESSION['user_id']),
+            'pharmacies'       => $facilities->searchFacilities('pharmacy', '', '', []),
+            'user'             => $auth->findById((int) $_SESSION['user_id']),
             'old'              => $flashOld,
             'governorates'     => AuthController::ALLOWED_GOVERNORATES,
             'flashSuccess'     => $flashSuccess,
@@ -634,22 +636,45 @@ switch ($action) {
         header('Location: index.php?action=store');
         break;
 
+    case 'cart_update':
+        $auth->requireAuth();
+        $requirePost('index.php?action=store');
+        $redirectWithFlash('index.php?action=store#panier', $front->updateCartQty((int) ($_POST['product_id'] ?? 0), (int) ($_POST['qty'] ?? 0)));
+        break;
+
     case 'cart_remove':
         $auth->requireAuth();
         if ($method === 'POST') {
             $front->removeFromCart((int) ($_POST['product_id'] ?? 0));
             $_SESSION['flash_success'] = 'Article retiré du panier.';
         }
-        header('Location: index.php?action=store');
+        header('Location: index.php?action=store#panier');
         break;
 
     case 'checkout':
         $auth->requireAuth();
-        if ($method === 'POST') {
-            $res = $front->checkoutOrder((int) $_SESSION['user_id'], $_POST);
-            $redirectWithFlash('index.php?action=store', $res);
+        $requirePost('index.php?action=store');
+        $res = $front->checkoutOrder((int) $_SESSION['user_id'], $_POST);
+        $redirectWithFlash(!empty($res['success']) ? 'index.php?action=order_receipt&id=' . $res['order_id'] : 'index.php?action=store#panier', $res);
+        break;
+
+    // Etape 3 : reçu A4 imprimable, réservé au client et à l'admin.
+    // Même réponse 403 si le numéro n'existe pas : on ne révèle pas quelles commandes existent.
+    case 'order_receipt':
+        $auth->requireAuth();
+        $order = $front->findOrderForUser((int) $getText('id'), $currentUserId, $auth->hasRole('admin'));
+        if ($order === null) {
+            http_response_code(403);
+            exit('Accès refusé (403) : ce reçu est réservé au client de la commande.');
         }
-        header('Location: index.php?action=store');
+        header('Cache-Control: private, no-store');
+        $front->render('order_receipt', [
+            'pageTitle'   => 'Reçu ' . $order->getReference() . ' — Rendezvouya',
+            'currentPage' => 'store',
+            'order'       => $order,
+            'lines'       => $front->getOrderLines($order->getId()),
+            'verifyUrl'   => app_base_url() . '/index.php?action=order_receipt&id=' . $order->getId(),
+        ] + $common, 'layout');
         break;
 
     // --- MODULE 6 : CHAT IA ORIENTATION SYMPTOMES + SECRETAIRE IA ---
