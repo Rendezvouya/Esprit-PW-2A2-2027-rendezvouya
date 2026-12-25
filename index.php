@@ -985,6 +985,28 @@ switch ($action) {
         header('Location: index.php?action=secretary_space');
         break;
 
+    // Secrétaire IA (JSON) : chaque compte ne voit que son cabinet, l'admin voit tous les cabinets
+    case 'api_secretary_ai':
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: private, no-store');
+        $actor = $auth->hasAnyRole(['secretary', 'doctor', 'admin']) ? $auth->findById($currentUserId) : null;
+        if ($actor === null) {
+            http_response_code($auth->isAuthenticated() ? 403 : 401);
+            $result = ['success' => false, 'errors' => ['Accès réservé au secrétariat, au médecin et à l\'administrateur. Reconnectez-vous.']];
+        } elseif ($method !== 'POST') {
+            http_response_code(405);
+            header('Allow: POST');
+            $result = ['success' => false, 'errors' => ['Cette adresse n\'accepte que POST.']];
+        } else {
+            $payload = $jsonBody ?? json_decode((string) file_get_contents('php://input'), true);
+            $result = $front->askSecretaryAi($actor, is_string($payload['question'] ?? null) ? $payload['question'] : '');
+            if (!$result['success']) {
+                http_response_code(422);
+            }
+        }
+        echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+
     // --- ESPACE CLINIQUE : MEDECINS, OFFRES & CANDIDATURES ---
     case 'clinic_space':
         $auth->requireRole('clinic');

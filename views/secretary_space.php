@@ -29,7 +29,14 @@ $statusMap = [
     'completed' => ['Terminé', 'badge-info'],
     'cancelled' => ['Annulé', 'badge-danger'],
 ];
+
+// Les messages sont calculés par le serveur ; secretary-ai.js les affiche dans la fenêtre « Rappel IA »
+$reminderButton = static fn (AppointmentModel $rdv): string => '<button type="button" class="btn btn-outline btn-sm" data-sai-reminder="'
+    . $e(json_encode(FrontController::buildReminderMessages($rdv, $employerDoctor), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE))
+    . '" data-patient="' . $e($rdv->getPatientName()) . '" aria-haspopup="dialog" aria-label="Rappel IA pour ' . $e($rdv->getPatientName() . ', ' . $rdv->getReference())
+    . '"><i class="fa-regular fa-message" aria-hidden="true"></i> Rappel IA</button>';
 ?>
+<link rel="stylesheet" href="assets/css/secretary-ai.css?v=1">
 <style>
 .sec-banner {
     background: linear-gradient(135deg, #ffffff 0%, #f8fafc 65%, #fef2f2 100%);
@@ -200,6 +207,8 @@ $statusMap = [
 <?php if ($employerDoctor === null): ?>
     <div class="alert alert-warning">Aucun médecin employeur n'est actuellement associé à votre compte.</div>
 <?php else: ?>
+    <?php require __DIR__ . '/includes/secretary_ai.php'; ?>
+
     <!-- 1. FILE D'ACCUEIL FILTRABLE EN TEMPS REEL -->
     <section class="card mb-24">
         <div class="sec-queue-head">
@@ -258,6 +267,7 @@ $statusMap = [
                                 <td data-label="Statut"><span class="badge <?= $stBadge ?>"><?= $e($stLabel) ?></span></td>
                                 <td data-label="Actions">
                                     <div class="sec-quick-actions">
+                                        <?= $reminderButton($rdv) ?>
                                         <?php if ($st !== 'confirmed'): ?>
                                             <form method="POST" action="index.php?action=secretary_rdv_status" class="inline-form" data-validate="true" novalidate>
                                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">

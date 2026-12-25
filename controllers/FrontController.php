@@ -142,6 +142,32 @@ class FrontController extends Controller
         ) r ON r.doctor_id = u.id
         WHERE u.role = 'doctor'";
 
+    /** Rendez-vous + noms du patient et du médecin (2 JOIN sur users). */
+    private const APPOINTMENT_SELECT = "SELECT a.*, p.full_name AS patient_name, TRIM(CONCAT(d.doctor_title, ' ', d.full_name)) AS doctor_name, d.specialty AS doctor_specialty, d.governorate AS doctor_governorate
+        FROM appointments a
+        JOIN users p ON a.patient_id = p.id
+        JOIN users d ON a.doctor_id = d.id";
+
+    /** Signes d'urgence vitale (SAMU 190), lus par l'orientation des symptômes et par le Secrétaire IA. */
+    private const RED_FLAG_PATTERN = '/(douleur\s*thoracique|oppression|perte\s*de\s*connaissance|paralysie|avc|détresse\s*respiratoire|saignement\s*abondant|étouffement|chest\s*pain|sadr)/ui';
+
+    /** Besoins cochés à la réservation (voir doctor_profile.php) => préparation conseillée à l'accueil. */
+    private const ACCESSIBILITY_TIPS = [
+        'Sourd / Malentendant'        => 'Échanger par écrit, ne pas appeler au téléphone.',
+        'Accès PMR'                   => 'Vérifier l\'accès de plain-pied et la place pour un fauteuil.',
+        'Langue des signes (LSF/LST)' => 'Prévoir un interprète en langue des signes.',
+    ];
+
+    /** Secrétaire IA : intention => mots qui la déclenchent. La première qui correspond l'emporte. */
+    private const SECRETARY_INTENTS = [
+        'reminders'     => '/rappel|relance|sms|whatsapp|message|mail/u',
+        'accessibility' => '/accessib|handicap|pmr|fauteuil|sourd|malentend|langue des signes/u',
+        'urgent'        => '/urgen|triage|priorit|alerte/u',
+        'pending'       => '/attente|confirmer|valider/u',
+        'tomorrow'      => '/demain/u',
+        'summary'       => '/r[ée]sum|bri?ef|bilan|jour|planning|agenda|programme/u',
+    ];
+
     public function __construct(AuthController $auth)
     {
         $this->db = Database::getConnexion();
@@ -607,11 +633,7 @@ class FrontController extends Controller
     public function findAppointmentForUser(int $appointmentId, int $userId, bool $isAdmin): ?AppointmentModel
     {
         $stmt = $this->db->prepare(
-            "SELECT a.*, p.full_name AS patient_name, TRIM(CONCAT(d.doctor_title, ' ', d.full_name)) AS doctor_name, d.specialty AS doctor_specialty, d.governorate AS doctor_governorate
-             FROM appointments a
-             JOIN users p ON a.patient_id = p.id
-             JOIN users d ON a.doctor_id = d.id
-             WHERE a.id = :id"
+            self::APPOINTMENT_SELECT . ' WHERE a.id = :id'
         );
         $stmt->execute([':id' => $appointmentId]);
         $row = $stmt->fetch();
@@ -724,10 +746,7 @@ class FrontController extends Controller
      */
     public function getUserAppointments(int $userId, string $role = 'user'): array
     {
-        $sql = "SELECT a.*, p.full_name AS patient_name, TRIM(CONCAT(d.doctor_title, ' ', d.full_name)) AS doctor_name, d.specialty AS doctor_specialty, d.governorate AS doctor_governorate
-                FROM appointments a
-                JOIN users p ON a.patient_id = p.id
-                JOIN users d ON a.doctor_id = d.id";
+        $sql = self::APPOINTMENT_SELECT;
 
         if ($role === 'doctor') {
             $sql .= ' WHERE a.doctor_id = :uid';
@@ -1105,7 +1124,7 @@ class FrontController extends Controller
         $lower = mb_strtolower($symptoms, 'UTF-8');
 
         // Détection d'urgence vitale (SAMU 190 Tunisie)
-        $isEmergency = preg_match('/(douleur\s*thoracique|oppression|perte\s*de\s*connaissance|paralysie|avc|détresse\s*respiratoire|saignement\s*abondant|étouffement|chest\s*pain|sadr)/ui', $lower) === 1;
+        $isEmergency = preg_match(self::RED_FLAG_PATTERN, $lower) === 1;
 
         // Cartographie Symptômes -> Spécialité Médicale
         $specialty = 'Médecine Générale';
@@ -1173,6 +1192,348 @@ class FrontController extends Controller
         );
         $stmt->execute([':uid' => $userId]);
         return $stmt->fetchAll();
+    }
+
+    /** Besoins écrits par la réservation : « [Accessibilité : Accès PMR · Sourd / Malentendant] ». @return string[] */
+    public static function getAccessibilityNeeds(AppointmentModel $rdv): array
+    {
+        preg_match_all('/\[Accessibilité\s*:\s*([^\]]+)\]/u', $rdv->getNotes(), $tags);
+        return array_values(array_unique(array_filter(array_map('trim', explode('·', implode('·', $tags[1]))))));
+    }
+
+    /**
+     * Fiche courte d'un rendez-vous pour le Secrétaire IA : étiquettes, conseil d'accueil et priorité (0 = la plus haute).
+     * L'assistant signale un mot du motif, il ne pose pas de diagnostic : le médecin décide.
+     */
+    public static function describeForSecretary(AppointmentModel $rdv): array
+    {
+        $text = $rdv->getVisitReason() . ' ' . self::getPatientNotes($rdv);
+        $tags = [];
+        $advice = [];
+        $priority = 4;
+
+        if (preg_match(self::RED_FLAG_PATTERN, $text) === 1 || preg_match('/(?<!non )(?<!pas )\burgen(t|ce)/ui', $text) === 1) {
+            $tags[] = 'Urgent';
+            $advice[] = 'Prévenir le médecin tout de suite. Si les signes sont présents maintenant : SAMU 190.';
+            $priority = 0;
+        }
+        if (preg_match('/Triage 3D/ui', $text) === 1) {
+            $tags[] = 'Triage 3D';
+            $advice[] = 'Montrer le motif au médecin avant la consultation.';
+            $priority = min($priority, 1);
+        }
+        foreach (self::getAccessibilityNeeds($rdv) as $need) {
+            $tags[] = $need;
+            $advice[] = self::ACCESSIBILITY_TIPS[$need] ?? 'Préparer l\'accueil selon ce besoin.';
+            $priority = min($priority, 2);
+        }
+        if ($rdv->getStatus() === 'pending') {
+            $tags[] = 'En attente';
+            $advice[] = 'Confirmer ou proposer un autre créneau.';
+            $priority = min($priority, 3);
+        }
+
+        return [
+            'reference' => $rdv->getReference(),
+            'patient'   => $rdv->getPatientName(),
+            'doctor'    => $rdv->getDoctorName(),
+            'when'      => self::formatDateFr($rdv->getAppointmentDate()) . ' à ' . $rdv->getAppointmentTime(),
+            'reason'    => $rdv->getVisitReason(),
+            'tags'      => $tags,
+            'advice'    => implode(' ', $advice),
+            'priority'  => $priority,
+        ];
+    }
+
+    /**
+     * Tri de l'agenda pour le Secrétaire IA. Seuls les rendez-vous en attente ou confirmés comptent.
+     * @param AppointmentModel[] $appointments triés par date croissante
+     * @return array{today: AppointmentModel[], tomorrow: AppointmentModel[], upcoming: AppointmentModel[], pending: AppointmentModel[],
+     *     urgent: AppointmentModel[], accessibility: AppointmentModel[], overdue: AppointmentModel[], alerts: AppointmentModel[],
+     *     summary: string, actions: string[]}
+     */
+    public static function buildSecretaryBriefing(array $appointments, ?string $today = null): array
+    {
+        $today ??= date('Y-m-d');
+        $tomorrow = date('Y-m-d', strtotime($today . ' +1 day'));
+        $groups = array_fill_keys(['today', 'tomorrow', 'upcoming', 'pending', 'urgent', 'accessibility', 'overdue', 'alerts'], []);
+
+        foreach ($appointments as $rdv) {
+            if (!in_array($rdv->getStatus(), ['pending', 'confirmed'], true)) {
+                continue;
+            }
+            if ($rdv->getAppointmentDate() < $today) {
+                $groups['overdue'][] = $rdv;
+                continue;
+            }
+            $priority = self::describeForSecretary($rdv)['priority'];
+            $groups['upcoming'][] = $rdv;
+            if ($rdv->getAppointmentDate() === $today) {
+                $groups['today'][] = $rdv;
+            } elseif ($rdv->getAppointmentDate() === $tomorrow) {
+                $groups['tomorrow'][] = $rdv;
+            }
+            if ($rdv->getStatus() === 'pending') {
+                $groups['pending'][] = $rdv;
+            }
+            if ($priority <= 1) {
+                $groups['urgent'][] = $rdv;
+            }
+            if (self::getAccessibilityNeeds($rdv) !== []) {
+                $groups['accessibility'][] = $rdv;
+            }
+            if ($priority < 4) {
+                $groups['alerts'][] = $rdv;
+            }
+        }
+
+        // usort est stable depuis PHP 8 : à priorité égale, la date la plus proche reste en tête
+        $byPriority = static fn (AppointmentModel $a, AppointmentModel $b): int
+            => self::describeForSecretary($a)['priority'] <=> self::describeForSecretary($b)['priority'];
+        usort($groups['urgent'], $byPriority);
+        usort($groups['alerts'], $byPriority);
+
+        $actions = [];
+        if ($groups['urgent'] !== []) {
+            $first = $groups['urgent'][0];
+            $actions[] = 'Faire lire au médecin le motif de ' . $first->getPatientName() . ' (' . $first->getReference() . ')'
+                . (count($groups['urgent']) > 1 ? ', puis ' . self::countLabel(count($groups['urgent']) - 1, 'autre') . '.' : '.');
+        }
+        if ($groups['pending'] !== []) {
+            $first = $groups['pending'][0];
+            $actions[] = 'Répondre à ' . self::countLabel(count($groups['pending']), 'demande') . ' en attente. La plus proche : '
+                . $first->getPatientName() . ', ' . self::formatDateFr($first->getAppointmentDate()) . '.';
+        }
+        if ($groups['accessibility'] !== []) {
+            $actions[] = 'Préparer l\'accueil de ' . self::countLabel(count($groups['accessibility']), 'patient') . ' avec un besoin d\'accessibilité.';
+        }
+        if ($groups['tomorrow'] !== []) {
+            $actions[] = 'Envoyer ' . self::countLabel(count($groups['tomorrow']), 'rappel') . ' pour demain.';
+        }
+        if ($groups['overdue'] !== []) {
+            $actions[] = 'Clôturer ' . self::countLabel(count($groups['overdue']), 'rendez-vous') . ' dont la date est passée.';
+        }
+
+        return $groups + [
+            'summary' => 'Aujourd\'hui, ' . self::formatDateFr($today) . ' : ' . self::countLabel(count($groups['today']), 'rendez-vous')
+                . '. Demain : ' . count($groups['tomorrow']) . '. À venir : ' . count($groups['upcoming'])
+                . ', dont ' . count($groups['pending']) . ' en attente.',
+            'actions' => $actions,
+        ];
+    }
+
+    /** « 1 demande », « 3 demandes », « 2 rendez-vous ». */
+    private static function countLabel(int $count, string $noun): string
+    {
+        return $count . ' ' . $noun . ($count > 1 && !str_ends_with($noun, 's') ? 's' : '');
+    }
+
+    /**
+     * Messages prêts à copier pour un patient, selon le statut et la date du rendez-vous.
+     * Le motif n'y figure jamais, et le SMS ne nomme pas le besoin d'accessibilité : il s'affiche sur un écran verrouillé.
+     * @return array{sms: string, whatsapp: string, email: string}
+     */
+    public static function buildReminderMessages(AppointmentModel $rdv, ?UserModel $doctor, ?string $today = null): array
+    {
+        $when = self::formatDateFr($rdv->getAppointmentDate()) . ' à ' . $rdv->getAppointmentTime();
+        $with = $rdv->getDoctorName();
+        $needs = self::getAccessibilityNeeds($rdv);
+        $phone = $doctor?->getPhone() ?? '';
+        $isOpen = in_array($rdv->getStatus(), ['pending', 'confirmed'], true) && $rdv->getAppointmentDate() >= ($today ?? date('Y-m-d'));
+
+        [$subject, $body] = match (true) {
+            $rdv->getStatus() === 'cancelled' => ['Annulation de votre rendez-vous', "Votre rendez-vous du {$when} avec {$with} est annulé."],
+            $rdv->getStatus() === 'completed' => ['Suite à votre rendez-vous', "Merci de votre visite du {$when} avec {$with}."],
+            !$isOpen                          => ['Votre rendez-vous passé', "Vous aviez rendez-vous le {$when} avec {$with}."],
+            $rdv->getStatus() === 'pending'   => ['Votre demande de rendez-vous', "Nous avons bien reçu votre demande de rendez-vous le {$when} avec {$with}. Merci de confirmer votre présence."],
+            default                           => ['Rappel de votre rendez-vous', "Nous vous rappelons votre rendez-vous le {$when} avec {$with}."],
+        };
+
+        $purpose = $isOpen ? 'En cas d\'empêchement' : 'Pour choisir une autre date';
+        $writes = array_intersect($needs, ['Sourd / Malentendant', 'Langue des signes (LSF/LST)']) !== [];
+        $contact = $purpose . match (true) {
+            $writes       => ', répondez par écrit à ce message.',
+            $phone !== '' => ", appelez le {$phone}.",
+            default       => ', contactez le cabinet.',
+        };
+
+        $details = [];
+        if ($isOpen) {
+            $visitType = self::getVisitTypeLabel($rdv);
+            $address = $visitType === self::VISIT_TYPES['cabinet'] ? ($doctor?->getAddress() ?? '') : '';
+            $details[] = $address !== '' ? 'Adresse : ' . $address : 'Type de visite : ' . $visitType;
+            if ($needs !== []) {
+                $details[] = 'Besoin d\'accessibilité noté : ' . implode(', ', $needs);
+            }
+            $details[] = 'À apporter : ' . ($rdv->getCnamCardType() !== 'none' ? 'votre carnet CNAM et ' : '') . 'vos anciens examens';
+        }
+        $details[] = 'Référence : ' . $rdv->getReference();
+
+        $hello = 'Bonjour ' . $rdv->getPatientName() . ",\n";
+        $detailText = implode("\n", $details);
+        return [
+            'sms'      => 'Bonjour ' . $rdv->getPatientName() . '. ' . $body
+                . ($isOpen && $needs !== [] ? ' Vos besoins d\'accessibilité sont notés.' : '')
+                . ' ' . $contact . ' Réf. ' . $rdv->getReference(),
+            'whatsapp' => $hello . $body . "\n\n" . $detailText . "\n\n" . $contact,
+            'email'    => 'Objet : ' . $subject . ' (' . $rdv->getReference() . ")\n\n" . $hello . "\n" . $body . "\n\n"
+                . $detailText . "\n\n" . $contact . "\n\nCordialement,\nLe secrétariat de " . $with,
+        ];
+    }
+
+    /**
+     * Moteur local du Secrétaire IA : reconnaît la demande et répond avec les rendez-vous reçus, sans réseau.
+     * @param AppointmentModel[] $appointments triés par date croissante
+     * @return array{intent: string, answer: string, appointments: AppointmentModel[], actions: string[]}
+     */
+    public static function answerSecretaryQuestion(array $appointments, string $question, ?string $today = null): array
+    {
+        $today ??= date('Y-m-d');
+        $asked = mb_strtolower($question, 'UTF-8');
+        $intent = 'unknown';
+        foreach (self::SECRETARY_INTENTS as $key => $pattern) {
+            if (preg_match($pattern, $asked) === 1) {
+                $intent = $key;
+                break;
+            }
+        }
+
+        // Un nom de patient dans la question limite la réponse à ce patient (la réponse le dit toujours)
+        $scope = '';
+        $words = preg_split('/[^\p{L}]+/u', $asked, -1, PREG_SPLIT_NO_EMPTY);
+        $named = array_filter($appointments, static function (AppointmentModel $rdv) use ($words): bool {
+            $names = preg_split('/[^\p{L}]+/u', mb_strtolower($rdv->getPatientName(), 'UTF-8'), -1, PREG_SPLIT_NO_EMPTY);
+            $names = array_filter($names, static fn (string $name): bool => mb_strlen($name) >= 4 && $name !== 'patient');
+            return array_intersect($names, $words) !== [];
+        });
+        if ($named !== []) {
+            $appointments = array_values($named);
+            $scope = 'Pour ' . implode(', ', array_unique(array_map(static fn (AppointmentModel $rdv): string => $rdv->getPatientName(), $appointments))) . ' : ';
+            $intent = $intent === 'unknown' ? 'patient' : $intent;
+        }
+
+        $brief = self::buildSecretaryBriefing($appointments, $today);
+        $actions = [];
+
+        switch ($intent) {
+            case 'reminders':
+                $isToday = str_contains($asked, 'aujourd');
+                $list = $named !== [] ? $brief['upcoming'] : ($isToday ? $brief['today'] : $brief['tomorrow']);
+                $answer = self::countLabel(count($list), 'message') . ' à envoyer' . ($named !== [] ? '.' : ($isToday ? ' pour aujourd\'hui.' : ' pour demain.'));
+                if ($list === [] && $brief['upcoming'] !== []) {
+                    // Rien à cette date : on prépare la prochaine journée qui contient des rendez-vous
+                    $nextDate = $brief['upcoming'][0]->getAppointmentDate();
+                    $list = array_values(array_filter($brief['upcoming'], static fn (AppointmentModel $rdv): bool => $rdv->getAppointmentDate() === $nextDate));
+                    $answer = 'Aucun rendez-vous ' . ($isToday ? 'aujourd\'hui' : 'demain') . '. Prochaine journée : ' . self::formatDateFr($nextDate)
+                        . ', ' . self::countLabel(count($list), 'message') . ' à envoyer.';
+                }
+                $answer .= $list !== [] ? ' Ouvrez « Rappel IA » pour relire et copier.' : '';
+                break;
+            case 'accessibility':
+                $list = $brief['accessibility'];
+                $answer = $list === [] ? 'Aucun besoin d\'accessibilité signalé dans les rendez-vous à venir.'
+                    : self::countLabel(count($list), 'patient') . ' à venir avec un besoin d\'accessibilité.';
+                break;
+            case 'urgent':
+                $list = $brief['urgent'];
+                $answer = $list === [] ? 'Aucun motif urgent ni triage 3D dans les rendez-vous à venir.'
+                    : self::countLabel(count($list), 'rendez-vous') . ' à montrer au médecin en premier. Je repère des mots du motif, je ne pose pas de diagnostic.';
+                break;
+            case 'pending':
+                $list = $brief['pending'];
+                $answer = $list === [] ? 'Aucune demande en attente.' : self::countLabel(count($list), 'demande') . ' en attente de confirmation.';
+                break;
+            case 'tomorrow':
+                $list = $brief['tomorrow'];
+                $answer = $list === [] ? 'Aucun rendez-vous demain.' : self::countLabel(count($list), 'rendez-vous') . ' demain.';
+                break;
+            case 'patient':
+                $list = $brief['upcoming'];
+                $answer = $list === [] ? 'aucun rendez-vous à venir.' : self::countLabel(count($list), 'rendez-vous') . ' à venir.';
+                break;
+            case 'summary':
+                $list = $brief['today'];
+                $answer = $brief['summary'];
+                $actions = $brief['actions'];
+                break;
+            default:
+                $list = [];
+                $answer = 'Je n\'ai pas compris. Demandez le résumé du jour, les rendez-vous en attente ou urgents, les besoins d\'accessibilité, les rappels de demain, ou citez le nom d\'un patient.';
+        }
+
+        return ['intent' => $intent, 'answer' => $scope . $answer, 'appointments' => $list, 'actions' => $actions];
+    }
+
+    /**
+     * Rendez-vous que ce compte a le droit de voir : son cabinet (médecin, secrétaire) ou tous les cabinets (admin).
+     * @return AppointmentModel[]|null null si le compte n'a pas de cabinet
+     */
+    private function getSecretaryAgenda(UserModel $actor): ?array
+    {
+        if ($actor->getRole() === 'admin') {
+            $stmt = $this->db->prepare(self::APPOINTMENT_SELECT . " WHERE a.status IN ('pending', 'confirmed') ORDER BY a.appointment_date ASC, a.appointment_time ASC");
+            $stmt->execute();
+            return array_map(static fn (array $row): AppointmentModel => AppointmentModel::fromArray($row), $stmt->fetchAll());
+        }
+        $doctorId = match ($actor->getRole()) {
+            'doctor'    => $actor->getId(),
+            'secretary' => (int) $actor->getEmployerDoctorId(),
+            default     => 0,
+        };
+        return $doctorId > 0 ? $this->getUserAppointments($doctorId, 'doctor') : null;
+    }
+
+    /**
+     * Question posée au Secrétaire IA. Les faits viennent toujours de PDO ;
+     * Gemini (facultatif) n'ajoute qu'un conseil d'organisation, à partir de nombres sans aucune donnée de patient.
+     */
+    public function askSecretaryAi(UserModel $actor, string $question): array
+    {
+        $question = trim($question);
+        if (mb_strlen($question) < 3 || mb_strlen($question) > 300) {
+            return ['success' => false, 'errors' => ['Écrivez une question de 3 à 300 caractères.']];
+        }
+        $agenda = $this->getSecretaryAgenda($actor);
+        if ($agenda === null) {
+            return ['success' => false, 'errors' => ['Aucun cabinet n\'est associé à votre compte.']];
+        }
+
+        $reply = self::answerSecretaryQuestion($agenda, $question);
+        $shown = array_slice($reply['appointments'], 0, 20);
+        $doctors = [];
+        $items = [];
+        foreach ($shown as $rdv) {
+            $doctors[$rdv->getDoctorId()] ??= $this->getDoctorById($rdv->getDoctorId());
+            $items[] = self::describeForSecretary($rdv) + ['messages' => self::buildReminderMessages($rdv, $doctors[$rdv->getDoctorId()])];
+        }
+
+        $tip = null;
+        if ($reply['intent'] === 'summary') {
+            $brief = self::buildSecretaryBriefing($agenda);
+            $tip = $this->suggestSecretaryTipWithGemini(array_map('count', array_filter($brief, 'is_array')));
+        }
+
+        return [
+            'success' => true,
+            'intent'  => $reply['intent'],
+            'answer'  => $reply['answer'],
+            'actions' => $reply['actions'],
+            'items'   => $items,
+            'more'    => count($reply['appointments']) - count($shown),
+            'tip'     => $tip,
+        ];
+    }
+
+    /** @param array<string, int> $counts nombres de rendez-vous par catégorie (aucun nom, aucun motif) */
+    private function suggestSecretaryTipWithGemini(array $counts): ?string
+    {
+        $parsed = $this->callGeminiJson(
+            "Tu aides une secrétaire médicale tunisienne à organiser sa journée. Nombre de rendez-vous par catégorie : "
+            . json_encode($counts) . ".\nDonne un seul conseil d'organisation, sans avis médical et sans inventer de chiffre.\n"
+            . 'Réponds STRICTEMENT en JSON valide : {"tip": "une phrase courte en français"}'
+        );
+        $tip = is_string($parsed['tip'] ?? null) ? trim(mb_substr($parsed['tip'], 0, 300, 'UTF-8')) : '';
+        return $tip !== '' ? $tip : null;
     }
 
     // ------------------------------------------------------------------------
@@ -1936,16 +2297,10 @@ class FrontController extends Controller
     }
 
     /**
-     * Appel optionnel à Gemini (gemini-2.5-flash, timeout 8s) pour enrichir la rédaction.
-     * Retourne null en cas d'absence de clé, d'erreur réseau ou de JSON invalide.
+     * Enrichissement optionnel de la rédaction du triage 3D par Gemini.
      */
     private function enrichAnatomyTriageWithGemini(array $context): ?array
     {
-        $apiKey = function_exists('app_env') ? trim((string) app_env('GEMINI_API_KEY', '')) : '';
-        if ($apiKey === '' || !function_exists('curl_init')) {
-            return null;
-        }
-
         $partsText = !empty($context['parts']) ? implode(', ', $context['parts']) : 'non précisées';
         $urgencyRule = $context['urgency'] === 'urgent'
             ? 'IMPORTANT : urgence détectée, mentionne clairement d\'appeler le SAMU 190 ou d\'aller aux urgences.'
@@ -1961,6 +2316,43 @@ class FrontController extends Controller
             . '{"summary": "2 à 3 phrases naturelles en français nommant les zones sélectionnées et le ressenti", '
             . '"self_care_tips": ["conseil 1", "conseil 2", "conseil 3"], '
             . '"questions_for_doctor": ["question 1", "question 2", "question 3"]}';
+
+        $parsed = $this->callGeminiJson($prompt);
+        if ($parsed === null) {
+            return null;
+        }
+
+        $summary = trim((string) ($parsed['summary'] ?? ''));
+        $tips = array_values(array_filter(
+            is_array($parsed['self_care_tips'] ?? null) ? $parsed['self_care_tips'] : [],
+            static fn ($v): bool => is_string($v) && trim($v) !== ''
+        ));
+        $questions = array_values(array_filter(
+            is_array($parsed['questions_for_doctor'] ?? null) ? $parsed['questions_for_doctor'] : [],
+            static fn ($v): bool => is_string($v) && trim($v) !== ''
+        ));
+
+        if ($summary === '' || count($tips) < 2 || count($questions) < 2) {
+            return null;
+        }
+
+        return [
+            'summary'              => $summary,
+            'self_care_tips'       => array_slice(array_map('trim', $tips), 0, 4),
+            'questions_for_doctor' => array_slice(array_map('trim', $questions), 0, 3),
+        ];
+    }
+
+    /**
+     * Appel optionnel à Gemini (gemini-2.5-flash, timeout 8s), réponse JSON décodée.
+     * Retourne null en cas d'absence de clé, d'erreur réseau ou de JSON invalide.
+     */
+    private function callGeminiJson(string $prompt): ?array
+    {
+        $apiKey = function_exists('app_env') ? trim((string) app_env('GEMINI_API_KEY', '')) : '';
+        if ($apiKey === '' || !function_exists('curl_init')) {
+            return null;
+        }
 
         $url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' . rawurlencode($apiKey);
         $body = json_encode([
@@ -2007,29 +2399,7 @@ class FrontController extends Controller
         }
 
         $parsed = json_decode(trim($text), true);
-        if (!is_array($parsed)) {
-            return null;
-        }
-
-        $summary = trim((string) ($parsed['summary'] ?? ''));
-        $tips = array_values(array_filter(
-            is_array($parsed['self_care_tips'] ?? null) ? $parsed['self_care_tips'] : [],
-            static fn ($v): bool => is_string($v) && trim($v) !== ''
-        ));
-        $questions = array_values(array_filter(
-            is_array($parsed['questions_for_doctor'] ?? null) ? $parsed['questions_for_doctor'] : [],
-            static fn ($v): bool => is_string($v) && trim($v) !== ''
-        ));
-
-        if ($summary === '' || count($tips) < 2 || count($questions) < 2) {
-            return null;
-        }
-
-        return [
-            'summary'              => $summary,
-            'self_care_tips'       => array_slice(array_map('trim', $tips), 0, 4),
-            'questions_for_doctor' => array_slice(array_map('trim', $questions), 0, 3),
-        ];
+        return is_array($parsed) ? $parsed : null;
     }
 
     /**
