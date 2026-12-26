@@ -38,14 +38,11 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Floating Print Action */
     .print-bar {
       position: fixed;
       top: 18px;
       right: 22px;
       z-index: 100;
-      display: flex;
-      gap: 10px;
     }
 
     .print-btn {
@@ -57,12 +54,8 @@
       font-family: inherit;
       font-size: 13px;
       font-weight: 700;
-      letter-spacing: 0.01em;
       cursor: pointer;
       box-shadow: 0 10px 25px rgba(11, 17, 32, 0.22);
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
       transition: transform 0.15s ease, background 0.15s ease;
     }
 
@@ -71,7 +64,7 @@
       transform: translateY(-1px);
     }
 
-    /* Exact A3 Sheet (297mm x 420mm -> 1122px x 1587px at 96dpi) */
+    /* Exact A3 Sheet (297mm x 420mm) */
     .poster {
       width: 297mm;
       min-height: 420mm;
@@ -84,7 +77,6 @@
       overflow: hidden;
     }
 
-    /* Subtle top accent bar */
     .top-rule {
       height: 7mm;
       background: var(--red);
@@ -95,8 +87,8 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding: 12mm 16mm 14mm 16mm;
-      gap: 9mm;
+      padding: 11mm 16mm 12mm 16mm;
+      gap: 8.5mm;
     }
 
     /* 1. MASTHEAD */
@@ -104,7 +96,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 6mm;
+      padding-bottom: 5.5mm;
       border-bottom: 1.5px solid var(--ink);
     }
 
@@ -155,16 +147,16 @@
       font-weight: 700;
     }
 
-    /* 2. EDITORIAL HERO HEADLINE */
+    /* 2. COMMERCIAL HERO HEADLINE */
     .hero-head {
       display: grid;
-      grid-template-columns: 1.35fr 0.65fr;
+      grid-template-columns: 1.32fr 0.68fr;
       gap: 10mm;
       align-items: end;
     }
 
     .hero-title {
-      font-size: 56px;
+      font-size: 54px;
       font-weight: 800;
       line-height: 0.98;
       letter-spacing: -0.035em;
@@ -180,7 +172,7 @@
     }
 
     .hero-lead {
-      font-size: 14.5px;
+      font-size: 14px;
       line-height: 1.58;
       color: var(--ink-2);
       border-left: 3px solid var(--red);
@@ -192,12 +184,11 @@
       font-weight: 700;
     }
 
-    /* 3. CENTERPIECE 3D VISUAL SHOWCASE */
+    /* 3. WHY USE RENDEZVOUYA — PLATFORM SHOWCASE */
     .showcase {
-      position: relative;
       background: #0B1120;
       border-radius: 14px;
-      padding: 14px 14px 18px 14px;
+      padding: 14px 14px 16px 14px;
       box-shadow: 0 22px 50px rgba(11, 17, 32, 0.18);
     }
 
@@ -247,7 +238,7 @@
 
     .showcase-grid {
       display: grid;
-      grid-template-columns: 1.55fr 0.75fr;
+      grid-template-columns: 1.28fr 0.92fr;
       gap: 14px;
       align-items: stretch;
     }
@@ -262,24 +253,24 @@
     .showcase-img-wrap img {
       width: 100%;
       height: 100%;
-      max-height: 112mm;
+      max-height: 104mm;
       object-fit: cover;
       object-position: center top;
       display: block;
     }
 
-    .showcase-callouts {
+    .why-panel {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 9px;
-      padding: 16px;
+      padding: 16px 18px;
       color: #FFFFFF;
     }
 
-    .callout-kicker {
+    .why-kicker {
       font-family: 'JetBrains Mono', monospace;
       font-size: 10px;
       font-weight: 700;
@@ -289,90 +280,67 @@
       margin-bottom: 10px;
     }
 
-    .callout-item {
-      padding: 10px 0;
+    .why-item {
+      padding: 9px 0;
       border-top: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    .callout-item:first-of-type {
+    .why-item:first-of-type {
       border-top: none;
       padding-top: 0;
     }
 
-    .callout-item h3 {
-      font-size: 14px;
+    .why-item h3 {
+      font-size: 13.5px;
       font-weight: 700;
       color: #FFFFFF;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
 
-    .callout-item p {
-      font-size: 12px;
-      line-height: 1.45;
+    .why-item p {
+      font-size: 11.8px;
+      line-height: 1.44;
       color: #CBD5E1;
     }
 
-    .callout-stat-row {
-      margin-top: 10px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.14);
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .mini-stat strong {
-      display: block;
-      font-size: 20px;
-      font-weight: 800;
-      color: #FFFFFF;
-      line-height: 1;
-    }
-
-    .mini-stat span {
-      font-size: 10px;
-      color: #94A3B8;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-
-    /* 4. THREE-STEP PATIENT JOURNEY */
-    .journey {
+    /* 4. FOUR CORE SERVICES STRIP */
+    .pillars {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8mm;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6mm;
       padding: 6mm 0;
       border-top: 1px solid var(--line);
       border-bottom: 1px solid var(--line);
     }
 
-    .step-num {
+    .pillar-num {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       color: var(--red);
       letter-spacing: 0.1em;
       margin-bottom: 5px;
     }
 
-    .step h2 {
-      font-size: 19px;
+    .pillar h2 {
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: -0.02em;
       color: var(--ink);
       margin-bottom: 5px;
+      line-height: 1.2;
     }
 
-    .step p {
-      font-size: 12.5px;
-      line-height: 1.5;
+    .pillar p {
+      font-size: 12px;
+      line-height: 1.48;
       color: var(--ink-2);
     }
 
-    /* 5. TWO-COLUMN COMMERCIAL VALUE & INCLUSION */
+    /* 5. TWO-COLUMN AUDIENCE VALUE & ETHICAL TRUST */
     .value-split {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1.05fr 0.95fr;
       gap: 10mm;
       flex: 1;
     }
@@ -391,23 +359,23 @@
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9.5px;
     }
 
     .value-list li {
       display: grid;
-      grid-template-columns: 14px 1fr;
+      grid-template-columns: 12px 1fr;
       gap: 10px;
       align-items: start;
-      font-size: 13px;
-      line-height: 1.48;
+      font-size: 12.8px;
+      line-height: 1.46;
       color: var(--ink-2);
     }
 
     .value-list li::before {
       content: "";
-      width: 7px;
-      height: 7px;
+      width: 6.5px;
+      height: 6.5px;
       border-radius: 50%;
       background: var(--red);
       margin-top: 6px;
@@ -455,7 +423,7 @@
     }
 
     .trust-note {
-      font-size: 12.5px;
+      font-size: 12.4px;
       line-height: 1.5;
       color: var(--ink-2);
     }
@@ -466,7 +434,7 @@
 
     .sdg-row {
       display: flex;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
@@ -474,12 +442,12 @@
       font-family: 'JetBrains Mono', monospace;
       font-size: 10px;
       font-weight: 700;
-      padding: 5px 10px;
+      padding: 5px 9px;
       border-radius: 6px;
       background: #FFFFFF;
       border: 1px solid var(--line);
       color: var(--ink);
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
     }
 
     .sdg-pill.accent {
@@ -488,11 +456,11 @@
       color: var(--red-dark);
     }
 
-    /* 6. HIGH-CONVERSION CTA FOOTER BAND */
+    /* 6. HIGH-CONVERSION CTA FOOTER */
     .cta-band {
       background: var(--red);
       color: #FFFFFF;
-      padding: 11mm 16mm;
+      padding: 10.5mm 16mm;
       display: grid;
       grid-template-columns: 1.4fr auto;
       gap: 12mm;
@@ -506,35 +474,46 @@
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: #FECACA;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .cta-title {
-      font-size: 32px;
+      font-size: 31px;
       font-weight: 800;
       letter-spacing: -0.025em;
       line-height: 1.08;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
     }
 
     .cta-sub {
-      font-size: 13.5px;
+      font-size: 13px;
       color: #FEE2E2;
       line-height: 1.45;
-      max-width: 520px;
+      max-width: 530px;
+    }
+
+    .cta-url-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 11px;
     }
 
     .cta-url {
-      display: inline-block;
-      margin-top: 12px;
       font-family: 'JetBrains Mono', monospace;
       font-size: 16px;
       font-weight: 700;
       color: var(--ink);
       background: #FFFFFF;
-      padding: 8px 16px;
+      padding: 7px 16px;
       border-radius: 8px;
       letter-spacing: 0.02em;
+    }
+
+    .cta-free {
+      font-size: 12px;
+      font-weight: 600;
+      color: #FEE2E2;
     }
 
     .qr-card {
@@ -568,7 +547,7 @@
       font-size: 11px;
       color: var(--muted);
       line-height: 1.35;
-      max-width: 120px;
+      max-width: 125px;
     }
 
     @media print {
@@ -589,9 +568,7 @@
 </head>
 <body>
   <div class="print-bar">
-    <button class="print-btn" type="button" onclick="window.print()">
-      <span>Print / Save A3 PDF</span>
-    </button>
+    <button class="print-btn" type="button" onclick="window.print()">Print / Save A3 PDF</button>
   </div>
 
   <main class="poster">
@@ -613,97 +590,90 @@
         </div>
       </header>
 
-      <!-- 2. EDITORIAL HERO -->
+      <!-- 2. COMMERCIAL HERO -->
       <section class="hero-head">
         <h2 class="hero-title">
-          Stop guessing.<br>
-          See where it <em>hurts</em>.
+          Healthcare in Tunisia,<br>
+          without the <em>wait</em>.
         </h2>
         <p class="hero-lead">
-          <strong>Rendezvouya</strong> turns confusing symptoms into clear medical action.
-          Tap any bone, muscle, or organ in interactive 3D, get instant clinical guidance, and book a verified Tunisian doctor in under 60 seconds.
+          Skip busy phone lines, guesswork, and midnight pharmacy searches.
+          <strong>Rendezvouya</strong> brings verified doctors, open night pharmacies, medication safety, and 3D symptom guidance into one free platform for every Tunisian.
         </p>
       </section>
 
-      <!-- 3. CENTERPIECE LIVE 3D SHOWCASE -->
+      <!-- 3. WHY USE RENDEZVOUYA SHOWCASE -->
       <section class="showcase">
         <div class="showcase-bar">
           <div class="dots"><i></i><i></i><i></i></div>
-          <div class="showcase-url"><strong>rendezvouya.tn</strong> / 3d-clinical-triage</div>
-          <div class="showcase-live">● Live Interactive WebGL</div>
+          <div class="showcase-url"><strong>rendezvouya.tn</strong> · All-in-One Tunisian Health Portal</div>
+          <div class="showcase-live">● Free For Patients</div>
         </div>
 
         <div class="showcase-grid">
           <div class="showcase-img-wrap">
-            <img src="poster-3d-showcase.png" alt="Rendezvouya 7-System 3D Anatomy Studio and AI Triage">
+            <img src="poster-3d-showcase.png" alt="Rendezvouya Platform Preview">
           </div>
 
-          <aside class="showcase-callouts">
-            <div>
-              <div class="callout-kicker">Inside the 3D Studio</div>
+          <aside class="why-panel">
+            <div class="why-kicker">Why Choose Rendezvouya</div>
 
-              <div class="callout-item">
-                <h3>7 Anatomical Layers</h3>
-                <p>Explore skeleton, striated muscles, heart, brain, organs, nerves, and vessels in real time.</p>
-              </div>
-
-              <div class="callout-item">
-                <h3>AI Clinical Orientation</h3>
-                <p>Describe your pain on selected zones to get the right medical specialty and emergency SAMU 190 alerts.</p>
-              </div>
-
-              <div class="callout-item">
-                <h3>Direct Booking Link</h3>
-                <p>Jump straight from your 3D symptom check to available doctors in your governorate.</p>
-              </div>
+            <div class="why-item">
+              <h3>No More Endless Phone Calls</h3>
+              <p>See real-time doctor availability across all 24 governorates and confirm your appointment online in 60 seconds.</p>
             </div>
 
-            <div class="callout-stat-row">
-              <div class="mini-stat">
-                <strong>2,800+</strong>
-                <span>3D Structures</span>
-              </div>
-              <div class="mini-stat">
-                <strong>72 BPM</strong>
-                <span>Live Heart</span>
-              </div>
-              <div class="mini-stat">
-                <strong>100%</strong>
-                <span>French UI</span>
-              </div>
+            <div class="why-item">
+              <h3>Find Open Night Pharmacies Fast</h3>
+              <p>Locate <em>Pharmacies de Garde</em>, clinics, and labs near you on a live interactive Tunisia map — day or night.</p>
+            </div>
+
+            <div class="why-item">
+              <h3>Know Which Specialist to See</h3>
+              <p>Not sure who to book? Tap where it hurts on our 3D Body Map for instant AI orientation and SAMU 190 alerts.</p>
+            </div>
+
+            <div class="why-item">
+              <h3>Safer Prescriptions &amp; CNAM Clarity</h3>
+              <p>Check drug interactions before taking medication and estimate your CNAM reimbursement in seconds.</p>
             </div>
           </aside>
         </div>
       </section>
 
-      <!-- 4. THREE-STEP PATIENT JOURNEY -->
-      <section class="journey">
-        <article class="step">
-          <div class="step-num">STEP 01</div>
-          <h2>Pinpoint Your Pain</h2>
-          <p>Rotate the 3D body, peel back layers, and click the exact bone, muscle, or organ that hurts — no medical jargon required.</p>
+      <!-- 4. FOUR CORE SERVICES STRIP -->
+      <section class="pillars">
+        <article class="pillar">
+          <div class="pillar-num">01 · BOOKING</div>
+          <h2>Instant Appointments</h2>
+          <p>Browse 187+ verified doctors &amp; professors by specialty or city, pick a slot, and get a printable consultation receipt.</p>
         </article>
-        <article class="step">
-          <div class="step-num">STEP 02</div>
-          <h2>Find Care Nearby</h2>
-          <p>Browse verified doctors, live night pharmacies (<em>Pharmacies de Garde</em>), and clinics mapped across all 24 Tunisian governorates.</p>
+        <article class="pillar">
+          <div class="pillar-num">02 · LIVE MAPS</div>
+          <h2>Night Pharmacies</h2>
+          <p>Real-time duty schedules for Tunisian pharmacies and medical facilities mapped across all 24 governorates.</p>
         </article>
-        <article class="step">
-          <div class="step-num">STEP 03</div>
-          <h2>Book in 60 Seconds</h2>
-          <p>Pick a real-time slot, attach your Digital Emergency Passport, and receive an instant printable consultation receipt.</p>
+        <article class="pillar">
+          <div class="pillar-num">03 · 3D TRIAGE</div>
+          <h2>3D Body Studio</h2>
+          <p>Interactive 7-system human anatomy with AI clinical orientation so patients never book the wrong specialist.</p>
+        </article>
+        <article class="pillar">
+          <div class="pillar-num">04 · PHARMACY</div>
+          <h2>Meds &amp; Q&amp;A</h2>
+          <p>Drug interaction checker, CNAM coverage simulator, and anonymous Q&amp;A answered by licensed Tunisian doctors.</p>
         </article>
       </section>
 
-      <!-- 5. COMMERCIAL VALUE & ETHICAL TRUST -->
+      <!-- 5. AUDIENCE VALUE & ETHICAL TRUST -->
       <section class="value-split">
         <div class="value-col">
-          <h3>Made for Every Patient in Tunisia</h3>
+          <h3>Built for Every Patient &amp; Family</h3>
           <ul class="value-list">
-            <li><span><strong>Deaf &amp; Low-Vision Inclusive Care:</strong> Built-in live Speech-to-Text consultation captions, visual medical pictograms, and high-contrast reading mode.</span></li>
-            <li><span><strong>Medication Safety &amp; CNAM:</strong> Check drug-to-drug interactions instantly and estimate CNAM reimbursement before visiting the pharmacy.</span></li>
-            <li><span><strong>Digital ICE Medical Passport:</strong> Carry your blood type, allergies, and emergency contacts via a scannable QR card on any phone.</span></li>
-            <li><span><strong>Anonymous Medical Q&amp;A:</strong> Ask sensitive health questions privately and receive verified answers from licensed doctors.</span></li>
+            <li><span><strong>Deaf &amp; Low-Vision Inclusive Care:</strong> Live Speech-to-Text consultation captions, visual medical pictograms, and high-contrast reading mode.</span></li>
+            <li><span><strong>Digital Emergency ICE Passport:</strong> Keep your blood type, allergies, and emergency contacts accessible via a scannable QR card on any phone.</span></li>
+            <li><span><strong>One Account for Your Whole Journey:</strong> Track upcoming appointments, past consultations, favorite doctors, and medical orders in one dashboard.</span></li>
+            <li><span><strong>Built for Clinics &amp; Doctors Too:</strong> Dedicated portals for doctors, clinics, and secretaries to manage schedules and patient care smoothly.</span></li>
           </ul>
         </div>
 
@@ -715,23 +685,23 @@
             </div>
             <div class="trust-metric">
               <strong>24 / 24</strong>
-              <span>Governorates covered live</span>
+              <span>Governorates mapped live</span>
             </div>
             <div class="trust-metric">
-              <strong>6 Roles</strong>
+              <strong>6 Portals</strong>
               <span>Patient, Doctor, Clinic &amp; Admin</span>
             </div>
           </div>
 
           <p class="trust-note">
-            <strong>100% Compliant with Tunisian Medical Law:</strong>
-            Unlike commercial directories, Rendezvouya enforces <strong>CNOM</strong> ethics (zero public star ratings or commercial ranking of doctors) and <strong>INPDP</strong> personal data protection — engineered cleanly on PHP 8 MVC &amp; PDO.
+            <strong>100% Ethical &amp; Compliant with Tunisian Law:</strong>
+            Rendezvouya strictly respects <strong>CNOM</strong> medical ethics (zero illegal public star ratings or commercial ranking of doctors) and <strong>INPDP</strong> personal data protection — engineered on secure PHP 8 MVC.
           </p>
 
           <div class="sdg-row">
             <span class="sdg-pill accent">UN SDG 3 · Good Health</span>
             <span class="sdg-pill accent">UN SDG 10 · Reduced Inequalities</span>
-            <span class="sdg-pill">CNOM &amp; INPDP Ready</span>
+            <span class="sdg-pill">CNOM &amp; INPDP Compliant</span>
           </div>
         </div>
       </section>
@@ -740,10 +710,13 @@
     <!-- 6. HIGH-CONVERSION CTA FOOTER -->
     <footer class="cta-band">
       <div>
-        <div class="cta-kicker">Experience It Yourself</div>
-        <div class="cta-title">Try the 3D Body Map &amp; Book Live Today.</div>
-        <p class="cta-sub">Free for patients. Open Rendezvouya on desktop or mobile to test the interactive 3D anatomy studio, night pharmacy radar, and instant doctor booking.</p>
-        <div class="cta-url">rendezvouya.tn</div>
+        <div class="cta-kicker">Your Next Doctor Visit Starts Here</div>
+        <div class="cta-title">Visit Rendezvouya Today.</div>
+        <p class="cta-sub">Book a verified doctor, find an open night pharmacy, check your medications, or try the 3D symptom guide — all in one place, right from your browser.</p>
+        <div class="cta-url-row">
+          <div class="cta-url">rendezvouya.tn</div>
+          <span class="cta-free">Free for patients · No app download needed</span>
+        </div>
       </div>
 
       <div class="qr-card">
@@ -753,7 +726,7 @@
         </svg>
         <div class="qr-text">
           <strong>Scan to Visit</strong>
-          <span>Launch the live Rendezvouya platform</span>
+          <span>Open Rendezvouya live on your phone</span>
         </div>
       </div>
     </footer>
