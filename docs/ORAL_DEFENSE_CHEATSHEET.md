@@ -88,14 +88,14 @@
 
 ## 8. Entités CRUD avec Jointures SQL (`JOIN`)
 
-**Q : Montrez des exemples concrets de tables liées (`FOREIGN KEY` + `JOIN`) dans vos 23 tables InnoDB.**
+**Q : Montrez des exemples concrets de tables liées (`FOREIGN KEY` + `JOIN`) dans vos 24 tables InnoDB.**
 - **`appointments` JOIN `users` (2×)** : Relie `patient_id` et `doctor_id` à `users(id)` pour afficher le nom du patient, le médecin, la spécialité et le tarif réglementé CNOM dans les calendriers et le Back Office.
 - **`pharmacy_duties` JOIN `facilities`** : Relie les gardes datées (`garde` / `nuit`, date, horaires) aux pharmacies (`facilities` avec adresse, téléphone, gouvernorat).
 - **`medications` JOIN `medication_categories`** : Catalogue des médicaments avec classe thérapeutique, dosage, indications et contre-indications.
 - **`questions` JOIN `question_answers` JOIN `users`** : Questions médicales (avec flag `is_anonymous` masquant l'auteur côté public) reliées aux réponses de médecins vérifiés.
 - **`reviews` JOIN `appointments` JOIN `users`** : Avis 1–5 étoiles liés à un RDV `completed` (garantit l'authenticité des avis).
 - **`candidatures` JOIN `clinic_offers` JOIN `users`** : Recrutement clinique filtré par gouvernorat.
-- **`orders` JOIN `products` JOIN `product_categories`** : Commandes parapharmacie avec gestion de stock.
+- **`orders` JOIN `order_items` JOIN `products`** : Lignes de commande au prix payé, avec gestion de stock.
 
 ---
 
@@ -138,5 +138,5 @@
 | Singleton PDO & `ATTR_EMULATE_PREPARES => false` | `config/database.php` |
 | `password_hash`, `session_regenerate_id`, RBAC 403, Tarifs CNOM | `controllers/AuthController.php` |
 | Validation JS côté client | `assets/js/validation.js` |
-| Schéma 23 tables InnoDB + Clés étrangères | `database.sql` |
+| Schéma 24 tables InnoDB + Clés étrangères | `database.sql` |
 | Comptes démo (mot de passe commun : `password`) | `admin@rendezvouya.tn` · `patient@rendezvouya.tn` · `amira.khelifi@rendezvouya.tn` · `clinique@rendezvouya.tn` |

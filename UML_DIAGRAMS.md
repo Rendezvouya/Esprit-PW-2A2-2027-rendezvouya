@@ -2,7 +2,20 @@
 
 Ce document présente les diagrammes UML corrigés conformément aux remarques d'encadrement :
 1. **Diagramme de Cas d'Utilisation (Use Case Diagram)** corrigé : frontière système explicite, séparation stricte **Front Office / Back Office**, relations `<<include>>` obligatoires vers `S'authentifier` et `<<extend>>` pour les actions optionnelles (simulation CNAM, alerte urgence SAMU 190, changement de mot de passe).
-2. **Diagramme de Classes (Class Diagram)** aligné à 100 % sur le code PHP MVC (`Database` Singleton, 13 `Models` purs, 7 `Controllers` et leur classe mère).
+2. **Diagramme de Classes (Class Diagram)** aligné à 100 % sur le code PHP MVC (`Database` Singleton, 14 `Models` purs, 8 `Controllers` et leur classe mère).
+
+---
+
+### Correspondance avec les 6 modules de l'équipe
+
+| Module | Cas d'utilisation | Entités | Méthodes principales |
+| :--- | :--- | :--- | :--- |
+| **1. Utilisateur / Fiche** | S'inscrire, Gérer Fiche Santé, Gérer Utilisateurs | `UserModel` | `AuthController::register()`, `updatePatientFiche()`, `updateUserByAdmin()` |
+| **2. RDV** | Consulter Profils & Prendre RDV | `AppointmentModel` | `FrontController::bookAppointment()`, `cancelAppointment()` |
+| **3. Clinique / Offre** | Postuler aux Offres, Superviser Offres | `ClinicOfferModel`, `CandidatureModel` | `FrontController::submitCandidature()`, `AdminController::createClinicOffer()` |
+| **4. Produit / Catégorie** | Superviser Produits | `ProductModel` | `FrontController::getProducts()`, `AdminController::createProduct()` |
+| **5. Panier / Paiement** | Commander, Payer, Imprimer le reçu | `OrderModel` (table `order_items`) | `FrontController::checkoutOrder()`, `findOrderForUser()` |
+| **6. Chat IA + Secrétaire IA** | Décrire ses symptômes, Interroger le Secrétaire IA, Préparer un rappel | `AppointmentModel` (table `ai_consultations`) | `FrontController::analyzeSymptomsAndOrient()`, `askSecretaryAi()` |
 
 ---
 
@@ -12,7 +25,7 @@ Ce document présente les diagrammes UML corrigés conformément aux remarques d
 - **Frontière du système** explicite : `Système Web Rendezvouya (Front Office & Back Office)`.
 - **Acteurs clairement hiérarchisés** :
   - `Visiteur` (non authentifié : Inscription, Connexion)
-  - `Utilisateur Authentifié` (généralisation de `Patient`, `Médecin`, `Clinique`)
+  - `Utilisateur Authentifié` (généralisation de `Patient`, `Médecin`, `Clinique`, `Secrétaire`)
   - `Administrateur` (Back Office uniquement, protégé par RBAC `admin`)
   - `Système CNAM / Passerelle Paiement` (acteur secondaire)
 - **Relations `<<include>>`** : Toute opération métier Front Office inclut obligatoirement `S'authentifier`, et toute soumission inclut `Valider les saisies & Jeton CSRF`.
@@ -23,6 +36,7 @@ flowchart LR
     V(["👤 Visiteur"])
     P(["🧑‍⚕️ Patient / Utilisateur"])
     M(["👨‍⚕️ Médecin / Clinique"])
+    S(["🧑‍💼 Secrétaire médicale"])
     A(["🛡️ Administrateur"])
     CNAM(["🏥 Service CNAM / Paiement"])
 
@@ -36,8 +50,12 @@ flowchart LR
             UC_DIR(("Consulter Profils Med.tn<br/>& Prendre RDV"))
             UC_CNAM(("Simuler Carte CNAM<br/>Jaune / Rouge / APCI"))
             UC_OFFER(("Postuler aux Offres<br/>Cliniques"))
-            UC_STORE(("Commander Parapharmacie<br/>& Payer Carte/e-Dinar"))
-            UC_AI(("Décrire Symptômes au Chat IA<br/>& Secrétaire IA"))
+            UC_STORE(("Commander Parapharmacie<br/>Panier, Livraison, Paiement"))
+            UC_CARD(("Contrôler la carte<br/>e-Dinar simulée"))
+            UC_RECEIPT(("Imprimer le reçu<br/>avec QR code"))
+            UC_AI(("Décrire Symptômes<br/>au Chat IA"))
+            UC_SECIA(("Interroger le<br/>Secrétaire IA"))
+            UC_REMIND(("Préparer un rappel<br/>SMS / WhatsApp / Email"))
             UC_SAMU(("Afficher Alerte<br/>Urgence SAMU 190"))
             UC_GARDE(("Trouver une pharmacie<br/>de garde"))
             UC_MED(("Consulter un médicament"))
@@ -76,12 +94,14 @@ flowchart LR
     M --> UC_DIR
     M --> UC_ANSWER
     M --> UC_OWN
+    S --> UC_SECIA
 
     UC_FICHE -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
     UC_DIR -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
     UC_OFFER -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
     UC_STORE -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
     UC_AI -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
+    UC_SECIA -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
 
     UC_ASK -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
     UC_ANSWER -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
@@ -91,6 +111,9 @@ flowchart LR
 
     UC_CNAM -.->|"&lt;&lt;extend&gt;&gt;"| UC_DIR
     UC_SAMU -.->|"&lt;&lt;extend&gt;&gt;"| UC_AI
+    UC_REMIND -.->|"&lt;&lt;extend&gt;&gt;"| UC_SECIA
+    UC_CARD -.->|"&lt;&lt;extend&gt;&gt;"| UC_STORE
+    UC_RECEIPT -.->|"&lt;&lt;extend&gt;&gt;"| UC_STORE
 
     A --> UC_CRUD_USER
     A --> UC_ADMIN_MOD
@@ -162,8 +185,15 @@ classDiagram
         +submitCandidature(int $userId, array $post) array
         +getProducts(int $categoryId) ProductModel[]
         +addToCart(int $productId, int $qty) array
+        +updateCartQty(int $productId, int $qty) array
+        +getDeliveryFee(float $subtotal, string $paymentMethod)$ float
         +checkoutOrder(int $userId, array $post) array
+        +findOrderForUser(int $orderId, int $userId, bool $isAdmin) ?OrderModel
+        +getOrderLines(int $orderId) array
         +analyzeSymptomsAndOrient(int $userId, array $post) array
+        +buildSecretaryBriefing(array $appointments, ?string $today)$ array
+        +buildReminderMessages(AppointmentModel $rdv, ?UserModel $doctor, ?string $today)$ array
+        +askSecretaryAi(UserModel $actor, string $question) array
     }
 
     class AdminController {
@@ -248,10 +278,12 @@ classDiagram
         -int $id
         -int $userId
         -string $customerName
+        -string $deliveryAddress
         -string $paymentMethod
-        -string $cardLast4
         -float $totalTnd
         -string $status
+        -string $itemsSummary
+        +getReference() string
         +fromArray(array $row)$ OrderModel
     }
 
@@ -341,6 +373,21 @@ classDiagram
         +fromArray(array $row)$ ReviewModel
     }
 
+    class MedicalPassportModel {
+        -int $userId
+        -string $bloodGroup
+        -string $allergies
+        +fromArray(array $row)$ MedicalPassportModel
+    }
+
+    class PassportController {
+        -PDO $db
+        -AuthController $auth
+        +findPassport(int $userId) ?MedicalPassportModel
+        +savePassport(int $userId, array $post) array
+        +deletePassport(int $userId) array
+    }
+
     class QuestionController {
         -PDO $db
         -AuthController $auth
@@ -406,6 +453,7 @@ classDiagram
     Controller <|-- FacilityController
     Controller <|-- MedicationController
     Controller <|-- ReviewController
+    Controller <|-- PassportController
     Controller <|-- FrontController
     Controller <|-- AdminController
 
@@ -418,6 +466,7 @@ classDiagram
     FacilityController --> Database : utilise
     MedicationController --> Database : utilise
     ReviewController --> Database : utilise
+    PassportController --> Database : utilise
 
     UserModel "1" -- "0..*" QuestionModel : pose
     QuestionModel "1" -- "0..*" QuestionAnswerModel : reçoit
@@ -432,5 +481,7 @@ classDiagram
     UserModel "1" -- "0..*" CandidatureModel : dépose
     ClinicOfferModel "1" -- "0..*" CandidatureModel : reçoit
     UserModel "1" -- "0..*" OrderModel : passe commande
-    OrderModel "1" ..> "1..*" ProductModel : contient
+    OrderModel "0..*" -- "1..*" ProductModel : contient (table order_items)
+    UserModel "1" -- "0..1" MedicalPassportModel : possède
+    UserModel "0..1" -- "0..*" UserModel : emploie (médecin et secrétaire)
 ```

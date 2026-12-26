@@ -4,23 +4,34 @@ Application web de gestion médicale en Tunisie développée en **PHP 8+**, arch
 
 ---
 
-## 1. Modules implémentés
+## 1. Les 6 modules de l'équipe
+
+⨝ = jointure SQL (`JOIN`). Toutes les actions passent par `index.php?action=...`.
+
+| Module | Entités jointes | CRUD Front Office | CRUD Back Office (admin) | Règles métier à montrer | Fichiers |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **1. Utilisateur / Fiche** | `patient_fiches` ⨝ `users`, `fiche_entries` ⨝ `users`, `user_history` | **C** `register`, `cabinet_save_fiche` · **R** `user_space` · **U** `update_fiche`, `update_profile` | **C/R/U/D** `admin_user_create`, `admin_space`, `admin_user_update`, `admin_user_delete` | Rôle `user` imposé à l'inscription. Le dernier admin ne peut pas être supprimé. Seul le médecin écrit l'ordonnance. | `AuthController`, `UserModel`, `user_space.php` |
+| **2. RDV** | `appointments` ⨝ `users` (patient) ⨝ `users` (médecin) | **C** `book_rdv` · **R** `user_space`, `doctor_space` · **U** `reschedule_rdv` · **D** `cancel_rdv` (annulation) | **R/U/D** `admin_rdv_status`, `admin_rdv_delete` | Pas de double réservation (transaction + `FOR UPDATE`). Créneaux selon la spécialité. Part CNAM calculée par le serveur. | `FrontController`, `AppointmentModel`, `doctor_profile.php` |
+| **3. Clinique / Offre** | `clinic_offers` ⨝ `candidatures` | **C** `clinic_offer_create`, `apply_offer` · **R** `offers`, `clinic_space` · **U** `clinic_candidature_status` | **C/R/U** `admin_offer_create`, `admin_candidature_status` | Une clinique ne traite que ses candidatures. Offre fermée ou motivation trop courte : refus. | `FrontController`, `ClinicOfferModel`, `CandidatureModel`, `offers.php`, `clinic_space.php` |
+| **4. Produit / Catégorie** | `products` ⨝ `product_categories` | **R** `store` (filtre par catégorie) | **C** `admin_category_create` · **C/R/U/D** `admin_product_create`, `admin_product_update`, `admin_product_delete` | Référence (SKU) unique. Un produit épuisé ne s'ajoute pas au panier. | `AdminController`, `ProductModel`, `store.php`, `admin_space.php` |
+| **5. Panier / Commande / Paiement** | `orders` ⨝ `order_items` ⨝ `products` (et `facilities` pour le retrait) | **C** `cart_add`, `checkout` · **R** `store`, `order_receipt` · **U** `cart_update` · **D** `cart_remove` | **R/U** `admin_order_status` | Livraison offerte dès 80 TND, sinon 7 TND. Stock et commande dans une seule transaction. Carte simulée, jamais enregistrée. Reçu réservé au client et à l'admin (403). | `FrontController`, `OrderModel`, `store.php`, `order_receipt.php`, `store-checkout.js` |
+| **6. Chat IA + Secrétaire IA** | `ai_consultations` ; `appointments` ⨝ `users` pour la secrétaire | **C/R** `assistant` · **R** `api_secretary_ai`, `secretary_space` · **U** `secretary_rdv_status` | **R** `api_secretary_ai` (tous les cabinets) | Alerte SAMU 190. Motifs urgents et Triage 3D en premier. Chaque compte ne voit que son cabinet. Un rappel ne contient jamais le motif. Fonctionne sans Internet. | `FrontController`, `assistant.php`, `includes/secretary_ai.php`, `secretary-ai.js` |
+
+**Démonstration rapide** (mot de passe `password`) : modules 1 à 5 avec `patient@rendezvouya.tn`, module 6 avec `secretaire@rendezvouya.tn`, Back Office avec `admin@rendezvouya.tn`.
+
+### Modules complémentaires
 
 | Module | Front Office | Back Office |
 | :--- | :--- | :--- |
-| **1. Gestion Utilisateurs (Fiche & Historique)** | Inscription, Connexion, Fiche médicale patient (groupe sanguin, allergies, antécédents), Historique d'activité (`user_history`). | CRUD complet Utilisateurs & Rôles (`user`, `doctor`, `clinic`, `admin`), recherche et filtre par rôle. |
-| **2. Gestion RDV & Calendrier** | Annuaire médecins (filtre spécialité / gouvernorat), réservation anti-doublon, **Calendrier mensuel** pour le patient (`user_space.php`) et **Agenda mensuel** pour le médecin (`doctor_space.php`). | Liste des rendez-vous, mise à jour des statuts (`confirmed`, `pending`, `completed`, `cancelled`) et suppression. |
-| **3. Gestion Clinique / Offre / Candidature** | Offres d'emploi publiques (`offers.php`), dépôt de candidature, et **Espace Clinique** dédié (`clinic_space.php` : médecins du gouvernorat de la clinique, publication d'offres, acceptation/refus des candidatures). | Publication d'offres et validation des candidatures. |
-| **4. Gestion Produit / Catégorie & Panier / Paiement** | Catalogue parapharmacie filtré par catégorie, gestion de stock, panier en session et paiement (**Carte Bancaire**, **e-Dinar**, **Espèces à la livraison**) + historique des commandes (`store.php`). | CRUD Catégories & Produits, suivi et mise à jour des commandes. |
-| **5. Gestion Chat IA + Secrétaire IA** | Orientation des symptômes vers la spécialité adaptée, alerte urgence **SAMU 190**, recommandation de médecin et historique (`assistant.php`). | — |
 | **7. Questions médicales** (`questions` ⨝ `question_answers` ⨝ `users`) | Recherche par mot-clé, spécialité et état ; question avec option **anonyme** ; modification et suppression par l'auteur ; réponses des médecins connectés. | CRUD complet des questions et des réponses, publication, clôture, masquage. |
 | **8. Pharmacies de garde & établissements** (`facilities` ⨝ `pharmacy_duties`) | Gardes d'aujourd'hui, de cette nuit et de demain par gouvernorat ; annuaire cliniques, labos et pharmacies avec filtres CNAM, 24h/24 et urgences ; un compte clinique gère ses établissements et ses gardes (`my_facilities.php`). | CRUD complet des établissements et du planning de garde. |
 | **9. Médicaments** (`medications` ⨝ `medication_categories`) | Recherche instantanée par nom, molécule, classe et prise en charge CNAM ; fiche détaillée ; un médecin ajoute, modifie et supprime ses propres fiches. **Vérificateur d'interactions** (2 à 4 médicaments + alcool) et **simulateur CNAM**. | CRUD complet des médicaments et des classes thérapeutiques. |
-| **10. Avis vérifiés & favoris** (`reviews` ⨝ `appointments` ⨝ `users`, `favorites`) | Avis possible seulement après un rendez-vous **terminé** ; note moyenne affichée sur les médecins ; favoris en un clic. | CRUD des avis et modération (approuver, refuser). |
+| **10. Avis vérifiés & favoris** (`reviews` ⨝ `appointments` ⨝ `users`, `favorites`) | Avis possible seulement après un rendez-vous **terminé** ; retours confidentiels, **aucune note publique de médecin** (CNOM, décret n° 93-1155) ; favoris en un clic. | CRUD des avis et modération (approuver, refuser). |
 | **11. Passeport médical & carte ICE** (`patient_passports` 1-1 `users`) | Création, modification et suppression du passeport ; carte d'urgence mise à jour en direct, avec QR code SVG généré dans le navigateur ; impression ou PDF de la carte seule. | — (donnée privée du patient) |
 | **12. Aide à la décision** | Comparateur de médecins (3 au maximum) ; le triage 3D pré-remplit le motif du rendez-vous. | Statistiques (anneau SVG, barres CSS) et exports CSV protégés contre l'injection de formule. |
 
 La page d'accueil réunit ces recherches dans une barre à quatre onglets (médecin, pharmacie de garde, médicament, question). L'annuaire se consulte sans compte ; la connexion est demandée au moment de réserver.
+
 ---
 
 ## 2. Architecture MVC du projet
@@ -28,7 +39,7 @@ La page d'accueil réunit ces recherches dans une barre à quatre onglets (méde
 ```text
 Projet Web 2627/
 ├── index.php                     # Front Controller (?action=...), sessions, timeout 30 min, CSRF, routage par rôle
-├── database.sql                  # Schéma MySQL InnoDB (23 tables + données de démonstration UTF-8)
+├── database.sql                  # Schéma MySQL InnoDB (24 tables + données de démonstration UTF-8)
 ├── database_doctors_seed.sql     # Médecins supplémentaires dans les 24 gouvernorats (optionnel)
 ├── README.md                     # Documentation (installation, configuration, exécution)
 ├── config/
@@ -66,7 +77,9 @@ Projet Web 2627/
 │   ├── doctor_space.php          # Agenda mensuel médecin & gestion des RDV patients
 │   ├── clinic_space.php          # Espace clinique (médecins du gouvernorat, offres, candidatures)
 │   ├── offers.php                # Offres cliniques publiques & candidatures
-│   ├── store.php                 # Produits, catégories, panier & paiement
+│   ├── store.php                 # Produits, catégories, panier & paiement en 3 étapes
+│   ├── order_receipt.php         # Reçu A4 de commande avec QR code
+│   ├── secretary_space.php       # Espace secrétaire + Secrétaire IA (includes/secretary_ai.php)
 │   ├── assistant.php             # Chat IA & orientation symptômes
 │   ├── admin_space.php           # Console Back Office (statistiques, exports CSV et 4 onglets CRUD)
 │   ├── questions.php, question_show.php, question_form.php, admin_questions.php
@@ -86,6 +99,8 @@ Projet Web 2627/
     ├── js/drug-checker.js        # Vérificateur d'interactions & simulateur CNAM
     ├── js/comparator.js          # Comparateur de médecins
     ├── js/qr-svg.js              # QR code en SVG pur, sans service externe
+    ├── js/store-checkout.js      # Étapes de commande et champs selon le paiement
+    ├── js/secretary-ai.js        # Copilote et fenêtre « Rappel IA »
     └── js/passport.js            # Carte ICE en direct
 ```
 
@@ -100,6 +115,7 @@ Projet Web 2627/
 - **En-têtes HTTP** : `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` et une `Content-Security-Policy` qui liste les seules origines externes autorisées (Google Fonts, cdnjs, unpkg, OpenStreetMap, Turnstile).
 - **Anonymat des questions** : le vrai nom est remplacé dans la requête SQL (`CASE WHEN is_anonymous`), il n'arrive jamais dans la vue publique.
 - **Base de données (PDO)** : 100 % des requêtes utilisent `PDO::prepare()` + `execute()` avec `ATTR_EMULATE_PREPARES => false`.
+- **Paiement simulé** : le format de la carte est contrôlé en JS puis en PHP. Le numéro, la date et le CVV ne sont écrits ni en base, ni dans `$_SESSION`.
 - **Double validation** : Validation côté client en JavaScript (`assets/js/validation.js`) doublée d'une validation côté serveur en PHP dans les contrôleurs.
 
 ---
@@ -117,13 +133,14 @@ Projet Web 2627/
      C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4 < database.sql
      ```
    - Pour ajouter les 163 médecins supplémentaires, importer ensuite `database_doctors_seed.sql`.
-   - **Base déjà installée ?** Ne ré-importez pas `database.sql`. Lancez plutôt cette commande, qui ajoute seulement les nouvelles tables :
+   - **Base déjà installée ?** Ne ré-importez pas `database.sql`. Lancez plutôt cette commande, qui ajoute seulement les nouvelles tables (dont `order_items`, nécessaire pour commander) :
      ```bash
      C:\xampp\php\php.exe config\auto_seed.php
      ```
    - Le planning de garde de démonstration couvre **60 jours à partir du jour de l'import**. Ensuite, ajoutez des gardes dans le Back Office.
 4. **Configuration PDO (`config/database.php`)** :
    - Par défaut : `host=localhost`, `port=3306`, `dbname=rendezvouya_db`, `user=root`, mot de passe vide `''`.
+   - Facultatif : `GEMINI_API_KEY` (variable d'environnement ou `config/secrets.php`) enrichit les textes de l'IA. Sans clé, le moteur PHP local répond seul. Le Secrétaire IA n'envoie à Gemini que des nombres de rendez-vous, sans nom ni motif.
 5. **Lancer l'application** :
    - Ouvrir dans le navigateur : **`http://localhost/Projet%20Web%202627/`**
 
