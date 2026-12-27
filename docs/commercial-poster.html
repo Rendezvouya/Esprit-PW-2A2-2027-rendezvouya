@@ -184,123 +184,105 @@
       font-weight: 700;
     }
 
-    /* 3. WHY USE RENDEZVOUYA — PLATFORM SHOWCASE */
+    /* 3. EDITORIAL CENTERPIECE — NO FAKE BROWSER CHROME */
     .showcase {
-      background: #0B1120;
-      border-radius: 14px;
-      padding: 14px 14px 16px 14px;
-      box-shadow: 0 22px 50px rgba(11, 17, 32, 0.18);
-    }
-
-    .showcase-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      padding: 0 6px;
-    }
-
-    .dots {
-      display: flex;
-      gap: 6px;
-    }
-
-    .dots i {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      display: block;
-    }
-
-    .dots i:nth-child(1) { background: #EF4444; }
-    .dots i:nth-child(2) { background: #F59E0B; }
-    .dots i:nth-child(3) { background: #10B981; }
-
-    .showcase-url {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      color: #94A3B8;
-      letter-spacing: 0.04em;
-    }
-
-    .showcase-url strong {
-      color: #FFFFFF;
-    }
-
-    .showcase-live {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10px;
-      font-weight: 700;
-      color: #FCA5A5;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .showcase-grid {
       display: grid;
-      grid-template-columns: 1.28fr 0.92fr;
-      gap: 14px;
+      grid-template-columns: 1.24fr 0.76fr;
+      gap: 10mm;
       align-items: stretch;
+      padding: 6mm 0;
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--ink);
     }
 
-    .showcase-img-wrap {
-      border-radius: 9px;
+    .showcase-visual {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .showcase-frame {
+      flex: 1;
+      background: #F1F5F9;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
       overflow: hidden;
-      background: #0F172A;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.10);
     }
 
-    .showcase-img-wrap img {
+    .showcase-frame img {
       width: 100%;
       height: 100%;
-      max-height: 104mm;
+      max-height: 102mm;
       object-fit: cover;
       object-position: center top;
       display: block;
     }
 
-    .why-panel {
+    .showcase-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .showcase-caption strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .why-column {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 9px;
-      padding: 16px 18px;
-      color: #FFFFFF;
     }
 
-    .why-kicker {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
+    .why-heading {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: #F87171;
-      margin-bottom: 10px;
+      color: var(--red);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 4px;
     }
 
-    .why-item {
+    .why-row {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 10px;
       padding: 9px 0;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom: 1px solid var(--line);
+      align-items: start;
     }
 
-    .why-item:first-of-type {
-      border-top: none;
-      padding-top: 0;
+    .why-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
     }
 
-    .why-item h3 {
+    .why-idx {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: 22px;
+      line-height: 1;
+      color: var(--red);
+      font-style: italic;
+    }
+
+    .why-row h3 {
       font-size: 13.5px;
-      font-weight: 700;
-      color: #FFFFFF;
+      font-weight: 800;
+      color: var(--ink);
       margin-bottom: 2px;
+      letter-spacing: -0.01em;
     }
 
-    .why-item p {
+    .why-row p {
       font-size: 11.8px;
       line-height: 1.44;
-      color: #CBD5E1;
+      color: var(--ink-2);
     }
 
     /* 4. FOUR CORE SERVICES STRIP */
@@ -308,8 +290,7 @@
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6mm;
-      padding: 6mm 0;
-      border-top: 1px solid var(--line);
+      padding: 0 0 6mm 0;
       border-bottom: 1px solid var(--line);
     }
 
@@ -602,43 +583,53 @@
         </p>
       </section>
 
-      <!-- 3. WHY USE RENDEZVOUYA SHOWCASE -->
+      <!-- 3. EDITORIAL CENTERPIECE -->
       <section class="showcase">
-        <div class="showcase-bar">
-          <div class="dots"><i></i><i></i><i></i></div>
-          <div class="showcase-url"><strong>rendezvouya.tn</strong> · All-in-One Tunisian Health Portal</div>
-          <div class="showcase-live">● Free For Patients</div>
-        </div>
-
-        <div class="showcase-grid">
-          <div class="showcase-img-wrap">
+        <div class="showcase-visual">
+          <div class="showcase-frame">
             <img src="poster-3d-showcase.png" alt="Rendezvouya Platform Preview">
           </div>
-
-          <aside class="why-panel">
-            <div class="why-kicker">Why Choose Rendezvouya</div>
-
-            <div class="why-item">
-              <h3>No More Endless Phone Calls</h3>
-              <p>See real-time doctor availability across all 24 governorates and confirm your appointment online in 60 seconds.</p>
-            </div>
-
-            <div class="why-item">
-              <h3>Find Open Night Pharmacies Fast</h3>
-              <p>Locate <em>Pharmacies de Garde</em>, clinics, and labs near you on a live interactive Tunisia map — day or night.</p>
-            </div>
-
-            <div class="why-item">
-              <h3>Know Which Specialist to See</h3>
-              <p>Not sure who to book? Tap where it hurts on our 3D Body Map for instant AI orientation and SAMU 190 alerts.</p>
-            </div>
-
-            <div class="why-item">
-              <h3>Safer Prescriptions &amp; CNAM Clarity</h3>
-              <p>Check drug interactions before taking medication and estimate your CNAM reimbursement in seconds.</p>
-            </div>
-          </aside>
+          <div class="showcase-caption">
+            <span><strong>Live Interface</strong> — 3D Clinical Triage &amp; Instant Specialist Routing</span>
+            <span>rendezvouya.tn</span>
+          </div>
         </div>
+
+        <aside class="why-column">
+          <div class="why-heading">Why Tunisians Use Rendezvouya</div>
+
+          <div class="why-row">
+            <div class="why-idx">01</div>
+            <div>
+              <h3>Book in 60 Seconds</h3>
+              <p>Skip busy phone lines. See real-time doctor slots across all 24 governorates and confirm online instantly.</p>
+            </div>
+          </div>
+
+          <div class="why-row">
+            <div class="why-idx">02</div>
+            <div>
+              <h3>Night Pharmacies on Live Map</h3>
+              <p>Find open <em>Pharmacies de Garde</em>, clinics, and labs near you day or night without guessing.</p>
+            </div>
+          </div>
+
+          <div class="why-row">
+            <div class="why-idx">03</div>
+            <div>
+              <h3>Clarity Before You Book</h3>
+              <p>Unsure which specialist to see? Tap where it hurts on the 3D Body Map for instant guidance and SAMU 190 alerts.</p>
+            </div>
+          </div>
+
+          <div class="why-row">
+            <div class="why-idx">04</div>
+            <div>
+              <h3>Medication &amp; CNAM Safety</h3>
+              <p>Check drug-to-drug interactions before taking prescriptions and estimate CNAM coverage in seconds.</p>
+            </div>
+          </div>
+        </aside>
       </section>
 
       <!-- 4. FOUR CORE SERVICES STRIP -->
