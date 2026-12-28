@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RENDEZVOUYA — Interactive System Flyer | ESPRIT Bal des Projets 2026–2027</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000;color:#fff;font-family:'Share Tech Mono',monospace;overflow-x:hidden;}
+
+.flyer{
+  width:100%;min-height:100vh;background:#000;position:relative;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;
+  animation:screen-glitch 6s infinite;
+}
+
+#ecg-bg{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0.22;pointer-events:none;z-index:0;}
+.grid-overlay{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(220,38,38,0.055) 1px,transparent 1px),linear-gradient(90deg,rgba(220,38,38,0.055) 1px,transparent 1px);
+  background-size:38px 38px;pointer-events:none;z-index:1;
+}
+.scanlines{
+  position:absolute;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.14) 2px,rgba(0,0,0,0.14) 4px);
+  pointer-events:none;z-index:2;
+}
+
+/* Chromatic aberration pulse */
+.chroma{position:absolute;inset:0;pointer-events:none;z-index:7;animation:chroma-shift 4.2s infinite;opacity:0;}
+@keyframes chroma-shift{
+  0%,84%,100%{opacity:0;}
+  85%{opacity:1;background:linear-gradient(90deg,rgba(220,38,38,0.06) 0%,transparent 42%,rgba(0,170,255,0.06) 100%);}
+  86%{opacity:1;background:linear-gradient(90deg,rgba(0,170,255,0.06) 0%,transparent 58%,rgba(220,38,38,0.06) 100%);}
+  87%{opacity:0;}
+}
+
+@keyframes screen-glitch{
+  0%,82%,100%{opacity:1;transform:none;filter:none;}
+  83%{opacity:0.93;transform:translateX(-3px) skewX(-1deg);}
+  84%{opacity:1;transform:translateX(3px) skewX(0.8deg);}
+  85%{opacity:1;transform:none;}
+  94%{opacity:0.95;transform:translateX(-2px);filter:brightness(1.06);}
+  95%{opacity:1;transform:none;filter:none;}
+}
+
+.glitch-bar{position:fixed;left:0;right:0;height:2px;background:rgba(239,68,68,0.28);pointer-events:none;z-index:100;animation:bar-sweep 5.2s infinite;}
+.glitch-bar:nth-child(2){animation-delay:1.9s;background:rgba(0,180,255,0.18);height:2px;animation-duration:4.4s;}
+.glitch-bar:nth-child(3){animation-delay:3.4s;background:rgba(255,255,255,0.14);height:3px;animation-duration:6.5s;}
+@keyframes bar-sweep{0%,100%{top:-10px;opacity:0;}8%{opacity:1;}46%{top:110%;opacity:0.55;}56%,99%{top:110%;opacity:0;}}
+
+/* HUD Frame & Corners */
+.frame{position:absolute;top:10px;left:10px;right:10px;bottom:10px;border:1px solid rgba(239,68,68,0.24);pointer-events:none;z-index:3;}
+.corner{position:absolute;width:22px;height:22px;z-index:4;}
+.c-tl{top:10px;left:10px;border-top:2px solid #ef4444;border-left:2px solid #ef4444;}
+.c-tr{top:10px;right:10px;border-top:2px solid #ef4444;border-right:2px solid #ef4444;}
+.c-bl{bottom:10px;left:10px;border-bottom:2px solid #ef4444;border-left:2px solid #ef4444;}
+.c-br{bottom:10px;right:10px;border-bottom:2px solid #ef4444;border-right:2px solid #ef4444;}
+
+.content{position:relative;z-index:5;width:100%;max-width:1180px;display:flex;flex-direction:column;align-items:center;padding:28px 24px 28px;}
+
+.badge{
+  display:inline-flex;align-items:center;gap:10px;
+  font-size:10px;letter-spacing:4px;color:rgba(254,202,202,0.85);
+  margin-bottom:14px;text-transform:uppercase;
+  animation:pulse-text 3s ease-in-out infinite;
+}
+.badge img{width:22px;height:22px;border-radius:5px;border:1px solid rgba(239,68,68,0.5);}
+
+.title-wrap{position:relative;display:inline-block;line-height:1;}
+.title-main{
+  font-family:'Orbitron',sans-serif;font-size:clamp(34px,6vw,58px);font-weight:900;
+  color:#ffffff;letter-spacing:5px;
+  text-shadow:0 0 28px rgba(239,68,68,0.75),0 0 60px rgba(220,38,38,0.35);
+}
+.title-main .g{position:relative;display:inline-block;}
+.title-main .g::before{
+  content:attr(data-text);position:absolute;top:0;left:0;width:100%;
+  color:#ef4444;clip-path:polygon(0 14%,100% 14%,100% 38%,0 38%);
+  animation:gt1 4s infinite;opacity:0.7;
+}
+.title-main .g::after{
+  content:attr(data-text);position:absolute;top:0;left:0;width:100%;
+  color:#00ccff;clip-path:polygon(0 62%,100% 62%,100% 84%,0 84%);
+  animation:gt2 4s infinite;opacity:0.5;
+}
+@keyframes gt1{0%,85%,100%{transform:translateX(0)}87%{transform:translateX(-4px)}90%{transform:translateX(4px)}93%{transform:translateX(-2px)}}
+@keyframes gt2{0%,85%,100%{transform:translateX(0)}86%{transform:translateX(3px)}89%{transform:translateX(-4px)}92%{transform:translateX(2px)}}
+
+.subtitle{
+  font-family:'Orbitron',sans-serif;font-size:15px;font-weight:700;letter-spacing:9px;
+  color:#ef4444;margin-top:8px;text-shadow:0 0 14px rgba(239,68,68,0.65);
+}
+.tagline{
+  font-size:10px;letter-spacing:3px;color:rgba(255,255,255,0.62);
+  margin-top:10px;text-align:center;text-transform:uppercase;
+}
+.divider{
+  width:min(540px,85%);height:1px;margin:18px 0 16px;
+  background:linear-gradient(90deg,transparent,rgba(239,68,68,0.75),transparent);
+}
+
+/* ─── INTERACTIVE 3-COLUMN STAGE ─── */
+.scene{
+  width:100%;display:flex;justify-content:center;align-items:stretch;
+  gap:16px;position:relative;margin-bottom:14px;
+}
+
+.side-panel{
+  width:0;opacity:0;overflow:hidden;position:relative;
+  transition:width 0.55s cubic-bezier(0.22,1,0.36,1),opacity 0.4s ease;
+  border-radius:6px;flex-shrink:0;
+}
+.side-panel.open{width:305px;opacity:1;}
+
+.blue-panel{
+  background:linear-gradient(180deg,rgba(0,30,65,0.72),rgba(0,12,28,0.88));
+  border:1px solid rgba(0,170,255,0.38);
+  box-shadow:0 0 30px rgba(0,130,255,0.16);
+}
+.red-panel{
+  background:linear-gradient(180deg,rgba(68,8,12,0.78),rgba(24,4,6,0.92));
+  border:1px solid rgba(239,68,68,0.48);
+  box-shadow:0 0 34px rgba(220,38,38,0.22);
+}
+
+.panel-inner{padding:20px 16px;width:305px;height:100%;display:flex;flex-direction:column;justify-content:space-between;}
+.panel-title{font-family:'Orbitron',sans-serif;font-size:12px;font-weight:700;letter-spacing:2.5px;margin-bottom:14px;text-transform:uppercase;}
+.blue-panel .panel-title{color:#38bdf8;text-shadow:0 0 10px rgba(56,189,248,0.8);}
+.red-panel .panel-title{color:#f87171;text-shadow:0 0 12px rgba(239,68,68,0.85);}
+
+.panel-section{margin-bottom:14px;}
+.section-label{font-size:9px;letter-spacing:3px;margin-bottom:5px;text-transform:uppercase;}
+.blue-panel .section-label{color:rgba(56,189,248,0.7);}
+.red-panel .section-label{color:rgba(248,113,113,0.75);}
+
+.section-text{font-family:'Plus Jakarta Sans',sans-serif;font-size:11.5px;line-height:1.58;color:rgba(255,255,255,0.82);}
+.feature-item{display:flex;align-items:flex-start;gap:8px;margin-bottom:7px;font-family:'Plus Jakarta Sans',sans-serif;font-size:11.5px;color:rgba(255,255,255,0.86);line-height:1.42;}
+.feature-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:6px;}
+.blue-panel .feature-dot{background:#38bdf8;box-shadow:0 0 6px #38bdf8;}
+.red-panel .feature-dot{background:#ef4444;box-shadow:0 0 6px #ef4444;}
+
+.panel-cta{
+  display:block;text-align:center;text-decoration:none;
+  margin-top:8px;padding:9px 12px;border-radius:4px;
+  font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;letter-spacing:2px;
+  text-transform:uppercase;transition:all 0.2s;
+}
+.red-panel .panel-cta{
+  background:#dc2626;color:#fff;border:1px solid #f87171;
+  box-shadow:0 0 18px rgba(220,38,38,0.5);
+}
+.red-panel .panel-cta:hover{background:#ef4444;transform:translateY(-1px);}
+
+.panel-border-glow{position:absolute;top:0;bottom:0;width:2px;}
+.left-panel .panel-border-glow{right:0;background:linear-gradient(180deg,transparent,#38bdf8,transparent);box-shadow:0 0 10px #38bdf8;}
+.right-panel .panel-border-glow{left:0;background:linear-gradient(180deg,transparent,#ef4444,transparent);box-shadow:0 0 10px #ef4444;}
+
+/* ─── CENTER DOCTOR STAGE ─── */
+.center-scene{display:flex;flex-direction:column;align-items:center;position:relative;flex-shrink:0;}
+.choose-text{
+  font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:4px;
+  color:rgba(255,255,255,0.88);margin-bottom:8px;text-align:center;
+  animation:pulse-text 2.2s ease-in-out infinite;
+}
+@keyframes pulse-text{0%,100%{opacity:0.5}50%{opacity:1}}
+
+.doctor-stage{position:relative;width:410px;height:410px;}
+.doctor-img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  border-radius:6px;
+  filter:drop-shadow(0 0 24px rgba(220,38,38,0.22));
+  animation:photo-glitch 8s infinite;
+}
+@keyframes photo-glitch{
+  0%,76%,100%{filter:drop-shadow(0 0 24px rgba(220,38,38,0.22)) brightness(1);transform:none;}
+  77%{filter:drop-shadow(0 0 22px rgba(0,180,255,0.45)) contrast(1.1);transform:translateX(-4px) skewX(-1deg);}
+  78%{filter:drop-shadow(0 0 24px rgba(239,68,68,0.55));transform:translateX(4px);}
+  79%{filter:drop-shadow(0 0 24px rgba(220,38,38,0.22)) brightness(1);transform:none;}
+}
+.doctor-scan{
+  position:absolute;inset:0;pointer-events:none;border-radius:6px;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(239,68,68,0.03) 3px,rgba(239,68,68,0.03) 4px);
+}
+.doctor-fade{
+  position:absolute;bottom:0;left:0;right:0;height:80px;pointer-events:none;
+  background:linear-gradient(to top,#000 0%,transparent 100%);
+}
+
+/* ─── CLICKABLE PILLS ON BOTH PALMS ─── */
+.pill-anchor{
+  position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;
+  transform:translate(-50%,-50%);z-index:10;
+}
+.pill-anchor.left-pill{left:17.5%;top:77%;}
+.pill-anchor.right-pill{left:82.5%;top:77%;}
+
+.pill-anchor.locked{cursor:not-allowed;opacity:0.4;filter:grayscale(0.75);}
+.pill-anchor.locked .npill{pointer-events:none;}
+
+.npill{
+  width:26px;height:60px;border-radius:13px;position:relative;cursor:pointer;
+  transition:transform 0.18s ease,filter 0.18s ease;
+}
+.npill:hover{transform:scale(1.18) translateY(-4px);}
+.npill:active{transform:scale(0.94);}
+.npill.chosen{animation:pill-pulse 1.2s ease-in-out infinite;}
+
+.npill-blue{
+  background:linear-gradient(160deg,#67e8f9 0%,#0284c7 45%,#0c4a6e 100%);
+  box-shadow:0 0 18px #0ea5e9,0 0 38px rgba(14,165,233,0.6),inset 0 0 10px rgba(186,230,253,0.35);
+}
+.npill-red{
+  background:linear-gradient(160deg,#fca5a5 0%,#dc2626 45%,#7f1d1d 100%);
+  box-shadow:0 0 18px #ef4444,0 0 42px rgba(239,68,68,0.7),inset 0 0 10px rgba(254,202,202,0.4);
+}
+.npill::before{
+  content:'';position:absolute;top:8px;left:5px;width:7px;height:21px;
+  border-radius:4px;background:rgba(255,255,255,0.32);
+}
+.npill::after{
+  content:'';position:absolute;top:50%;left:10%;right:10%;height:1.5px;
+  background:rgba(255,255,255,0.28);border-radius:1px;
+}
+@keyframes pill-pulse{0%,100%{filter:brightness(1.1);}50%{filter:brightness(1.65) saturate(1.35);}}
+
+.pill-halo{width:48px;height:11px;border-radius:50%;margin-top:1px;}
+.pill-halo-blue{background:radial-gradient(ellipse,rgba(14,165,233,0.78),transparent 70%);animation:halo-p 1.8s ease-in-out infinite;}
+.pill-halo-red{background:radial-gradient(ellipse,rgba(239,68,68,0.85),transparent 70%);animation:halo-p 1.8s ease-in-out infinite 0.9s;}
+@keyframes halo-p{0%,100%{opacity:0.5}50%{opacity:1}}
+
+.pill-lbl{font-family:'Orbitron',sans-serif;font-size:8px;letter-spacing:2px;font-weight:700;margin-top:2px;white-space:nowrap;}
+.pill-lbl-blue{color:#38bdf8;text-shadow:0 0 8px #0284c7;}
+.pill-lbl-red{color:#fca5a5;text-shadow:0 0 8px #dc2626;}
+
+.lock-tip{
+  display:none;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);
+  white-space:nowrap;background:#000;border:1px solid rgba(239,68,68,0.55);color:#fecaca;
+  font-size:8.5px;letter-spacing:1.2px;padding:4px 8px;pointer-events:none;z-index:20;
+}
+.pill-anchor.locked:hover .lock-tip{display:block;}
+
+.reset-btn{
+  display:none;margin-top:10px;
+  font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2.5px;
+  color:#fecaca;border:1px solid rgba(239,68,68,0.45);
+  padding:6px 18px;cursor:pointer;background:rgba(220,38,38,0.1);
+  transition:all 0.2s;text-transform:uppercase;
+}
+.reset-btn:hover{color:#fff;border-color:#ef4444;background:rgba(220,38,38,0.28);}
+.reset-btn.visible{display:block;}
+
+.question-tease{
+  text-align:center;margin-top:10px;font-size:10px;letter-spacing:2px;
+  color:rgba(255,255,255,0.62);line-height:1.8;
+}
+.question-tease .hl{color:#ef4444;font-weight:bold;}
+
+/* ─── FOOTER STRIP + CTA + SCANNING QR ─── */
+.info-strip{display:flex;justify-content:center;gap:28px;margin:14px 0 16px;width:100%;flex-wrap:wrap;}
+.info-item{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.info-label{font-size:8.5px;letter-spacing:3px;color:rgba(248,113,113,0.75);text-transform:uppercase;}
+.info-val{font-family:'Orbitron',sans-serif;font-size:12px;color:#fff;letter-spacing:1.5px;font-weight:700;}
+.info-sep{width:1px;background:rgba(239,68,68,0.24);align-self:stretch;}
+
+.cta-row{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap;margin-top:4px;}
+
+.cta-box{
+  border:1px solid rgba(239,68,68,0.45);padding:14px 34px;text-align:center;
+  position:relative;background:rgba(220,38,38,0.07);text-decoration:none;
+  transition:all 0.2s;display:block;
+}
+.cta-box:hover{background:rgba(220,38,38,0.18);border-color:#ef4444;transform:translateY(-2px);}
+.cta-box::before{content:'';position:absolute;top:-1px;left:18px;right:18px;height:1.5px;background:#ef4444;box-shadow:0 0 10px #ef4444;}
+.cta-box::after{content:'';position:absolute;bottom:-1px;left:18px;right:18px;height:1.5px;background:#ef4444;box-shadow:0 0 10px #ef4444;}
+.cta-label{font-size:9px;letter-spacing:4px;color:#fca5a5;margin-bottom:5px;text-transform:uppercase;}
+.cta-main{font-family:'Orbitron',sans-serif;font-size:16px;font-weight:900;color:#fff;letter-spacing:2.5px;}
+.cta-main span{color:#ef4444;text-shadow:0 0 12px #ef4444;}
+
+.qr-section{display:flex;align-items:center;gap:12px;}
+.qr-box{
+  position:relative;padding:9px;border:1px solid rgba(239,68,68,0.48);
+  background:#fff;box-shadow:0 0 22px rgba(220,38,38,0.28);
+  animation:qr-glitch 5.5s infinite;
+}
+.qr-box::before,.qr-box::after{content:'';position:absolute;width:10px;height:10px;}
+.qr-box::before{top:-2px;left:-2px;border-top:2px solid #ef4444;border-left:2px solid #ef4444;}
+.qr-box::after{bottom:-2px;right:-2px;border-bottom:2px solid #ef4444;border-right:2px solid #ef4444;}
+.qr-box svg{width:76px;height:76px;display:block;}
+.qr-scanline{
+  position:absolute;left:0;right:0;height:3px;top:0;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(220,38,38,0.85),transparent);
+  animation:qr-scan 2.1s linear infinite;
+}
+@keyframes qr-scan{0%{top:0;opacity:0.9;}100%{top:100%;opacity:0;}}
+@keyframes qr-glitch{0%,93%,100%{transform:none;}94%{transform:translateX(-2px);}95%{transform:translateX(2px);}96%{transform:none;}}
+
+.qr-meta{display:flex;flex-direction:column;gap:4px;}
+.qr-label{font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2.5px;color:#fff;font-weight:700;}
+.qr-url{font-size:9px;letter-spacing:1.5px;color:rgba(254,202,202,0.75);}
+
+.footer-txt{margin-top:16px;font-size:8.5px;letter-spacing:2.5px;color:rgba(255,255,255,0.28);text-align:center;}
+
+@media (max-width: 1020px){
+  .scene{flex-direction:column;align-items:center;}
+  .side-panel.open{width:min(420px,92vw);}
+  .panel-inner{width:100%;}
+  .doctor-stage{width:min(380px,90vw);height:min(380px,90vw);}
+}
+</style>
+</head>
+<body>
+
+<div class="glitch-bar"></div>
+<div class="glitch-bar"></div>
+<div class="glitch-bar"></div>
+
+<div class="flyer">
+  <canvas id="ecg-bg"></canvas>
+  <div class="grid-overlay"></div>
+  <div class="scanlines"></div>
+  <div class="chroma"></div>
+  <div class="frame"></div>
+  <div class="corner c-tl"></div><div class="corner c-tr"></div>
+  <div class="corner c-bl"></div><div class="corner c-br"></div>
+
+  <div class="content">
+    <div class="badge">
+      <img src="../assets/img/brand-icon.png" alt="Logo Rendezvouya">
+      <span>// SIGNAL MÉDICAL TUNISIE — ESPRIT BAL DES PROJETS 2026–2027 //</span>
+    </div>
+
+    <div class="title-wrap">
+      <div class="title-main"><span class="g" data-text="RENDEZVOUYA">RENDEZVOUYA</span></div>
+    </div>
+    <div class="subtitle">LA SANTÉ REBOOTÉE</div>
+    <div class="tagline">RDV EN 60s · STUDIO ANATOMIE 3D · PHARMACIES DE GARDE · 100% GRATUIT</div>
+
+    <div class="divider"></div>
+
+    <!-- MAIN INTERACTIVE SCENE -->
+    <div class="scene">
+
+      <!-- LEFT PANEL: BLUE PILL (OLD SYSTEM) -->
+      <div class="side-panel left-panel blue-panel" id="blue-panel">
+        <div class="panel-border-glow"></div>
+        <div class="panel-inner">
+          <div>
+            <div class="panel-title">// PILULE BLEUE — AVANT //</div>
+            <div class="panel-section">
+              <div class="section-label">L'Ancien Système</div>
+              <div class="section-text">Lignes téléphoniques occupées, salles d'attente saturées, et la panique de chercher une pharmacie ouverte à minuit sans savoir où aller.</div>
+            </div>
+            <div class="panel-section">
+              <div class="section-label">Ce Qui Vous Attend</div>
+              <div class="feature-item"><div class="feature-dot"></div><span>45 minutes au téléphone pour un simple rendez-vous</span></div>
+              <div class="feature-item"><div class="feature-dot"></div><span>Consulter le mauvais spécialiste par manque d'orientation</span></div>
+              <div class="feature-item"><div class="feature-dot"></div><span>Aucune aide pour les patients sourds ou malvoyants</span></div>
+              <div class="feature-item"><div class="feature-dot"></div><span>Zéro alerte sur les interactions médicamenteuses</span></div>
+            </div>
+          </div>
+          <div class="panel-section" style="margin-bottom:0;">
+            <div class="section-label">La Question</div>
+            <div class="section-text">Combien d'heures allez-vous encore perdre dans un système bloqué en 2005 ? <span style="color:#38bdf8;font-weight:700;">Essayez la pilule rouge.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER: DOCTOR + INTERACTIVE PILLS -->
+      <div class="center-scene">
+        <div class="choose-text" id="choose-prompt">— CHOISISSEZ VOTRE PILULE —</div>
+
+        <div class="doctor-stage" id="doctor-stage">
+          <img class="doctor-img" src="flyer-doctor-stage.jpg" alt="Médecin Rendezvouya offrant deux pilules">
+          <div class="doctor-scan"></div>
+          <div class="doctor-fade"></div>
+
+          <!-- BLUE PILL (Left Hand) -->
+          <div class="pill-anchor left-pill" id="anchor-blue" onclick="choosePill('blue')">
+            <div class="lock-tip">RÉINITIALISEZ D'ABORD</div>
+            <div class="npill npill-blue" id="btn-blue"></div>
+            <div class="pill-halo pill-halo-blue"></div>
+            <div class="pill-lbl pill-lbl-blue">AVANT</div>
+          </div>
+
+          <!-- RED PILL (Right Hand) -->
+          <div class="pill-anchor right-pill" id="anchor-red" onclick="choosePill('red')">
+            <div class="lock-tip">RÉINITIALISEZ D'ABORD</div>
+            <div class="npill npill-red" id="btn-red"></div>
+            <div class="pill-halo pill-halo-red"></div>
+            <div class="pill-lbl pill-lbl-red">RENDEZVOUYA</div>
+          </div>
+        </div>
+
+        <button class="reset-btn" id="reset-btn" type="button" onclick="resetChoice()">[ ↺ CHANGER DE PILULE ]</button>
+
+        <div class="question-tease" id="tease-txt">
+          CLIQUEZ SUR UNE PILULE POUR DÉBLOQUER LE DOSSIER · <span class="hl">72 BPM LIVE</span>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: RED PILL (RENDEZVOUYA) -->
+      <div class="side-panel right-panel red-panel" id="red-panel">
+        <div class="panel-border-glow"></div>
+        <div class="panel-inner">
+          <div>
+            <div class="panel-title">// PILULE ROUGE — RENDEZVOUYA //</div>
+            <div class="panel-section">
+              <div class="section-label">La Nouvelle Réalité</div>
+              <div class="section-text">Un médecin vérifié en 60 secondes, une pharmacie de garde en 1 clic et un corps humain 3D interactif pour ne plus jamais deviner.</div>
+            </div>
+            <div class="panel-section">
+              <div class="section-label">Ce Que Vous Débloquez</div>
+              <div class="feature-item"><div class="feature-dot"></div><span><strong>187+ médecins vérifiés</strong> dans les 24 gouvernorats</span></div>
+              <div class="feature-item"><div class="feature-dot"></div><span><strong>Studio Anatomie 3D</strong> (7 systèmes + IA + SAMU 190)</span></div>
+              <div class="feature-item"><div class="feature-dot"></div><span><strong>Pharmacies de garde live</strong>, interactions &amp; CNAM</span></div>
+              <div class="feature-item"><div class="feature-dot"></div><span><strong>Soins inclusifs</strong> (Sourds/Malvoyants) &amp; Passeport QR</span></div>
+              <div class="feature-item"><div class="feature-dot"></div><span><strong>100% Éthique :</strong> Conforme CNOM &amp; INPDP (ODD 3 &amp; 10)</span></div>
+            </div>
+          </div>
+          <a class="panel-cta" href="../index.php">Ouvrir Rendezvouya →</a>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- INFO STRIP -->
+    <div class="info-strip">
+      <div class="info-item">
+        <span class="info-label">Couverture</span>
+        <span class="info-val">24/24 GOUVERNORATS</span>
+      </div>
+      <div class="info-sep"></div>
+      <div class="info-item">
+        <span class="info-label">Praticiens</span>
+        <span class="info-val">187+ VÉRIFIÉS</span>
+      </div>
+      <div class="info-sep"></div>
+      <div class="info-item">
+        <span class="info-label">Anatomie 3D</span>
+        <span class="info-val">7 SYSTÈMES + IA</span>
+      </div>
+      <div class="info-sep"></div>
+      <div class="info-item">
+        <span class="info-label">Éthique</span>
+        <span class="info-val">CNOM &amp; INPDP</span>
+      </div>
+    </div>
+
+    <!-- CTA + LASER-SCAN QR -->
+    <div class="cta-row">
+      <a class="cta-box" href="../index.php">
+        <div class="cta-label">Accès Direct · Gratuit Pour Les Patients</div>
+        <div class="cta-main">RENDEZVOUYA<span>.TN</span></div>
+      </a>
+
+      <div class="qr-section">
+        <div class="qr-box">
+          <div class="qr-scanline"></div>
+          <svg viewBox="0 0 29 29" xmlns="http://www.w3.org/2000/svg" aria-label="QR Code Rendezvouya">
+            <rect width="29" height="29" fill="#FFFFFF"/>
+            <path fill="#0B1120" d="M2,2h7v7H2V2zm1,1v5h5V3H3zm1,1h3v3H4V4zM20,2h7v7h-7V2zm1,1v5h5V3h-5zm1,1h3v3h-3V4zM2,20h7v7H2v-7zm1,1v5h5v-5H3zm1,1h3v3H4v-3zM11,2h2v2h-2V2zm3,0h2v1h-2V2zm3,1h1v3h-1V3zm-5,2h2v2h-2V5zm3,1h2v2h-2V6zm-4,2h2v2h-2V8zm4,2h2v2h-2v-2zM2,11h2v2H2v-2zm3,0h3v2H5v-2zm4,0h2v3H9v-3zm3,1h2v2h-2v-2zm3,0h2v3h-2v-3zm3,-1h2v2h-2v-2zm3,0h3v2h-3v-2zm4,0h2v3h-2v-3zM2,14h3v2H2v-2zm4,1h2v2H6v-2zm4,0h2v2h-2v-2zm3,1h2v2h-2v-2zm4,-1h2v2h-2v-2zm3,0h2v3h-2v-3zm3,1h3v2h-3v-2zM2,17h2v2H2v-2zm3,0h2v2H5v-2zm3,1h3v1H8v-1zm4,0h2v2h-2v-2zm3,1h2v2h-2v-2zm4,0h2v2h-2v-2zm3,0h2v3h-2v-3zm3,0h2v2h-2v-2zM11,21h2v2h-2v-2zm3,0h2v2h-2v-2zm3,1h2v2h-2v-2zm3,-1h3v2h-3v-2zm4,1h3v2h-3v-2zM11,24h3v3h-3v-3zm4,1h2v2h-2v-2zm3,-1h2v3h-2v-3zm3,1h2v2h-2v-2zm3,0h3v2h-3v-2z"/>
+          </svg>
+        </div>
+        <div class="qr-meta">
+          <div class="qr-label">SCANNEZ &amp; TESTEZ</div>
+          <div class="qr-url">DÉMO LIVE MOBILE &amp; PC</div>
+          <div class="qr-url">ODD 3 · ODD 10 · PHP 8 MVC</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-txt">ESPRIT SCHOOL OF ENGINEERING · PROJET TECHNOLOGIES WEB 2A · RENDEZVOUYA 2026–2027</div>
+  </div>
+</div>
+
+<script>
+// ─── LIVE CLINICAL ECG + DATA RAIN CANVAS ───
+(function() {
+  const canvas = document.getElementById('ecg-bg');
+  const ctx = canvas.getContext('2d');
+  let w = 0, h = 0, t = 0;
+  let pulseColor = '#ef4444';
+  const tokens = ['72 BPM','SAMU 190','3D','CNOM','INPDP','24/24','RDV','CNAM','ODD3','ICE','+'];
+  let drops = [];
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = Math.max(window.innerHeight, document.body.scrollHeight);
+    const cols = Math.floor(w / 46);
+    drops = Array.from({ length: cols }, () => Math.random() * h);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  window.setFlyerTheme = function(side) {
+    pulseColor = side === 'blue' ? '#38bdf8' : '#ef4444';
+  };
+
+  function ecgValue(phase) {
+    const p = phase % 1;
+    if (p > 0.10 && p < 0.16) return -Math.sin(((p - 0.10) / 0.06) * Math.PI) * 10;
+    if (p > 0.22 && p < 0.24) return 12;
+    if (p >= 0.24 && p < 0.27) return -58 * Math.sin(((p - 0.24) / 0.03) * Math.PI);
+    if (p >= 0.27 && p < 0.30) return 20 * Math.sin(((p - 0.27) / 0.03) * Math.PI);
+    if (p > 0.38 && p < 0.48) return -Math.sin(((p - 0.38) / 0.10) * Math.PI) * 16;
+    return 0;
+  }
+
+  function draw() {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle falling clinical telemetry tokens
+    ctx.font = '11px "Share Tech Mono", monospace';
+    ctx.fillStyle = pulseColor;
+    for (let i = 0; i < drops.length; i++) {
+      const txt = tokens[(i + Math.floor(t * 0.05)) % tokens.length];
+      ctx.globalAlpha = 0.24;
+      ctx.fillText(txt, i * 46 + 10, drops[i]);
+      drops[i] += 0.9;
+      if (drops[i] > h) drops[i] = -20;
+    }
+
+    // Live sweeping ECG heartbeat waveform across center
+    ctx.globalAlpha = 0.72;
+    ctx.strokeStyle = pulseColor;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    const midY = h * 0.48;
+    for (let x = 0; x < w; x += 4) {
+      const phase = ((x / 260) - t * 0.012 + 100) % 1;
+      const y = midY + ecgValue(phase);
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    t += 1;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ─── PILL CHOICE INTERACTION ───
+let currentChoice = null;
+
+function choosePill(side) {
+  if (currentChoice && currentChoice !== side) return;
+  currentChoice = side;
+
+  const bluePanel = document.getElementById('blue-panel');
+  const redPanel = document.getElementById('red-panel');
+  const anchorBlue = document.getElementById('anchor-blue');
+  const anchorRed = document.getElementById('anchor-red');
+  const btnBlue = document.getElementById('btn-blue');
+  const btnRed = document.getElementById('btn-red');
+  const prompt = document.getElementById('choose-prompt');
+  const tease = document.getElementById('tease-txt');
+  const resetBtn = document.getElementById('reset-btn');
+
+  if (side === 'blue') {
+    bluePanel.classList.add('open');
+    redPanel.classList.remove('open');
+    btnBlue.classList.add('chosen');
+    anchorRed.classList.add('locked');
+    prompt.textContent = '— SYSTÈME CLASSIQUE ACTIVÉ —';
+    tease.innerHTML = 'VOUS RESTEZ DANS LA FILE D\'ATTENTE · <span class="hl" style="color:#38bdf8;">CHANGEZ POUR LA PILULE ROUGE</span>';
+  } else {
+    redPanel.classList.add('open');
+    bluePanel.classList.remove('open');
+    btnRed.classList.add('chosen');
+    anchorBlue.classList.add('locked');
+    prompt.textContent = '— ACCÈS RENDEZVOUYA DÉBLOQUÉ —';
+    tease.innerHTML = 'BIENVENUE DANS LA SANTÉ 3D EN TUNISIE · <span class="hl">RENDEZVOUYA.TN</span>';
+  }
+
+  resetBtn.classList.add('visible');
+  if (window.setFlyerTheme) window.setFlyerTheme(side);
+}
+
+function resetChoice() {
+  currentChoice = null;
+  document.getElementById('blue-panel').classList.remove('open');
+  document.getElementById('red-panel').classList.remove('open');
+  document.getElementById('anchor-blue').classList.remove('locked');
+  document.getElementById('anchor-red').classList.remove('locked');
+  document.getElementById('btn-blue').classList.remove('chosen');
+  document.getElementById('btn-red').classList.remove('chosen');
+  document.getElementById('reset-btn').classList.remove('visible');
+  document.getElementById('choose-prompt').textContent = '— CHOISISSEZ VOTRE PILULE —';
+  document.getElementById('tease-txt').innerHTML = 'CLIQUEZ SUR UNE PILULE POUR DÉBLOQUER LE DOSSIER · <span class="hl">72 BPM LIVE</span>';
+  if (window.setFlyerTheme) window.setFlyerTheme('red');
+}
+</script>
+</body>
+</html>
