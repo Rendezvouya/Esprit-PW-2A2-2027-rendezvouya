@@ -3,21 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rendezvouya — Affiche Commerciale | ESPRIT Bal des Projets 2026–2027</title>
+  <title>Rendezvouya — Affiche Commerciale A3 | ESPRIT Bal des Projets 2026–2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
   <style>
     :root {
+      --crimson-top: #4A0709;
+      --crimson-mid: #6E0D10;
       --red: #C81E1E;
-      --red-dark: #991B1B;
-      --red-soft: #FEF2F2;
       --ink: #0B1120;
       --ink-2: #334155;
       --muted: #64748B;
       --line: #E2E8F0;
       --paper: #FFFFFF;
-      --tint: #F8FAFC;
     }
 
     * {
@@ -32,7 +31,7 @@
     }
 
     html, body {
-      background: #E2E8F0;
+      background: #CBD5E1;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       color: var(--ink);
       -webkit-font-smoothing: antialiased;
@@ -48,14 +47,14 @@
     .print-btn {
       background: var(--ink);
       color: #FFFFFF;
-      border: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 999px;
-      padding: 11px 20px;
+      padding: 11px 22px;
       font-family: inherit;
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 10px 25px rgba(11, 17, 32, 0.22);
+      box-shadow: 0 12px 28px rgba(11, 17, 32, 0.28);
       transition: transform 0.15s ease, background 0.15s ease;
     }
 
@@ -67,37 +66,36 @@
     /* Exact A3 Sheet (297mm x 420mm) */
     .poster {
       width: 297mm;
-      min-height: 420mm;
+      height: 420mm;
       margin: 24px auto;
       background: var(--paper);
-      box-shadow: 0 30px 90px rgba(15, 23, 42, 0.22);
+      box-shadow: 0 36px 100px rgba(15, 23, 42, 0.30);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ============================================================
+       TOP ZONE (~58%): FULL-BLEED CRIMSON BILLBOARD HERO
+       ============================================================ */
+    .hero-zone {
+      background: radial-gradient(circle at 50% 62%, #8A1115 0%, #57080B 65%, #3B0406 100%);
+      color: #FFFFFF;
       display: flex;
       flex-direction: column;
       position: relative;
       overflow: hidden;
+      flex: 0 0 244mm;
     }
 
-    .top-rule {
-      height: 7mm;
-      background: var(--red);
-      width: 100%;
-    }
-
-    .sheet-inner {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      padding: 11mm 16mm 12mm 16mm;
-      gap: 8.5mm;
-    }
-
-    /* 1. MASTHEAD */
-    .masthead {
+    .hero-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 5.5mm;
-      border-bottom: 1.5px solid var(--ink);
+      padding: 13mm 16mm 0 16mm;
+      position: relative;
+      z-index: 3;
     }
 
     .brand {
@@ -107,428 +105,293 @@
     }
 
     .brand img {
-      width: 44px;
-      height: 44px;
-      border-radius: 10px;
-      object-fit: cover;
+      width: 46px;
+      height: 46px;
+      border-radius: 11px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
     }
 
-    .brand-text h1 {
-      font-size: 24px;
+    .brand-name {
+      font-size: 26px;
       font-weight: 800;
       letter-spacing: -0.03em;
       line-height: 1;
-      color: var(--ink);
+      color: #FFFFFF;
     }
 
-    .brand-text span {
+    .brand-sub {
       display: block;
       margin-top: 3px;
       font-family: 'JetBrains Mono', monospace;
       font-size: 10px;
       font-weight: 600;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: var(--red);
+      color: #FECACA;
     }
 
-    .masthead-meta {
+    .event-tag {
       text-align: right;
       font-family: 'JetBrains Mono', monospace;
       font-size: 10.5px;
       line-height: 1.5;
-      color: var(--muted);
+      letter-spacing: 0.1em;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.78);
     }
 
-    .masthead-meta strong {
-      color: var(--ink);
+    .event-tag strong {
+      color: #FFFFFF;
       font-weight: 700;
     }
 
-    /* 2. COMMERCIAL HERO HEADLINE */
-    .hero-head {
-      display: grid;
-      grid-template-columns: 1.32fr 0.68fr;
-      gap: 10mm;
-      align-items: end;
+    .hero-copy {
+      padding: 11mm 16mm 0 16mm;
+      text-align: center;
+      position: relative;
+      z-index: 3;
     }
 
-    .hero-title {
-      font-size: 54px;
+    .hero-headline {
+      font-size: 74px;
       font-weight: 800;
-      line-height: 0.98;
+      line-height: 0.96;
       letter-spacing: -0.035em;
-      color: var(--ink);
+      color: #FFFFFF;
+      text-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
     }
 
-    .hero-title em {
+    .hero-headline em {
       font-family: 'Instrument Serif', Georgia, serif;
       font-style: italic;
       font-weight: 400;
-      color: var(--red);
+      color: #FEE2E2;
       letter-spacing: -0.01em;
     }
 
-    .hero-lead {
-      font-size: 14px;
-      line-height: 1.58;
-      color: var(--ink-2);
-      border-left: 3px solid var(--red);
-      padding-left: 14px;
+    .hero-sub {
+      margin-top: 5mm;
+      font-size: 19px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.90);
+      letter-spacing: -0.01em;
     }
 
-    .hero-lead strong {
-      color: var(--ink);
-      font-weight: 700;
+    .hero-artwork {
+      flex: 1;
+      position: relative;
+      margin-top: 3mm;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: hidden;
     }
 
-    /* 3. EDITORIAL CENTERPIECE — NO FAKE BROWSER CHROME */
-    .showcase {
+    .hero-artwork::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 22mm;
+      background: linear-gradient(to bottom, #54080B 0%, rgba(84, 8, 11, 0) 100%);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .hero-artwork img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 45%;
+      display: block;
+    }
+
+    /* ============================================================
+       BOTTOM ZONE (~42%): CLEAN WHITE ACTION SHEET + OBSIDIAN QR
+       ============================================================ */
+    .body-zone {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10mm 16mm 9mm 16mm;
+      background: var(--paper);
+    }
+
+    /* 3-Meter Big Stats Strip */
+    .stats-strip {
       display: grid;
-      grid-template-columns: 1.24fr 0.76fr;
-      gap: 10mm;
-      align-items: stretch;
-      padding: 6mm 0;
-      border-top: 1.5px solid var(--ink);
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8mm;
+      padding-bottom: 7mm;
       border-bottom: 1.5px solid var(--ink);
     }
 
-    .showcase-visual {
+    .stat-block {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .showcase-frame {
-      flex: 1;
-      background: #F1F5F9;
-      border: 1px solid #CBD5E1;
-      border-radius: 6px;
-      overflow: hidden;
-      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.10);
-    }
-
-    .showcase-frame img {
-      width: 100%;
-      height: 100%;
-      max-height: 102mm;
-      object-fit: cover;
-      object-position: center top;
-      display: block;
-    }
-
-    .showcase-caption {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .showcase-caption strong {
-      color: var(--ink);
-      font-weight: 700;
-    }
-
-    .why-column {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .why-heading {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--red);
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 4px;
-    }
-
-    .why-row {
-      display: grid;
-      grid-template-columns: 28px 1fr;
+      align-items: baseline;
       gap: 10px;
-      padding: 9px 0;
-      border-bottom: 1px solid var(--line);
-      align-items: start;
     }
 
-    .why-row:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-
-    .why-idx {
-      font-family: 'Instrument Serif', Georgia, serif;
-      font-size: 22px;
+    .stat-block strong {
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
       line-height: 1;
       color: var(--red);
-      font-style: italic;
     }
 
-    .why-row h3 {
-      font-size: 13.5px;
-      font-weight: 800;
-      color: var(--ink);
-      margin-bottom: 2px;
-      letter-spacing: -0.01em;
-    }
-
-    .why-row p {
-      font-size: 11.8px;
-      line-height: 1.44;
-      color: var(--ink-2);
-    }
-
-    /* 4. FOUR CORE SERVICES STRIP */
-    .pillars {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6mm;
-      padding: 0 0 6mm 0;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .pillar-num {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10.5px;
+    .stat-block span {
+      font-size: 13px;
       font-weight: 700;
-      color: var(--red);
-      letter-spacing: 0.1em;
-      margin-bottom: 5px;
-    }
-
-    .pillar h2 {
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
+      line-height: 1.25;
       color: var(--ink);
-      margin-bottom: 5px;
-      line-height: 1.2;
     }
 
-    .pillar p {
-      font-size: 12px;
-      line-height: 1.48;
-      color: var(--ink-2);
-    }
-
-    /* 5. TWO-COLUMN AUDIENCE VALUE & ETHICAL TRUST */
-    .value-split {
+    /* 2x2 Ultra-Scannable Poster Grid */
+    .features-grid {
       display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
-      gap: 10mm;
-      flex: 1;
+      grid-template-columns: 1fr 1fr;
+      gap: 7mm 12mm;
+      padding: 4mm 0;
     }
 
-    .value-col h3 {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--red);
-      margin-bottom: 10px;
-    }
-
-    .value-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 9.5px;
-    }
-
-    .value-list li {
+    .feat {
       display: grid;
-      grid-template-columns: 12px 1fr;
+      grid-template-columns: 36px 1fr;
       gap: 10px;
       align-items: start;
-      font-size: 12.8px;
-      line-height: 1.46;
+    }
+
+    .feat-num {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-style: italic;
+      font-size: 32px;
+      line-height: 0.9;
+      color: var(--red);
+    }
+
+    .feat h2 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-bottom: 3px;
+      line-height: 1.15;
+    }
+
+    .feat p {
+      font-size: 14px;
+      line-height: 1.4;
       color: var(--ink-2);
     }
 
-    .value-list li::before {
-      content: "";
-      width: 6.5px;
-      height: 6.5px;
-      border-radius: 50%;
-      background: var(--red);
-      margin-top: 6px;
+    /* ============================================================
+       OBSIDIAN HIGH-CONVERSION QR FOOTER
+       ============================================================ */
+    .cta-footer {
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 10mm 16mm;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12mm;
     }
 
-    .value-list strong {
-      color: var(--ink);
-      font-weight: 700;
-    }
-
-    .trust-box {
-      background: var(--tint);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 16px 18px;
+    .cta-left {
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .trust-metrics {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .trust-metric strong {
-      display: block;
-      font-size: 24px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      color: var(--ink);
-      line-height: 1.05;
-    }
-
-    .trust-metric span {
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.3;
-      display: block;
-      margin-top: 2px;
-    }
-
-    .trust-note {
-      font-size: 12.4px;
-      line-height: 1.5;
-      color: var(--ink-2);
-    }
-
-    .trust-note strong {
-      color: var(--ink);
-    }
-
-    .sdg-row {
-      display: flex;
-      gap: 7px;
-      flex-wrap: wrap;
-    }
-
-    .sdg-pill {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 5px 9px;
-      border-radius: 6px;
-      background: #FFFFFF;
-      border: 1px solid var(--line);
-      color: var(--ink);
-      letter-spacing: 0.03em;
-    }
-
-    .sdg-pill.accent {
-      background: var(--red-soft);
-      border-color: #FECACA;
-      color: var(--red-dark);
-    }
-
-    /* 6. HIGH-CONVERSION CTA FOOTER */
-    .cta-band {
-      background: var(--red);
-      color: #FFFFFF;
-      padding: 10.5mm 16mm;
-      display: grid;
-      grid-template-columns: 1.4fr auto;
-      gap: 12mm;
-      align-items: center;
+      gap: 6px;
     }
 
     .cta-kicker {
       font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: #FECACA;
-      margin-bottom: 5px;
-    }
-
-    .cta-title {
-      font-size: 31px;
-      font-weight: 800;
-      letter-spacing: -0.025em;
-      line-height: 1.08;
-      margin-bottom: 7px;
-    }
-
-    .cta-sub {
-      font-size: 13px;
-      color: #FEE2E2;
-      line-height: 1.45;
-      max-width: 530px;
-    }
-
-    .cta-url-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 11px;
+      color: #F87171;
     }
 
     .cta-url {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 16px;
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: #FFFFFF;
+    }
+
+    .cta-url span {
+      color: #EF4444;
+    }
+
+    .cta-meta {
+      margin-top: 4px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #CBD5E1;
+    }
+
+    .cta-meta strong {
+      color: #FFFFFF;
       font-weight: 700;
-      color: var(--ink);
-      background: #FFFFFF;
-      padding: 7px 16px;
-      border-radius: 8px;
-      letter-spacing: 0.02em;
     }
 
-    .cta-free {
-      font-size: 12px;
-      font-weight: 600;
-      color: #FEE2E2;
-    }
-
-    .qr-card {
+    .qr-badge {
       background: #FFFFFF;
       color: var(--ink);
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 14px;
+      padding: 12px 16px 12px 12px;
       display: flex;
       align-items: center;
-      gap: 14px;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.22);
-    }
-
-    .qr-card svg {
-      width: 78px;
-      height: 78px;
-      display: block;
+      gap: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
       flex-shrink: 0;
     }
 
-    .qr-text strong {
+    .qr-badge svg {
+      width: 104px;
+      height: 104px;
       display: block;
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--ink);
-      margin-bottom: 2px;
     }
 
-    .qr-text span {
-      display: block;
-      font-size: 11px;
+    .qr-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .qr-copy strong {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .qr-copy span {
+      font-size: 12px;
       color: var(--muted);
       line-height: 1.35;
       max-width: 125px;
+    }
+
+    .qr-pill {
+      display: inline-block;
+      margin-top: 4px;
+      align-self: flex-start;
+      background: var(--red);
+      color: #FFFFFF;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 5px;
     }
 
     @media print {
@@ -553,171 +416,106 @@
   </div>
 
   <main class="poster">
-    <div class="top-rule"></div>
-
-    <div class="sheet-inner">
-      <!-- 1. MASTHEAD -->
-      <header class="masthead">
+    <!-- TOP FULL-BLEED BILLBOARD HERO -->
+    <section class="hero-zone">
+      <header class="hero-header">
         <div class="brand">
           <img src="../assets/img/brand-icon.png" alt="Logo Rendezvouya">
-          <div class="brand-text">
-            <h1>Rendezvouya</h1>
-            <span>Plateforme Tunisienne de Santé Numérique</span>
+          <div>
+            <div class="brand-name">Rendezvouya</div>
+            <span class="brand-sub">Santé Numérique · Tunisie</span>
           </div>
         </div>
-        <div class="masthead-meta">
+        <div class="event-tag">
           <strong>ESPRIT — École d'Ingénieurs</strong><br>
-          Bal des Projets 2026–2027 · Projet Web 2A
+          Bal des Projets 2026–2027
         </div>
       </header>
 
-      <!-- 2. COMMERCIAL HERO -->
-      <section class="hero-head">
-        <h2 class="hero-title">
-          La santé en Tunisie,<br>
-          sans <em>attendre</em>.
-        </h2>
-        <p class="hero-lead">
-          Fini les lignes occupées, les doutes et les recherches de pharmacie à minuit.
-          <strong>Rendezvouya</strong> réunit médecins vérifiés, pharmacies de garde, sécurité médicamenteuse et orientation 3D sur une seule plateforme gratuite pour tous les Tunisiens.
-        </p>
-      </section>
+      <div class="hero-copy">
+        <h1 class="hero-headline">
+          Un médecin en 60s.<br>
+          Une pharmacie <em>à minuit</em>.
+        </h1>
+        <p class="hero-sub">Toute la santé en Tunisie, réunie sur un seul site gratuit.</p>
+      </div>
 
-      <!-- 3. EDITORIAL CENTERPIECE -->
-      <section class="showcase">
-        <div class="showcase-visual">
-          <div class="showcase-frame">
-            <img src="poster-hero-art.jpg" alt="Rendezvouya — Santé numérique et anatomie 3D">
-          </div>
-          <div class="showcase-caption">
-            <span><strong>Rendezvouya</strong> — Prise de RDV, Pharmacies de garde &amp; Anatomie 3D</span>
-            <span>rendezvouya.tn</span>
-          </div>
+      <div class="hero-artwork">
+        <img src="poster-billboard-hero.jpg" alt="Rendezvouya — Santé numérique et anatomie 3D">
+      </div>
+    </section>
+
+    <!-- CLEAN WHITE 3-METER ACTION ZONE -->
+    <section class="body-zone">
+      <div class="stats-strip">
+        <div class="stat-block">
+          <strong>187+</strong>
+          <span>Médecins &amp; professeurs<br>vérifiés</span>
         </div>
-
-        <aside class="why-column">
-          <div class="why-heading">Pourquoi choisir Rendezvouya</div>
-
-          <div class="why-row">
-            <div class="why-idx">01</div>
-            <div>
-              <h3>Réservez en 60 secondes</h3>
-              <p>Évitez les appels interminables. Consultez les créneaux en temps réel dans les 24 gouvernorats et confirmez en ligne.</p>
-            </div>
-          </div>
-
-          <div class="why-row">
-            <div class="why-idx">02</div>
-            <div>
-              <h3>Pharmacies de garde sur carte</h3>
-              <p>Trouvez instantanément une pharmacie ouverte de nuit, une clinique ou un laboratoire près de chez vous.</p>
-            </div>
-          </div>
-
-          <div class="why-row">
-            <div class="why-idx">03</div>
-            <div>
-              <h3>Le bon spécialiste du premier coup</h3>
-              <p>Indiquez où vous avez mal sur notre carte corporelle 3D pour une orientation IA immédiate et une alerte SAMU 190.</p>
-            </div>
-          </div>
-
-          <div class="why-row">
-            <div class="why-idx">04</div>
-            <div>
-              <h3>Médicaments &amp; Clarté CNAM</h3>
-              <p>Vérifiez les interactions médicamenteuses avant toute prise et estimez votre remboursement CNAM en quelques secondes.</p>
-            </div>
-          </div>
-        </aside>
-      </section>
-
-      <!-- 4. FOUR CORE SERVICES STRIP -->
-      <section class="pillars">
-        <article class="pillar">
-          <div class="pillar-num">01 · RENDEZ-VOUS</div>
-          <h2>Prise de RDV directe</h2>
-          <p>Parcourez 187+ médecins et professeurs vérifiés par spécialité ou ville, réservez et obtenez votre reçu imprimable.</p>
-        </article>
-        <article class="pillar">
-          <div class="pillar-num">02 · CARTES LIVE</div>
-          <h2>Pharmacies de garde</h2>
-          <p>Horaires de garde en temps réel pour les pharmacies et établissements médicaux dans les 24 gouvernorats.</p>
-        </article>
-        <article class="pillar">
-          <div class="pillar-num">03 · TRIAGE 3D</div>
-          <h2>Studio Anatomie 3D</h2>
-          <p>Anatomie humaine interactive en 7 systèmes avec orientation clinique IA pour ne plus consulter le mauvais spécialiste.</p>
-        </article>
-        <article class="pillar">
-          <div class="pillar-num">04 · PHARMACIE</div>
-          <h2>Médicaments &amp; Q&amp;R</h2>
-          <p>Vérificateur d'interactions, simulateur CNAM et espace Q&amp;R anonyme avec réponses de médecins diplômés.</p>
-        </article>
-      </section>
-
-      <!-- 5. AUDIENCE VALUE & ETHICAL TRUST -->
-      <section class="value-split">
-        <div class="value-col">
-          <h3>Pensé pour chaque patient et chaque famille</h3>
-          <ul class="value-list">
-            <li><span><strong>Soins inclusifs (Sourds &amp; Malvoyants) :</strong> Sous-titrage vocal en direct pendant la consultation, pictogrammes médicaux et mode contraste élevé.</span></li>
-            <li><span><strong>Passeport Médical d'Urgence (ICE) :</strong> Groupe sanguin, allergies et contacts d'urgence accessibles via un QR code sur n'importe quel téléphone.</span></li>
-            <li><span><strong>Un seul compte pour tout suivre :</strong> Rendez-vous à venir, historique des consultations, médecins favoris et commandes regroupés dans un espace clair.</span></li>
-            <li><span><strong>Conçu aussi pour les médecins et cliniques :</strong> Portails dédiés aux praticiens, cliniques et secrétaires pour gérer plannings et patients efficacement.</span></li>
-          </ul>
+        <div class="stat-block">
+          <strong>24/24</strong>
+          <span>Gouvernorats couverts<br>en temps réel</span>
         </div>
-
-        <div class="trust-box">
-          <div class="trust-metrics">
-            <div class="trust-metric">
-              <strong>187+</strong>
-              <span>Médecins &amp; professeurs vérifiés</span>
-            </div>
-            <div class="trust-metric">
-              <strong>24 / 24</strong>
-              <span>Gouvernorats couverts en direct</span>
-            </div>
-            <div class="trust-metric">
-              <strong>6 Portails</strong>
-              <span>Patient, Médecin, Clinique &amp; Admin</span>
-            </div>
-          </div>
-
-          <p class="trust-note">
-            <strong>100% Éthique &amp; Conforme à la loi tunisienne :</strong>
-            Rendezvouya respecte strictement la déontologie <strong>CNOM</strong> (aucune notation publique ni classement commercial des médecins) et la protection des données <strong>INPDP</strong> — développé en PHP 8 MVC sécurisé.
-          </p>
-
-          <div class="sdg-row">
-            <span class="sdg-pill accent">ODD 3 · Bonne Santé</span>
-            <span class="sdg-pill accent">ODD 10 · Inégalités Réduites</span>
-            <span class="sdg-pill">Conforme CNOM &amp; INPDP</span>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- 6. HIGH-CONVERSION CTA FOOTER -->
-    <footer class="cta-band">
-      <div>
-        <div class="cta-kicker">Votre prochaine consultation commence ici</div>
-        <div class="cta-title">Essayez Rendezvouya dès aujourd'hui.</div>
-        <p class="cta-sub">Réservez un médecin vérifié, trouvez une pharmacie de garde, vérifiez vos traitements ou testez le guide 3D — tout en un seul endroit, directement depuis votre navigateur.</p>
-        <div class="cta-url-row">
-          <div class="cta-url">rendezvouya.tn</div>
-          <span class="cta-free">Gratuit pour les patients · Sans téléchargement</span>
+        <div class="stat-block">
+          <strong>100%</strong>
+          <span>Gratuit &amp; conforme<br>CNOM · INPDP</span>
         </div>
       </div>
 
-      <div class="qr-card">
-        <svg viewBox="0 0 29 29" xmlns="http://www.w3.org/2000/svg" aria-label="QR Code pour Rendezvouya">
+      <div class="features-grid">
+        <article class="feat">
+          <div class="feat-num">01</div>
+          <div>
+            <h2>Réservation immédiate</h2>
+            <p>Zéro appel interminable. Créneaux en direct et reçu imprimable.</p>
+          </div>
+        </article>
+
+        <article class="feat">
+          <div class="feat-num">02</div>
+          <div>
+            <h2>Pharmacies de garde live</h2>
+            <p>Carte interactive jour et nuit des pharmacies et cliniques proches.</p>
+          </div>
+        </article>
+
+        <article class="feat">
+          <div class="feat-num">03</div>
+          <div>
+            <h2>Corps 3D &amp; Orientation IA</h2>
+            <p>Cliquez où vous avez mal pour savoir quel spécialiste consulter.</p>
+          </div>
+        </article>
+
+        <article class="feat">
+          <div class="feat-num">04</div>
+          <div>
+            <h2>Inclusif &amp; Sécurisé</h2>
+            <p>Sous-titres Sourds/Malvoyants, CNAM, interactions et Passeport QR.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- OBSIDIAN HIGH-CONVERSION QR FOOTER -->
+    <footer class="cta-footer">
+      <div class="cta-left">
+        <div class="cta-kicker">Testez la plateforme en direct</div>
+        <div class="cta-url">rendezvouya<span>.tn</span></div>
+        <div class="cta-meta">
+          <strong>Gratuit pour les patients</strong> · Sans téléchargement · ODD 3 &amp; ODD 10
+        </div>
+      </div>
+
+      <div class="qr-badge">
+        <svg viewBox="0 0 29 29" xmlns="http://www.w3.org/2000/svg" aria-label="QR Code Rendezvouya">
           <rect width="29" height="29" fill="#FFFFFF"/>
           <path fill="#0B1120" d="M2,2h7v7H2V2zm1,1v5h5V3H3zm1,1h3v3H4V4zM20,2h7v7h-7V2zm1,1v5h5V3h-5zm1,1h3v3h-3V4zM2,20h7v7H2v-7zm1,1v5h5v-5H3zm1,1h3v3H4v-3zM11,2h2v2h-2V2zm3,0h2v1h-2V2zm3,1h1v3h-1V3zm-5,2h2v2h-2V5zm3,1h2v2h-2V6zm-4,2h2v2h-2V8zm4,2h2v2h-2v-2zM2,11h2v2H2v-2zm3,0h3v2H5v-2zm4,0h2v3H9v-3zm3,1h2v2h-2v-2zm3,0h2v3h-2v-3zm3,-1h2v2h-2v-2zm3,0h3v2h-3v-2zm4,0h2v3h-2v-3zM2,14h3v2H2v-2zm4,1h2v2H6v-2zm4,0h2v2h-2v-2zm3,1h2v2h-2v-2zm4,-1h2v2h-2v-2zm3,0h2v3h-2v-3zm3,1h3v2h-3v-2zM2,17h2v2H2v-2zm3,0h2v2H5v-2zm3,1h3v1H8v-1zm4,0h2v2h-2v-2zm3,1h2v2h-2v-2zm4,0h2v2h-2v-2zm3,0h2v3h-2v-3zm3,0h2v2h-2v-2zM11,21h2v2h-2v-2zm3,0h2v2h-2v-2zm3,1h2v2h-2v-2zm3,-1h3v2h-3v-2zm4,1h3v2h-3v-2zM11,24h3v3h-3v-3zm4,1h2v2h-2v-2zm3,-1h2v3h-2v-3zm3,1h2v2h-2v-2zm3,0h3v2h-3v-2z"/>
         </svg>
-        <div class="qr-text">
-          <strong>Scannez pour visiter</strong>
-          <span>Ouvrez Rendezvouya en direct sur votre mobile</span>
+        <div class="qr-copy">
+          <strong>Scannez<br>pour ouvrir</strong>
+          <span>Accès immédiat sur votre mobile</span>
+          <span class="qr-pill">Démo Live</span>
         </div>
       </div>
     </footer>
