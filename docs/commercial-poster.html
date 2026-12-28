@@ -394,6 +394,22 @@
       border-radius: 5px;
     }
 
+    body:target {
+      background: #FFFFFF;
+      overflow: hidden;
+    }
+
+    body:target .print-bar {
+      display: none !important;
+    }
+
+    body:target .poster {
+      margin: 0;
+      box-shadow: none;
+      width: 297mm;
+      height: 420mm;
+    }
+
     @media print {
       html, body {
         background: #FFFFFF;
@@ -410,7 +426,7 @@
     }
   </style>
 </head>
-<body>
+<body id="export">
   <div class="print-bar">
     <button class="print-btn" type="button" onclick="window.print()">Imprimer / Exporter PDF A3</button>
   </div>
