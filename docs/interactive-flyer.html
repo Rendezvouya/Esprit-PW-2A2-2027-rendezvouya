@@ -218,6 +218,8 @@
     .xray-reveal {
       clip-path: circle(96px at var(--mx, 50%) var(--my, 50%));
       transition: clip-path 0.05s linear;
+      transform: scale(0.94) translate(-2.2%, 1.5%);
+      transform-origin: center center;
     }
 
     .xray-ring {
@@ -327,16 +329,31 @@
     }
 
     .zone-chip {
-      background: rgba(255, 255, 255, 0.06);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.14);
       color: #E2E8F0;
       font-family: inherit;
       font-size: 12.5px;
       font-weight: 600;
       padding: 9px 13px;
-      border-radius: 10px;
+      border-radius: 9px;
       cursor: pointer;
       transition: all 0.18s ease;
+    }
+
+    .zone-chip svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+      opacity: 0.85;
     }
 
     .zone-chip:hover {
@@ -519,20 +536,22 @@
 
     .trust-strip {
       display: flex;
+      justify-content: space-between;
+      align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
       font-family: 'JetBrains Mono', monospace;
       font-size: 10.5px;
-      font-weight: 700;
+      font-weight: 600;
+      letter-spacing: 0.05em;
       color: var(--muted);
     }
 
-    .trust-pill {
-      padding: 5px 10px;
-      border-radius: 6px;
-      background: var(--red-soft);
-      color: var(--red);
-      border: 1px solid #FECACA;
+    .trust-strip strong {
+      color: var(--ink);
+      font-weight: 700;
     }
 
     /* 3D TILT INTERACTIVE QR PASS */
@@ -654,11 +673,26 @@
         <h2 class="sim-title" data-i18n="simTitle">Quel besoin avez-vous maintenant ?</h2>
 
         <div class="chip-grid" id="chip-grid">
-          <button class="zone-chip active" data-key="heart" type="button">❤️ Douleur poitrine</button>
-          <button class="zone-chip" data-key="head" type="button">🧠 Migraine / Vertige</button>
-          <button class="zone-chip" data-key="knee" type="button">🦴 Genou / Dos</button>
-          <button class="zone-chip" data-key="night" type="button">🌙 Pharmacie à 23h</button>
-          <button class="zone-chip" data-key="deaf" type="button">🤟 Sourd / Malvoyant</button>
+          <button class="zone-chip active" data-key="heart" type="button">
+            <svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            <span data-chip-label="heart">Douleur poitrine</span>
+          </button>
+          <button class="zone-chip" data-key="head" type="button">
+            <svg viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/></svg>
+            <span data-chip-label="head">Migraine / Vertige</span>
+          </button>
+          <button class="zone-chip" data-key="knee" type="button">
+            <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            <span data-chip-label="knee">Genou / Dos</span>
+          </button>
+          <button class="zone-chip" data-key="night" type="button">
+            <svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <span data-chip-label="night">Pharmacie à 23h</span>
+          </button>
+          <button class="zone-chip" data-key="deaf" type="button">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+            <span data-chip-label="deaf">Sourd / Malvoyant</span>
+          </button>
         </div>
 
         <div class="result-box" id="result-box">
@@ -716,11 +750,10 @@
           </div>
         </div>
 
-        <div class="trust-strip">
-          <span class="trust-pill">CNOM · 0 notation illégale</span>
-          <span class="trust-pill">INPDP · Données protégées</span>
-          <span class="trust-pill">ODD 3 &amp; ODD 10</span>
-          <span class="trust-pill">PHP 8 MVC · 100% Gratuit</span>
+        <div class="trust-strip" data-i18n="trustLine">
+          <span><strong>CNOM</strong> · 0 notation publique illégale</span>
+          <span><strong>INPDP</strong> · Données protégées</span>
+          <span><strong>ODD 3 &amp; ODD 10</strong> · PHP 8 MVC</span>
         </div>
       </div>
 
@@ -918,6 +951,19 @@
       }
     };
 
+    const CHIP_LABELS = {
+      fr: { heart: 'Douleur poitrine', head: 'Migraine / Vertige', knee: 'Genou / Dos', night: 'Pharmacie à 23h', deaf: 'Sourd / Malvoyant' },
+      en: { heart: 'Chest pain', head: 'Migraine / Dizziness', knee: 'Knee / Back', night: 'Pharmacy at 11 PM', deaf: 'Deaf / Low-Vision' }
+    };
+
+    const ROUTES = {
+      heart: '../index.php?page=body_map',
+      head:  '../index.php?page=body_map',
+      knee:  '../index.php?page=doctors',
+      night: '../index.php?page=facilities',
+      deaf:  '../index.php?page=accessibility'
+    };
+
     let lang = 'fr';
     let activeKey = 'heart';
 
@@ -932,6 +978,7 @@
       document.getElementById('res-desc').textContent = d.desc;
       document.getElementById('res-slot').textContent = d.slot;
       document.getElementById('res-module').textContent = d.mod;
+      document.getElementById('sim-cta').setAttribute('href', ROUTES[key] || '../index.php');
     }
 
     document.querySelectorAll('.zone-chip').forEach((btn) => {
@@ -991,7 +1038,8 @@
         statPharma: 'Pharmacies de garde',
         statTime: 'Temps moyen de RDV',
         qrKicker: 'Accès Immédiat',
-        qrDesc: 'Scannez pour tester le Corps 3D, les pharmacies de garde et la prise de RDV sur mobile.'
+        qrDesc: 'Scannez pour tester le Corps 3D, les pharmacies de garde et la prise de RDV sur mobile.',
+        trustLine: '<span><strong>CNOM</strong> · 0 notation publique illégale</span><span><strong>INPDP</strong> · Données protégées</span><span><strong>ODD 3 &amp; ODD 10</strong> · PHP 8 MVC</span>'
       },
       en: {
         brandSub: 'Digital Healthcare · Tunisia · ESPRIT 2026–2027',
@@ -1009,7 +1057,8 @@
         statPharma: 'Open night pharmacies',
         statTime: 'Average booking time',
         qrKicker: 'Instant Access',
-        qrDesc: 'Scan to try the 3D Body Studio, night pharmacy radar, and 60s booking on mobile.'
+        qrDesc: 'Scan to try the 3D Body Studio, night pharmacy radar, and 60s booking on mobile.',
+        trustLine: '<span><strong>CNOM</strong> · Zero illegal public ratings</span><span><strong>INPDP</strong> · Data protected</span><span><strong>SDG 3 &amp; SDG 10</strong> · PHP 8 MVC</span>'
       }
     };
 
@@ -1020,8 +1069,14 @@
         const k = el.getAttribute('data-i18n');
         if (I18N[lang][k]) el.innerHTML = I18N[lang][k];
       });
+      document.querySelectorAll('[data-chip-label]').forEach((el) => {
+        const k = el.getAttribute('data-chip-label');
+        if (CHIP_LABELS[lang][k]) el.textContent = CHIP_LABELS[lang][k];
+      });
       renderScenario(activeKey);
     });
+
+    renderScenario('heart');
   </script>
 </body>
 </html>
