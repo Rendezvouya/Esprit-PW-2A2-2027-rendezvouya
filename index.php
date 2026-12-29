@@ -31,7 +31,7 @@ header('Content-Security-Policy: ' . implode('; ', [
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com",
     "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com",
     "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com",
-    'frame-src https://challenges.cloudflare.com',
+    'frame-src https://challenges.cloudflare.com https://maps.google.com https://www.google.com',
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

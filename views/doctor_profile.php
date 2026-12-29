@@ -65,6 +65,7 @@ foreach (array_slice(preg_split('/\s+/u', trim($doctor->getFullName() ?: 'MD')),
             <?php if ($doctor->getAddress() !== '' && !str_contains($doctor->getAddress(), $doctor->getGovernorate())): ?>
                 <span><?= $e($doctor->getGovernorate()) ?></span>
             <?php endif; ?>
+            <a href="#localisation" class="gmap-jump"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Voir sur Google Maps</a>
             <?php if ($doctor->getPhone() !== ''): ?>
                 <a href="tel:+216<?= $e(preg_replace('/\D+/', '', $doctor->getPhone())) ?>" class="mono"><i class="fa-solid fa-phone" aria-hidden="true"></i> <?= $e($doctor->getPhone()) ?></a>
             <?php endif; ?>
@@ -200,14 +201,42 @@ foreach (array_slice(preg_split('/\s+/u', trim($doctor->getFullName() ?: 'MD')),
                 <p class="muted">Ce médecin se déclare aussi disponible 24h/24 : en dehors de ces horaires, appelez le cabinet.</p>
             <?php endif; ?>
 
-            <?php if ($doctor->getLatitude() !== null && $doctor->getLongitude() !== null): ?>
-                <div id="doctor-single-map"
-                     class="mini-map mini-map--sm"
-                     data-lat="<?= $e((string) $doctor->getLatitude()) ?>"
-                     data-lng="<?= $e((string) $doctor->getLongitude()) ?>"
-                     data-label="<?= $e($doctor->getDisplayName() . ' — ' . ($doctor->getAddress() ?: $doctor->getGovernorate())) ?>">
+            <?php
+            $hasCoords = $doctor->getLatitude() !== null && $doctor->getLongitude() !== null;
+            $mapAddressLabel = trim(($doctor->getAddress() ?: '') . ($doctor->getGovernorate() ? ', ' . $doctor->getGovernorate() : ''), ', ');
+            $mapQuery = $hasCoords
+                ? sprintf('%s,%s', (string) $doctor->getLatitude(), (string) $doctor->getLongitude())
+                : ($mapAddressLabel !== '' ? $mapAddressLabel . ', Tunisie' : 'Tunis, Tunisie');
+            $gmapEmbedUrl = 'https://maps.google.com/maps?q=' . rawurlencode($mapQuery) . '&t=&z=15&ie=UTF8&iwloc=&output=embed';
+            $gmapOpenUrl  = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($mapQuery);
+            $gmapDirUrl   = 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($mapQuery);
+            ?>
+            <div class="gmap-card" id="localisation">
+                <div class="gmap-head">
+                    <div>
+                        <span class="gmap-kicker"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Localisation du cabinet</span>
+                        <strong><?= $e($mapAddressLabel ?: 'Tunisie') ?></strong>
+                    </div>
+                    <div class="gmap-actions">
+                        <a href="<?= $e($gmapDirUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                            <i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i> Itinéraire
+                        </a>
+                        <a href="<?= $e($gmapOpenUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Google Maps
+                        </a>
+                    </div>
                 </div>
-            <?php endif; ?>
+                <div class="gmap-frame-wrap">
+                    <iframe
+                        class="gmap-frame"
+                        title="Carte Google Maps — <?= $e($doctor->getDisplayName()) ?>"
+                        src="<?= $e($gmapEmbedUrl) ?>"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        allowfullscreen>
+                    </iframe>
+                </div>
+            </div>
         </section>
 
         <!-- 4. DEMARCHE QUALITE & DEONTOLOGIE CNOM -->
