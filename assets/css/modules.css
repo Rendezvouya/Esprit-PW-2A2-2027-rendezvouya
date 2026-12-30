@@ -2064,3 +2064,17 @@ body:has(.compare-bar:not([hidden])) { padding-bottom: 84px; }
 @media (max-width: 860px) {
     .drug-checker-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* --- Grands écrans : le contenu occupe toute la largeur, on ajoute des colonnes plutôt que d'étirer les cartes --- */
+@media (min-width: 1500px) {
+    .grid-cards { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
+    .grid-cards--lg { grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); }
+    .hero-top { max-width: none; }
+    .mini-map,
+    .gmap-frame-wrap { height: clamp(300px, 20vw, 480px); }
+}
+
+/* Accueil : 6 médecins, sur deux lignes de 3 puis une seule ligne */
+@media (min-width: 2300px) {
+    .grid-home { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}

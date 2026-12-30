@@ -191,7 +191,7 @@ $filterUrl = static fn (array $changes): string => 'index.php?' . http_build_que
         <a href="index.php?action=directory" class="btn btn-outline btn-sm">Afficher tous les médecins</a>
     </div>
 <?php else: ?>
-    <div id="doctors-cards-grid" class="grid-2">
+    <div id="doctors-cards-grid" class="grid-2 grid-cards grid-cards--lg">
         <?php foreach ($pagedDoctors as $doc): ?>
             <?php
             $docId = $doc->getId();

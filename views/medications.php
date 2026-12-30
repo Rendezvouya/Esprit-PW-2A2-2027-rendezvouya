@@ -129,7 +129,7 @@ $cnamLabels     = ['jaune' => 'Carnet Jaune', 'rouge' => 'Carnet Rouge', 'apci' 
         <a href="index.php?action=medications" class="btn btn-outline">Voir tous les médicaments</a>
     </div>
 <?php else: ?>
-    <div class="grid-3" id="medication-list">
+    <div class="grid-3 grid-cards" id="medication-list">
         <?php foreach ($medications as $med): ?>
             <article class="card item-card"
                      data-search="<?= $e($med->getName() . ' ' . $med->getActiveIngredient() . ' ' . $med->getLaboratory() . ' ' . $med->getCategoryName()) ?>">

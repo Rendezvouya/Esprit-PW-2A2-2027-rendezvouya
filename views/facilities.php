@@ -143,7 +143,7 @@ $hasActiveFilters = $filterType !== '' || $filterGov !== '' || $filterQuery !== 
         <a href="index.php?action=facilities" class="btn btn-outline">Voir tous les établissements</a>
     </div>
 <?php else: ?>
-    <div class="grid-3" id="facility-list">
+    <div class="grid-3 grid-cards" id="facility-list">
         <?php foreach ($facilities as $fac): ?>
             <?php
             $typeLabel = FacilityController::TYPES[$fac->getType()] ?? $fac->getType();

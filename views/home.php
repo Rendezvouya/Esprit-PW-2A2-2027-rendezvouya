@@ -273,7 +273,7 @@ $totalGovernorates = count($governorates);
         </div>
         <a href="index.php?action=directory" class="section-more">Voir tout l'annuaire <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
     </div>
-    <div class="grid-3">
+    <div class="grid-3 grid-home">
         <?php foreach ($doctors as $doc): ?>
             <article class="card doctor-preview-card">
                 <header class="doc-preview-top">

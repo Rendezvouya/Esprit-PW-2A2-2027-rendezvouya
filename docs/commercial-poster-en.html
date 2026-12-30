@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rendezvouya — A3 Commercial Poster | ESPRIT Bal des Projets 2026–2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --crimson-top: #4A0709;
+      --crimson-mid: #6E0D10;
+      --red: #C81E1E;
+      --ink: #0B1120;
+      --ink-2: #334155;
+      --muted: #64748B;
+      --line: #E2E8F0;
+      --paper: #FFFFFF;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    @page {
+      size: A3 portrait;
+      margin: 0;
+    }
+
+    html, body {
+      background: #CBD5E1;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .print-bar {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      z-index: 100;
+    }
+
+    .print-btn {
+      background: var(--ink);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 11px 22px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(11, 17, 32, 0.28);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .print-btn:hover {
+      background: var(--red);
+      transform: translateY(-1px);
+    }
+
+    /* Exact A3 Sheet (297mm x 420mm) */
+    .poster {
+      width: 297mm;
+      height: 420mm;
+      margin: 24px auto;
+      background: var(--paper);
+      box-shadow: 0 36px 100px rgba(15, 23, 42, 0.30);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ============================================================
+       TOP ZONE (~58%): FULL-BLEED CRIMSON BILLBOARD HERO
+       ============================================================ */
+    .hero-zone {
+      background: radial-gradient(circle at 50% 62%, #8A1115 0%, #57080B 65%, #3B0406 100%);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      flex: 0 0 244mm;
+    }
+
+    .hero-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13mm 16mm 0 16mm;
+      position: relative;
+      z-index: 3;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand img {
+      width: 46px;
+      height: 46px;
+      border-radius: 11px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .brand-name {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: #FFFFFF;
+    }
+
+    .brand-sub {
+      display: block;
+      margin-top: 3px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #FECACA;
+    }
+
+    .event-tag {
+      text-align: right;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      line-height: 1.5;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .event-tag strong {
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+
+    .hero-copy {
+      padding: 11mm 16mm 0 16mm;
+      text-align: center;
+      position: relative;
+      z-index: 3;
+    }
+
+    .hero-headline {
+      font-size: 74px;
+      font-weight: 800;
+      line-height: 0.96;
+      letter-spacing: -0.035em;
+      color: #FFFFFF;
+      text-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .hero-headline em {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-style: italic;
+      font-weight: 400;
+      color: #FEE2E2;
+      letter-spacing: -0.01em;
+    }
+
+    .hero-sub {
+      margin-top: 5mm;
+      font-size: 19px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.90);
+      letter-spacing: -0.01em;
+    }
+
+    .hero-artwork {
+      flex: 1;
+      position: relative;
+      margin-top: 3mm;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .hero-artwork::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 22mm;
+      background: linear-gradient(to bottom, #54080B 0%, rgba(84, 8, 11, 0) 100%);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .hero-artwork img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 45%;
+      display: block;
+    }
+
+    /* ============================================================
+       BOTTOM ZONE (~42%): CLEAN WHITE ACTION SHEET + OBSIDIAN QR
+       ============================================================ */
+    .body-zone {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10mm 16mm 9mm 16mm;
+      background: var(--paper);
+    }
+
+    /* 3-Meter Big Stats Strip */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8mm;
+      padding-bottom: 7mm;
+      border-bottom: 1.5px solid var(--ink);
+    }
+
+    .stat-block {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .stat-block strong {
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: var(--red);
+    }
+
+    .stat-block span {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    /* 2x2 Ultra-Scannable Poster Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7mm 12mm;
+      padding: 4mm 0;
+      flex: 1;
+      align-content: space-evenly;
+    }
+
+    .feat {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .feat-num {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-style: italic;
+      font-size: 32px;
+      line-height: 0.9;
+      color: var(--red);
+    }
+
+    .feat h2 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-bottom: 3px;
+      line-height: 1.15;
+    }
+
+    .feat p {
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--ink-2);
+    }
+
+    /* ============================================================
+       OBSIDIAN HIGH-CONVERSION QR FOOTER
+       ============================================================ */
+    .cta-footer {
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 10mm 16mm;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12mm;
+    }
+
+    .cta-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .cta-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #F87171;
+    }
+
+    .cta-url {
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: #FFFFFF;
+    }
+
+    .cta-url span {
+      color: #EF4444;
+    }
+
+    .cta-meta {
+      margin-top: 4px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #CBD5E1;
+    }
+
+    .cta-meta strong {
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+
+    .qr-badge {
+      background: #FFFFFF;
+      color: var(--ink);
+      border-radius: 14px;
+      padding: 12px 16px 12px 12px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+    }
+
+    .qr-badge svg {
+      width: 140px;
+      height: 140px;
+      display: block;
+    }
+
+    .qr-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .qr-copy strong {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .qr-copy span {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+      max-width: 125px;
+    }
+
+    .qr-copy .qr-pill {
+      display: inline-block;
+      margin-top: 4px;
+      align-self: flex-start;
+      background: var(--red);
+      color: #FFFFFF;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 5px;
+    }
+
+    body:target {
+      background: #FFFFFF;
+      overflow: hidden;
+    }
+
+    body:target .print-bar {
+      display: none !important;
+    }
+
+    body:target .poster {
+      margin: 0;
+      box-shadow: none;
+      width: 297mm;
+      height: 420mm;
+    }
+
+    @media print {
+      html, body {
+        background: #FFFFFF;
+      }
+      .print-bar {
+        display: none !important;
+      }
+      .poster {
+        margin: 0;
+        box-shadow: none;
+        width: 297mm;
+        height: 420mm;
+      }
+    }
+  </style>
+</head>
+<body id="export">
+  <div class="print-bar">
+    <button class="print-btn" type="button" onclick="window.print()">Print / Export A3 PDF</button>
+  </div>
+
+  <main class="poster">
+    <!-- TOP FULL-BLEED BILLBOARD HERO -->
+    <section class="hero-zone">
+      <header class="hero-header">
+        <div class="brand">
+          <img src="../assets/img/brand-icon.png" alt="Rendezvouya logo">
+          <div>
+            <div class="brand-name">Rendezvouya</div>
+            <span class="brand-sub">Digital Health · Tunisia</span>
+          </div>
+        </div>
+        <div class="event-tag">
+          <strong>ESPRIT — School of Engineering</strong><br>
+          Bal des Projets 2026–2027
+        </div>
+      </header>
+
+      <div class="hero-copy">
+        <h1 class="hero-headline">
+          A doctor in 60s.<br>
+          A pharmacy <em>at midnight</em>.
+        </h1>
+        <p class="hero-sub">Healthcare in Tunisia, all on one free website.</p>
+      </div>
+
+      <div class="hero-artwork">
+        <img src="poster-billboard-hero.jpg" alt="Rendezvouya — Digital health and 3D anatomy">
+      </div>
+    </section>
+
+    <!-- CLEAN WHITE 3-METER ACTION ZONE -->
+    <section class="body-zone">
+      <div class="stats-strip">
+        <div class="stat-block">
+          <strong>198</strong>
+          <span>Doctor profiles<br>in our demo</span>
+        </div>
+        <div class="stat-block">
+          <strong>24/24</strong>
+          <span>Tunisian governorates<br>covered</span>
+        </div>
+        <div class="stat-block">
+          <strong>100%</strong>
+          <span>Free<br>for patients</span>
+        </div>
+      </div>
+
+      <div class="features-grid">
+        <article class="feat">
+          <div class="feat-num">01</div>
+          <div>
+            <h2>Instant booking</h2>
+            <p>No endless phone calls. Live time slots and a printable summary.</p>
+          </div>
+        </article>
+
+        <article class="feat">
+          <div class="feat-num">02</div>
+          <div>
+            <h2>On-duty pharmacies</h2>
+            <p>Find pharmacies open day or night, and clinics near you.</p>
+          </div>
+        </article>
+
+        <article class="feat">
+          <div class="feat-num">03</div>
+          <div>
+            <h2>3D body &amp; AI guidance</h2>
+            <p>Click where it hurts to find out which specialist to see.</p>
+          </div>
+        </article>
+
+        <article class="feat">
+          <div class="feat-num">04</div>
+          <div>
+            <h2>Inclusive &amp; secure</h2>
+            <p>Live captions, CNAM estimates, drug interaction checks and a QR medical passport.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- OBSIDIAN HIGH-CONVERSION QR FOOTER -->
+    <footer class="cta-footer">
+      <div class="cta-left">
+        <div class="cta-kicker">Discover the project</div>
+        <div class="cta-url">github.com/<span>Rendezvouya</span></div>
+        <div class="cta-meta">
+          <strong>Free for patients</strong> · No download · SDG 3 &amp; SDG 10
+        </div>
+      </div>
+
+      <div class="qr-badge">
+        <svg viewBox="0 0 41 41" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="QR code: https://github.com/Rendezvouya/Esprit-PW-2A2-2027-rendezvouya">
+          <rect width="41" height="41" fill="#FFFFFF"/>
+          <path fill="#0B1120" d="M4,4h1v1h-1zM5,4h1v1h-1zM6,4h1v1h-1zM7,4h1v1h-1zM8,4h1v1h-1zM9,4h1v1h-1zM10,4h1v1h-1zM14,4h1v1h-1zM16,4h1v1h-1zM17,4h1v1h-1zM18,4h1v1h-1zM20,4h1v1h-1zM23,4h1v1h-1zM25,4h1v1h-1zM26,4h1v1h-1zM27,4h1v1h-1zM30,4h1v1h-1zM31,4h1v1h-1zM32,4h1v1h-1zM33,4h1v1h-1zM34,4h1v1h-1zM35,4h1v1h-1zM36,4h1v1h-1zM4,5h1v1h-1zM10,5h1v1h-1zM12,5h1v1h-1zM14,5h1v1h-1zM19,5h1v1h-1zM20,5h1v1h-1zM21,5h1v1h-1zM22,5h1v1h-1zM24,5h1v1h-1zM25,5h1v1h-1zM26,5h1v1h-1zM30,5h1v1h-1zM36,5h1v1h-1zM4,6h1v1h-1zM6,6h1v1h-1zM7,6h1v1h-1zM8,6h1v1h-1zM10,6h1v1h-1zM16,6h1v1h-1zM18,6h1v1h-1zM19,6h1v1h-1zM20,6h1v1h-1zM22,6h1v1h-1zM25,6h1v1h-1zM26,6h1v1h-1zM27,6h1v1h-1zM30,6h1v1h-1zM32,6h1v1h-1zM33,6h1v1h-1zM34,6h1v1h-1zM36,6h1v1h-1zM4,7h1v1h-1zM6,7h1v1h-1zM7,7h1v1h-1zM8,7h1v1h-1zM10,7h1v1h-1zM12,7h1v1h-1zM13,7h1v1h-1zM14,7h1v1h-1zM16,7h1v1h-1zM17,7h1v1h-1zM18,7h1v1h-1zM19,7h1v1h-1zM20,7h1v1h-1zM21,7h1v1h-1zM22,7h1v1h-1zM26,7h1v1h-1zM27,7h1v1h-1zM28,7h1v1h-1zM30,7h1v1h-1zM32,7h1v1h-1zM33,7h1v1h-1zM34,7h1v1h-1zM36,7h1v1h-1zM4,8h1v1h-1zM6,8h1v1h-1zM7,8h1v1h-1zM8,8h1v1h-1zM10,8h1v1h-1zM13,8h1v1h-1zM20,8h1v1h-1zM21,8h1v1h-1zM22,8h1v1h-1zM24,8h1v1h-1zM26,8h1v1h-1zM27,8h1v1h-1zM30,8h1v1h-1zM32,8h1v1h-1zM33,8h1v1h-1zM34,8h1v1h-1zM36,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM12,9h1v1h-1zM13,9h1v1h-1zM15,9h1v1h-1zM16,9h1v1h-1zM19,9h1v1h-1zM20,9h1v1h-1zM25,9h1v1h-1zM28,9h1v1h-1zM30,9h1v1h-1zM36,9h1v1h-1zM4,10h1v1h-1zM5,10h1v1h-1zM6,10h1v1h-1zM7,10h1v1h-1zM8,10h1v1h-1zM9,10h1v1h-1zM10,10h1v1h-1zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM26,10h1v1h-1zM28,10h1v1h-1zM30,10h1v1h-1zM31,10h1v1h-1zM32,10h1v1h-1zM33,10h1v1h-1zM34,10h1v1h-1zM35,10h1v1h-1zM36,10h1v1h-1zM13,11h1v1h-1zM14,11h1v1h-1zM15,11h1v1h-1zM18,11h1v1h-1zM20,11h1v1h-1zM23,11h1v1h-1zM25,11h1v1h-1zM26,11h1v1h-1zM27,11h1v1h-1zM4,12h1v1h-1zM5,12h1v1h-1zM6,12h1v1h-1zM7,12h1v1h-1zM8,12h1v1h-1zM10,12h1v1h-1zM11,12h1v1h-1zM12,12h1v1h-1zM13,12h1v1h-1zM15,12h1v1h-1zM21,12h1v1h-1zM22,12h1v1h-1zM24,12h1v1h-1zM26,12h1v1h-1zM29,12h1v1h-1zM31,12h1v1h-1zM33,12h1v1h-1zM35,12h1v1h-1zM4,13h1v1h-1zM5,13h1v1h-1zM6,13h1v1h-1zM7,13h1v1h-1zM9,13h1v1h-1zM11,13h1v1h-1zM12,13h1v1h-1zM14,13h1v1h-1zM16,13h1v1h-1zM17,13h1v1h-1zM20,13h1v1h-1zM23,13h1v1h-1zM25,13h1v1h-1zM27,13h1v1h-1zM30,13h1v1h-1zM34,13h1v1h-1zM35,13h1v1h-1zM36,13h1v1h-1zM4,14h1v1h-1zM7,14h1v1h-1zM8,14h1v1h-1zM9,14h1v1h-1zM10,14h1v1h-1zM12,14h1v1h-1zM14,14h1v1h-1zM17,14h1v1h-1zM18,14h1v1h-1zM19,14h1v1h-1zM21,14h1v1h-1zM22,14h1v1h-1zM24,14h1v1h-1zM25,14h1v1h-1zM28,14h1v1h-1zM31,14h1v1h-1zM32,14h1v1h-1zM33,14h1v1h-1zM35,14h1v1h-1zM4,15h1v1h-1zM5,15h1v1h-1zM11,15h1v1h-1zM16,15h1v1h-1zM17,15h1v1h-1zM20,15h1v1h-1zM22,15h1v1h-1zM24,15h1v1h-1zM25,15h1v1h-1zM26,15h1v1h-1zM27,15h1v1h-1zM28,15h1v1h-1zM29,15h1v1h-1zM30,15h1v1h-1zM32,15h1v1h-1zM34,15h1v1h-1zM5,16h1v1h-1zM8,16h1v1h-1zM10,16h1v1h-1zM11,16h1v1h-1zM13,16h1v1h-1zM14,16h1v1h-1zM16,16h1v1h-1zM18,16h1v1h-1zM19,16h1v1h-1zM20,16h1v1h-1zM21,16h1v1h-1zM22,16h1v1h-1zM23,16h1v1h-1zM27,16h1v1h-1zM29,16h1v1h-1zM31,16h1v1h-1zM32,16h1v1h-1zM33,16h1v1h-1zM7,17h1v1h-1zM8,17h1v1h-1zM11,17h1v1h-1zM12,17h1v1h-1zM20,17h1v1h-1zM23,17h1v1h-1zM27,17h1v1h-1zM30,17h1v1h-1zM31,17h1v1h-1zM35,17h1v1h-1zM36,17h1v1h-1zM4,18h1v1h-1zM5,18h1v1h-1zM10,18h1v1h-1zM11,18h1v1h-1zM12,18h1v1h-1zM14,18h1v1h-1zM15,18h1v1h-1zM16,18h1v1h-1zM19,18h1v1h-1zM22,18h1v1h-1zM24,18h1v1h-1zM26,18h1v1h-1zM29,18h1v1h-1zM30,18h1v1h-1zM31,18h1v1h-1zM32,18h1v1h-1zM35,18h1v1h-1zM4,19h1v1h-1zM5,19h1v1h-1zM7,19h1v1h-1zM11,19h1v1h-1zM12,19h1v1h-1zM13,19h1v1h-1zM14,19h1v1h-1zM15,19h1v1h-1zM18,19h1v1h-1zM22,19h1v1h-1zM23,19h1v1h-1zM24,19h1v1h-1zM25,19h1v1h-1zM26,19h1v1h-1zM29,19h1v1h-1zM30,19h1v1h-1zM31,19h1v1h-1zM34,19h1v1h-1zM4,20h1v1h-1zM7,20h1v1h-1zM8,20h1v1h-1zM9,20h1v1h-1zM10,20h1v1h-1zM11,20h1v1h-1zM13,20h1v1h-1zM15,20h1v1h-1zM20,20h1v1h-1zM21,20h1v1h-1zM22,20h1v1h-1zM24,20h1v1h-1zM25,20h1v1h-1zM26,20h1v1h-1zM28,20h1v1h-1zM29,20h1v1h-1zM31,20h1v1h-1zM32,20h1v1h-1zM35,20h1v1h-1zM4,21h1v1h-1zM5,21h1v1h-1zM6,21h1v1h-1zM7,21h1v1h-1zM9,21h1v1h-1zM12,21h1v1h-1zM13,21h1v1h-1zM14,21h1v1h-1zM16,21h1v1h-1zM17,21h1v1h-1zM18,21h1v1h-1zM20,21h1v1h-1zM24,21h1v1h-1zM25,21h1v1h-1zM27,21h1v1h-1zM30,21h1v1h-1zM33,21h1v1h-1zM35,21h1v1h-1zM36,21h1v1h-1zM7,22h1v1h-1zM8,22h1v1h-1zM10,22h1v1h-1zM11,22h1v1h-1zM12,22h1v1h-1zM14,22h1v1h-1zM17,22h1v1h-1zM18,22h1v1h-1zM19,22h1v1h-1zM20,22h1v1h-1zM21,22h1v1h-1zM22,22h1v1h-1zM25,22h1v1h-1zM26,22h1v1h-1zM28,22h1v1h-1zM29,22h1v1h-1zM30,22h1v1h-1zM33,22h1v1h-1zM35,22h1v1h-1zM4,23h1v1h-1zM6,23h1v1h-1zM8,23h1v1h-1zM11,23h1v1h-1zM13,23h1v1h-1zM14,23h1v1h-1zM16,23h1v1h-1zM17,23h1v1h-1zM19,23h1v1h-1zM20,23h1v1h-1zM22,23h1v1h-1zM25,23h1v1h-1zM26,23h1v1h-1zM29,23h1v1h-1zM34,23h1v1h-1zM4,24h1v1h-1zM5,24h1v1h-1zM8,24h1v1h-1zM9,24h1v1h-1zM10,24h1v1h-1zM11,24h1v1h-1zM13,24h1v1h-1zM14,24h1v1h-1zM16,24h1v1h-1zM18,24h1v1h-1zM19,24h1v1h-1zM21,24h1v1h-1zM22,24h1v1h-1zM24,24h1v1h-1zM26,24h1v1h-1zM28,24h1v1h-1zM32,24h1v1h-1zM35,24h1v1h-1zM4,25h1v1h-1zM6,25h1v1h-1zM7,25h1v1h-1zM13,25h1v1h-1zM20,25h1v1h-1zM24,25h1v1h-1zM25,25h1v1h-1zM26,25h1v1h-1zM27,25h1v1h-1zM30,25h1v1h-1zM33,25h1v1h-1zM35,25h1v1h-1zM36,25h1v1h-1zM4,26h1v1h-1zM8,26h1v1h-1zM9,26h1v1h-1zM10,26h1v1h-1zM11,26h1v1h-1zM12,26h1v1h-1zM13,26h1v1h-1zM14,26h1v1h-1zM15,26h1v1h-1zM16,26h1v1h-1zM19,26h1v1h-1zM21,26h1v1h-1zM24,26h1v1h-1zM28,26h1v1h-1zM29,26h1v1h-1zM30,26h1v1h-1zM31,26h1v1h-1zM33,26h1v1h-1zM35,26h1v1h-1zM4,27h1v1h-1zM6,27h1v1h-1zM8,27h1v1h-1zM11,27h1v1h-1zM13,27h1v1h-1zM15,27h1v1h-1zM18,27h1v1h-1zM19,27h1v1h-1zM20,27h1v1h-1zM24,27h1v1h-1zM25,27h1v1h-1zM26,27h1v1h-1zM27,27h1v1h-1zM29,27h1v1h-1zM30,27h1v1h-1zM31,27h1v1h-1zM32,27h1v1h-1zM33,27h1v1h-1zM34,27h1v1h-1zM4,28h1v1h-1zM5,28h1v1h-1zM7,28h1v1h-1zM8,28h1v1h-1zM9,28h1v1h-1zM10,28h1v1h-1zM12,28h1v1h-1zM13,28h1v1h-1zM15,28h1v1h-1zM19,28h1v1h-1zM21,28h1v1h-1zM22,28h1v1h-1zM23,28h1v1h-1zM26,28h1v1h-1zM27,28h1v1h-1zM28,28h1v1h-1zM29,28h1v1h-1zM30,28h1v1h-1zM31,28h1v1h-1zM32,28h1v1h-1zM36,28h1v1h-1zM12,29h1v1h-1zM16,29h1v1h-1zM17,29h1v1h-1zM18,29h1v1h-1zM20,29h1v1h-1zM21,29h1v1h-1zM22,29h1v1h-1zM23,29h1v1h-1zM25,29h1v1h-1zM26,29h1v1h-1zM28,29h1v1h-1zM32,29h1v1h-1zM33,29h1v1h-1zM34,29h1v1h-1zM36,29h1v1h-1zM4,30h1v1h-1zM5,30h1v1h-1zM6,30h1v1h-1zM7,30h1v1h-1zM8,30h1v1h-1zM9,30h1v1h-1zM10,30h1v1h-1zM12,30h1v1h-1zM13,30h1v1h-1zM14,30h1v1h-1zM17,30h1v1h-1zM18,30h1v1h-1zM19,30h1v1h-1zM25,30h1v1h-1zM27,30h1v1h-1zM28,30h1v1h-1zM30,30h1v1h-1zM32,30h1v1h-1zM33,30h1v1h-1zM35,30h1v1h-1zM4,31h1v1h-1zM10,31h1v1h-1zM13,31h1v1h-1zM16,31h1v1h-1zM17,31h1v1h-1zM20,31h1v1h-1zM24,31h1v1h-1zM25,31h1v1h-1zM27,31h1v1h-1zM28,31h1v1h-1zM32,31h1v1h-1zM33,31h1v1h-1zM34,31h1v1h-1zM35,31h1v1h-1zM4,32h1v1h-1zM6,32h1v1h-1zM7,32h1v1h-1zM8,32h1v1h-1zM10,32h1v1h-1zM12,32h1v1h-1zM16,32h1v1h-1zM18,32h1v1h-1zM21,32h1v1h-1zM24,32h1v1h-1zM26,32h1v1h-1zM28,32h1v1h-1zM29,32h1v1h-1zM30,32h1v1h-1zM31,32h1v1h-1zM32,32h1v1h-1zM35,32h1v1h-1zM36,32h1v1h-1zM4,33h1v1h-1zM6,33h1v1h-1zM7,33h1v1h-1zM8,33h1v1h-1zM10,33h1v1h-1zM12,33h1v1h-1zM20,33h1v1h-1zM23,33h1v1h-1zM24,33h1v1h-1zM25,33h1v1h-1zM26,33h1v1h-1zM27,33h1v1h-1zM28,33h1v1h-1zM29,33h1v1h-1zM31,33h1v1h-1zM32,33h1v1h-1zM35,33h1v1h-1zM36,33h1v1h-1zM4,34h1v1h-1zM6,34h1v1h-1zM7,34h1v1h-1zM8,34h1v1h-1zM10,34h1v1h-1zM12,34h1v1h-1zM13,34h1v1h-1zM15,34h1v1h-1zM16,34h1v1h-1zM19,34h1v1h-1zM20,34h1v1h-1zM21,34h1v1h-1zM22,34h1v1h-1zM24,34h1v1h-1zM27,34h1v1h-1zM28,34h1v1h-1zM29,34h1v1h-1zM33,34h1v1h-1zM34,34h1v1h-1zM4,35h1v1h-1zM10,35h1v1h-1zM12,35h1v1h-1zM13,35h1v1h-1zM15,35h1v1h-1zM18,35h1v1h-1zM19,35h1v1h-1zM20,35h1v1h-1zM22,35h1v1h-1zM25,35h1v1h-1zM31,35h1v1h-1zM33,35h1v1h-1zM34,35h1v1h-1zM4,36h1v1h-1zM5,36h1v1h-1zM6,36h1v1h-1zM7,36h1v1h-1zM8,36h1v1h-1zM9,36h1v1h-1zM10,36h1v1h-1zM12,36h1v1h-1zM13,36h1v1h-1zM14,36h1v1h-1zM15,36h1v1h-1zM19,36h1v1h-1zM21,36h1v1h-1zM23,36h1v1h-1zM26,36h1v1h-1zM27,36h1v1h-1zM28,36h1v1h-1zM30,36h1v1h-1zM33,36h1v1h-1zM35,36h1v1h-1z"/>
+        </svg>
+        <div class="qr-copy">
+          <strong>Scan to<br>explore</strong>
+          <span>Source code and documentation</span>
+          <span class="qr-pill">On GitHub</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

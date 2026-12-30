@@ -118,7 +118,7 @@ $govQuery = $filterGov !== '' ? '&governorate=' . urlencode($filterGov) : '';
         <a href="index.php?action=pharmacies&when=<?= $e($when) ?>" class="btn btn-outline">Voir tous les gouvernorats</a>
     </div>
 <?php else: ?>
-    <div class="grid-3" id="pharmacies-cards-grid">
+    <div class="grid-3 grid-cards" id="pharmacies-cards-grid">
         <?php foreach ($duties as $duty): ?>
             <?php
             $isNight   = $duty->getDutyType() === 'nuit';
