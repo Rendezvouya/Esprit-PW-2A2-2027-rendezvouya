@@ -680,14 +680,18 @@ switch ($action) {
     case 'store':
         $auth->requireAuth();
         $catId = (int) ($_GET['category'] ?? 0);
+        $storeSearch = mb_substr($getText('q'), 0, 100);
+        $storeSort = isset(FrontController::PRODUCT_SORTS[$getText('sort')]) ? $getText('sort') : '';
         $front->render('store', [
             'pageTitle'        => 'Parapharmacie & Paiement — Rendezvouya',
             'currentPage'      => 'store',
             'csrfToken'        => $csrfToken,
             'cartCount'        => $cartCount,
             'categories'       => $front->getCategories(),
-            'products'         => $front->getProducts($catId),
+            'products'         => $front->getProducts($catId, $storeSearch, $storeSort),
             'selectedCategory' => $catId,
+            'search'           => $storeSearch,
+            'sort'             => $storeSort,
             'cart'             => $front->getCartSummary(),
             'orders'           => $front->getUserOrders((int) $_SESSION['user_id']),
             'pharmacies'       => $facilities->searchFacilities('pharmacy', '', '', []),
@@ -903,7 +907,7 @@ switch ($action) {
     case 'admin_product_update':
         $auth->requireRole('admin');
         if ($method === 'POST') {
-            $res = $admin->updateProduct($_POST);
+            $res = $admin->updateProduct($_POST, $_FILES);
             $redirectWithFlash($res['success'] ? 'index.php?action=admin_space&tab=store' : 'index.php?action=admin_space&tab=store&edit_product=' . (int) ($_POST['product_id'] ?? 0), $res);
         }
         header('Location: index.php?action=admin_space&tab=store');
@@ -977,7 +981,7 @@ switch ($action) {
     case 'admin_product_create':
         $auth->requireRole('admin');
         if ($method === 'POST') {
-            $res = $admin->createProduct($_POST);
+            $res = $admin->createProduct($_POST, $_FILES);
             $redirectWithFlash('index.php?action=admin_space&tab=store', $res);
         }
         header('Location: index.php?action=admin_space&tab=store');

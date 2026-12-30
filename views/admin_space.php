@@ -687,6 +687,7 @@ $flashSuccess = $flashSuccess ?? '';
             <table>
                 <thead>
                     <tr>
+                        <th scope="col">Photo</th>
                         <th scope="col">Produit</th>
                         <th scope="col">Catégorie</th>
                         <th scope="col">Prix</th>
@@ -697,6 +698,7 @@ $flashSuccess = $flashSuccess ?? '';
                 <tbody id="f-prod-rows">
                     <?php foreach ($products as $prod): ?>
                         <tr data-search="<?= $e($prod->getName() . ' ' . $prod->getSku() . ' ' . $prod->getCategoryName()) ?>">
+                            <td data-label="Photo"><?php if ($prod->getImage() !== ''): ?><img src="<?= $e($prod->getImage()) ?>" alt="" width="48" height="48" loading="lazy" style="object-fit:contain;background:#fff;"><?php else: ?><span class="muted">Aucune</span><?php endif; ?></td>
                             <th scope="row"><?= $e($prod->getName()) ?><br><small class="muted"><?= $e($prod->getSku()) ?></small></th>
                             <td data-label="Catégorie"><?= $e($prod->getCategoryName()) ?></td>
                             <td data-label="Prix"><?= number_format($prod->getPriceTnd(), 2) ?> TND</td>

@@ -12,7 +12,8 @@ declare(strict_types=1);
  * 4. Base sans `order_items`        -> importe seulement la partie MODULE PANIER
  * 5. Base sans `owner_id`           -> importe à partir de la partie MODULE OFFRES
  * 6. Base sans `login_attempts`     -> importe seulement la partie MODULE COMPLEMENTS
- * 7. Base à jour                    -> ne fait rien
+ * 7. Base sans `products.image`     -> importe seulement la partie MODULE PHOTOS PRODUITS
+ * 8. Base à jour                    -> ne fait rien
  */
 require_once __DIR__ . '/database.php';
 
@@ -21,6 +22,7 @@ const PRO_MARKER = '-- [MODULES PRO]';
 const CART_MARKER = '-- [MODULE PANIER]';
 const OFFERS_MARKER = '-- [MODULE OFFRES]';
 const EXTRAS_MARKER = '-- [MODULE COMPLEMENTS]';
+const PHOTOS_MARKER = '-- [MODULE PHOTOS PRODUITS]';
 
 try {
     $pdo = Database::getConnexion();
@@ -45,6 +47,9 @@ try {
     } elseif (!$hasTable('login_attempts')) {
         echo "[auto_seed] Base existante : ajout des spécialités et de la limite de connexion...\n";
         $scripts = [(string) strstr($schema, EXTRAS_MARKER)];
+    } elseif (!$pdo->query("SHOW COLUMNS FROM products LIKE 'image'")->fetchColumn()) {
+        echo "[auto_seed] Base existante : ajout des photos de produits...\n";
+        $scripts = [(string) strstr($schema, PHOTOS_MARKER)];
     } else {
         echo "[auto_seed] Base déjà à jour.\n";
         exit(0);
@@ -59,7 +64,7 @@ try {
         $pdo->exec($sql);
     }
 
-    if (!$hasTable('login_attempts')) { // dernière table de database.sql
+    if (!$pdo->query("SHOW COLUMNS FROM products LIKE 'image'")->fetchColumn()) { // dernière partie de database.sql
         throw new RuntimeException('import incomplet, vérifiez database.sql');
     }
     echo "[auto_seed] Import terminé.\n";

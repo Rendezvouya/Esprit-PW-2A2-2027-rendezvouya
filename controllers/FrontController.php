@@ -22,6 +22,14 @@ require_once __DIR__ . '/AuthController.php';
  */
 class FrontController extends Controller
 {
+    /** Tris de la parapharmacie : valeur de l'URL => [libellé, ORDER BY]. */
+    public const PRODUCT_SORTS = [
+        ''           => ['Ordre du catalogue', 'p.id ASC'],
+        'price_asc'  => ['Prix croissant', 'p.price_tnd ASC, p.id ASC'],
+        'price_desc' => ['Prix décroissant', 'p.price_tnd DESC, p.id ASC'],
+        'name_asc'   => ['Nom (A à Z)', 'p.name ASC, p.id ASC'],
+    ];
+
     private PDO $db;
     private AuthController $auth;
 
@@ -1080,18 +1088,27 @@ class FrontController extends Controller
     /**
      * @return ProductModel[]
      */
-    public function getProducts(int $categoryId = 0): array
+    public function getProducts(int $categoryId = 0, string $search = '', string $sort = ''): array
     {
         $sql = 'SELECT p.*, c.name AS category_name
                 FROM products p
                 JOIN product_categories c ON p.category_id = c.id';
+        $where = [];
         $params = [];
 
         if ($categoryId > 0) {
-            $sql .= ' WHERE p.category_id = :cat_id';
+            $where[] = 'p.category_id = :cat_id';
             $params[':cat_id'] = $categoryId;
         }
-        $sql .= ' ORDER BY p.id ASC';
+        if ($search !== '') {
+            $where[] = '(p.name LIKE :q1 OR p.description LIKE :q2 OR p.sku LIKE :q3)';
+            // % et _ sont cherchés comme du texte, pas comme des jokers SQL
+            $like = '%' . addcslashes($search, '%_\\') . '%';
+            $params += [':q1' => $like, ':q2' => $like, ':q3' => $like];
+        }
+        $sql .= $where === [] ? '' : ' WHERE ' . implode(' AND ', $where);
+        // Liste blanche : le texte de l'URL n'entre jamais dans la requête SQL
+        $sql .= ' ORDER BY ' . (self::PRODUCT_SORTS[$sort] ?? self::PRODUCT_SORTS[''])[1];
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);

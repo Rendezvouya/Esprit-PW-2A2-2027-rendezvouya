@@ -189,7 +189,7 @@ classDiagram
         +deleteOffer(int $offerId, UserModel $actor) array
         +bookAppointmentByAdmin(int $adminId, array $post) array
         +updateAppointmentByAdmin(int $appointmentId, int $adminId, array $post) array
-        +getProducts(int $categoryId) ProductModel[]
+        +getProducts(int $categoryId, string $search, string $sort) ProductModel[]
         +addToCart(int $productId, int $qty) array
         +updateCartQty(int $productId, int $qty) array
         +getDeliveryFee(float $subtotal, string $paymentMethod)$ float
@@ -212,8 +212,8 @@ classDiagram
         +createCategory(array $post) array
         +updateCategory(int $id, array $post) array
         +deleteCategory(int $id) array
-        +createProduct(array $post) array
-        +updateProduct(array $post) array
+        +createProduct(array $post, array $files) array
+        +updateProduct(array $post, array $files) array
         +deleteProduct(int $id) array
         +createOrder(array $post) array
         +updateOrder(int $id, array $post) array
@@ -286,6 +286,7 @@ classDiagram
         -float $priceTnd
         -int $stock
         -bool $cnamReimbursable
+        -string $image
         +fromArray(array $row)$ ProductModel
     }
 

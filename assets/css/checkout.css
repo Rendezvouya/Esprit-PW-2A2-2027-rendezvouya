@@ -5,6 +5,25 @@
 .co-title:focus { outline: none; } /* focus posé par le script au changement d'étape */
 
 .co-product { display: flex; gap: 1rem; align-items: flex-start; justify-content: space-between; }
+.co-product-text { flex: 1 1 auto; min-width: 0; }
+.co-photo {
+    display: grid;
+    flex: 0 0 110px;
+    place-items: center;
+    height: 110px;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 1.75rem;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+.co-photo img { width: 100%; height: 100%; padding: 0.35rem; object-fit: contain; }
+@media (max-width: 560px) {
+    .co-product { flex-wrap: wrap; }
+    .co-photo { flex-basis: 84px; height: 84px; }
+    .co-product-text { flex-basis: calc(100% - 84px - 1rem); }
+}
 .co-product h3 { margin: 0 0 0.4rem; }
 .co-product p { margin: 0.5rem 0 0; font-size: 0.88rem; }
 .co-product .price-tag { white-space: nowrap; }

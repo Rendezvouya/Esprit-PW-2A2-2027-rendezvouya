@@ -688,7 +688,7 @@ SET o.owner_id = owners.id;
 -- ============================================================================
 -- [MODULE COMPLEMENTS] Spécialités sans médecin et limite de connexion, importable seul
 -- sur une base existante (voir config/auto_seed.php).
--- login_attempts reste la dernière table : sa présence indique que cette partie est importée.
+-- La présence de login_attempts indique que cette partie est importée.
 -- ============================================================================
 -- Un médecin fictif pour chaque spécialité du catalogue qui n'en avait pas.
 -- Les identifiants 28 à 190 sont réservés à database_doctors_seed.sql.
@@ -714,3 +714,16 @@ CREATE TABLE IF NOT EXISTS `login_attempts` (
   PRIMARY KEY (`id`),
   KEY `idx_attempt_key` (`attempt_key`, `attempted_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- [MODULE PHOTOS PRODUITS] Photo de chaque produit, importable seul sur une base
+-- existante (voir config/auto_seed.php). Doit rester la dernière partie du fichier :
+-- la colonne products.image indique que tout est importé.
+-- ============================================================================
+ALTER TABLE `products`
+  ADD COLUMN `image` VARCHAR(255) NOT NULL DEFAULT '' AFTER `description`;
+
+UPDATE `products` SET `image` = 'assets/img/products/tensiometre-omron-m2.webp' WHERE `sku` = 'RDV-TEN-01';
+UPDATE `products` SET `image` = 'assets/img/products/oxymetre-de-pouls.webp' WHERE `sku` = 'RDV-OXY-02';
+UPDATE `products` SET `image` = 'assets/img/products/nebuliseur.webp' WHERE `sku` = 'RDV-NEB-03';
+UPDATE `products` SET `image` = 'assets/img/products/trousse-premiers-secours.png' WHERE `sku` = 'RDV-SEC-04';

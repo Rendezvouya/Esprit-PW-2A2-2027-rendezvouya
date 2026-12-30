@@ -1137,7 +1137,7 @@ class AuthController extends Controller
     // UPLOAD SECURISE D'IMAGES (PHOTO DE PROFIL & CERTIFICATS MEDECIN)
     // ------------------------------------------------------------------------
 
-    private function handleImageUpload(array $file, string $subDir, array &$errors): ?string
+    public function handleImageUpload(array $file, string $subDir, array &$errors): ?string
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             $errors[] = 'Erreur lors du téléversement du fichier image.';

@@ -630,48 +630,76 @@ class AdminController extends Controller
         return [$values, $errors];
     }
 
-    public function createProduct(array $post): array
+    /** Photo envoyée avec le formulaire : son chemin, ou null si aucun fichier n'est choisi. */
+    private function readProductImage(array $files, array &$errors): ?string
+    {
+        $file = $files['image'] ?? null;
+        if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+        return $this->auth->handleImageUpload($file, 'products', $errors);
+    }
+
+    /** Efface une photo envoyée par l'admin. Les photos de démonstration (assets/) sont gardées. */
+    private function deleteProductImage(string $path): void
+    {
+        if (preg_match('#^uploads/products/[a-z0-9]+\.(jpg|png|webp)$#', $path) === 1) {
+            @unlink(__DIR__ . '/../' . $path);
+        }
+    }
+
+    public function createProduct(array $post, array $files = []): array
     {
         $this->auth->requireRole('admin');
         [$values, $errors] = $this->readProduct($post);
+        $image = empty($errors) ? $this->readProductImage($files, $errors) : null;
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
         }
 
         try {
             $this->db->prepare(
-                'INSERT INTO products (category_id, name, sku, price_tnd, stock, cnam_reimbursable, description)
-                 VALUES (:cat, :name, :sku, :price, :stock, :cnam, :desc)'
-            )->execute($values);
+                'INSERT INTO products (category_id, name, sku, price_tnd, stock, cnam_reimbursable, description, image)
+                 VALUES (:cat, :name, :sku, :price, :stock, :cnam, :desc, :image)'
+            )->execute($values + [':image' => (string) $image]);
         } catch (PDOException $e) {
+            $this->deleteProductImage((string) $image);
             return ['success' => false, 'errors' => ['sku' => 'Ce SKU existe déjà ou la catégorie est invalide.']];
         }
         return ['success' => true, 'message' => "Produit médical « {$values[':name']} » ajouté au catalogue."];
     }
 
-    public function updateProduct(array $post): array
+    public function updateProduct(array $post, array $files = []): array
     {
         $this->auth->requireRole('admin');
         $id = (int) ($post['product_id'] ?? 0);
-        $find = $this->db->prepare('SELECT id FROM products WHERE id = :id');
+        $find = $this->db->prepare('SELECT image FROM products WHERE id = :id');
         $find->execute([':id' => $id]);
-        if ($find->fetchColumn() === false) {
+        $oldImage = $find->fetchColumn();
+        if ($oldImage === false) {
             return ['success' => false, 'errors' => ['Produit introuvable.']];
         }
         [$values, $errors] = $this->readProduct($post);
+        $newImage = empty($errors) ? $this->readProductImage($files, $errors) : null;
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
         }
 
+        // Nouvelle photo, sinon retrait demandé, sinon photo actuelle
+        $image = $newImage ?? (isset($post['remove_image']) ? '' : (string) $oldImage);
         try {
             $this->db->prepare(
                 'UPDATE products
                  SET category_id = :cat, name = :name, sku = :sku, price_tnd = :price, stock = :stock,
-                     cnam_reimbursable = :cnam, description = :desc
+                     cnam_reimbursable = :cnam, description = :desc, image = :image
                  WHERE id = :id'
-            )->execute($values + [':id' => $id]);
+            )->execute($values + [':id' => $id, ':image' => $image]);
         } catch (PDOException $e) {
+            $this->deleteProductImage((string) $newImage);
             return ['success' => false, 'errors' => ['sku' => 'Ce SKU existe déjà ou la catégorie est invalide.']];
+        }
+        if ($image !== $oldImage) {
+            $this->deleteProductImage((string) $oldImage);
         }
         return ['success' => true, 'message' => "Produit « {$values[':name']} » modifié."];
     }
@@ -679,8 +707,13 @@ class AdminController extends Controller
     public function deleteProduct(int $id): array
     {
         $this->auth->requireRole('admin');
+        $find = $this->db->prepare('SELECT image FROM products WHERE id = :id');
+        $find->execute([':id' => $id]);
+        $image = (string) $find->fetchColumn();
+
         $stmt = $this->db->prepare('DELETE FROM products WHERE id = :id');
         $stmt->execute([':id' => $id]);
+        $this->deleteProductImage($image);
         return ['success' => true, 'message' => "Produit #{$id} supprimé."];
     }
 
