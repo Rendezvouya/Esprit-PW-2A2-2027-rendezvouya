@@ -1,8 +1,10 @@
 <?php
 /**
  * Tableau « Mes commandes » (parapharmacie et espace patient).
- * Variables attendues : OrderModel[] $orders, Closure $e, string $csrfToken
+ * Variables attendues : array $orderPager (orders, total, page, pages), Closure $e, string $csrfToken,
+ * string $ordersUrl : adresse de la page, sans le numéro de page
  */
+$orders = $orderPager['orders'];
 ?>
 <?php if (empty($orders)): ?>
     <p class="muted">Aucune commande passée pour le moment.</p>
@@ -52,4 +54,10 @@
             </tbody>
         </table>
     </div>
+    <?php
+    $pager = $orderPager;
+    $pagerNoun = 'commandes';
+    $pagerUrl = static fn (int $page): string => $ordersUrl . '&orders_page=' . $page . '#mes-commandes';
+    require __DIR__ . '/pager.php';
+    ?>
 <?php endif; ?>

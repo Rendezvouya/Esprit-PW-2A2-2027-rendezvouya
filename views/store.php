@@ -2,7 +2,7 @@
 $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8');
 /** @var ProductModel[] $products */
 /** @var ProductCategoryModel[] $categories */
-/** @var OrderModel[] $orders */
+/** @var array $orderPager Page de commandes, voir OrderController::getOrderPage() */
 /** @var FacilityModel[] $pharmacies */
 /** @var UserModel|null $user */
 $categories = $categories ?? [];
@@ -21,7 +21,7 @@ $categoryUrl = static fn (int $id): string => $e('index.php?' . http_build_query
 $cart = $cart ?? ['items' => [], 'total' => 0.0, 'count' => 0];
 $cartNotices = $cartNotices ?? [];
 $cartQty = array_column($cart['items'], 'qty', 'id'); // produit => quantité déjà dans le panier
-$orders = $orders ?? [];
+$ordersUrl = 'index.php?action=store';
 $pharmacies = $pharmacies ?? [];
 $govs = $governorates ?? [];
 $errors = $errors ?? [];
@@ -332,7 +332,7 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
     </section>
 </div>
 
-<section class="card">
+<section class="card" id="mes-commandes">
     <h2>Mes commandes</h2>
     <?php require __DIR__ . '/includes/orders_table.php'; ?>
 </section>

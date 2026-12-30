@@ -96,9 +96,6 @@ class AdminController extends Controller
         )->fetchAll();
         $products = array_map(static fn (array $r): ProductModel => ProductModel::fromArray($r), $prodRows);
 
-        $orderRows = $this->db->query('SELECT * FROM orders ORDER BY id DESC')->fetchAll();
-        $orders = array_map(static fn (array $r): OrderModel => OrderModel::fromArray($r), $orderRows);
-
         $categoryRows = $this->db->query('SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id) AS product_count FROM product_categories c ORDER BY c.id ASC')->fetchAll();
         $categories = array_map(static fn (array $r): ProductCategoryModel => ProductCategoryModel::fromArray($r), $categoryRows);
 
@@ -120,7 +117,7 @@ class AdminController extends Controller
                 'patients'      => $this->auth->countByRole('user'),
                 'clinics'       => $this->auth->countByRole('clinic'),
                 'appointments'  => array_sum($analytics['statuses']),
-                'orders'        => count($orders),
+                'orders'        => (int) $this->db->query('SELECT COUNT(*) FROM orders')->fetchColumn(),
             ],
             'users'        => $users,
             'doctorList'   => $search === '' && $roleFilter === '' ? $users : $this->auth->getAllUsers('', 'doctor'),
@@ -128,7 +125,6 @@ class AdminController extends Controller
             'offers'       => $offers,
             'candidatures' => $candidatures,
             'products'     => $products,
-            'orders'       => $orders,
             'categories'   => $categories,
             'certificates' => $certificates,
         ];

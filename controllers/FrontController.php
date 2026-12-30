@@ -1540,21 +1540,6 @@ class FrontController extends Controller
         return array_map(static fn (array $row): OrderLineModel => OrderLineModel::fromArray($row), $stmt->fetchAll());
     }
 
-    /**
-     * @return OrderModel[]
-     */
-    public function getUserOrders(int $userId): array
-    {
-        $stmt = $this->db->prepare('SELECT * FROM orders WHERE user_id = :uid ORDER BY id DESC');
-        $stmt->execute([':uid' => $userId]);
-
-        $orders = [];
-        foreach ($stmt->fetchAll() as $row) {
-            $orders[] = OrderModel::fromArray($row);
-        }
-        return $orders;
-    }
-
     // ------------------------------------------------------------------------
     // MODULE 6 : CHAT IA ORIENTATION SYMPTOMES -> MEDECIN + SECRETAIRE IA
     // ------------------------------------------------------------------------

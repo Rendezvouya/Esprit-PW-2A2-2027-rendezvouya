@@ -11,8 +11,7 @@ $offers = $offers ?? [];
 $candidatures = $candidatures ?? [];
 /** @var ProductModel[] $products */
 $products = $products ?? [];
-/** @var OrderModel[] $orders */
-$orders = $orders ?? [];
+/** @var array|null $orderPager Page de commandes, voir OrderController::getOrderPage() */
 /** @var ProductCategoryModel[] $categories */
 $categories = $categories ?? [];
 $certificates = $certificates ?? [];
@@ -81,7 +80,7 @@ $flashSuccess = $flashSuccess ?? '';
     <a href="index.php?action=admin_space&tab=certificates" class="admin-tab <?= $activeTab === 'certificates' ? 'active' : '' ?>">Diplômes (<?= count($certificates) ?>)</a>
     <a href="index.php?action=admin_space&tab=rdv" class="admin-tab <?= $activeTab === 'rdv' ? 'active' : '' ?>">Rendez-vous (<?= (int) $stats['appointments'] ?>)</a>
     <a href="index.php?action=admin_space&tab=clinics" class="admin-tab <?= $activeTab === 'clinics' ? 'active' : '' ?>">Cliniques &amp; Offres (<?= count($candidatures) ?>)</a>
-    <a href="index.php?action=admin_space&tab=store" class="admin-tab <?= $activeTab === 'store' ? 'active' : '' ?>">Produits &amp; Commandes (<?= count($orders) ?>)</a>
+    <a href="index.php?action=admin_space&tab=store" class="admin-tab <?= $activeTab === 'store' ? 'active' : '' ?>">Produits &amp; Commandes (<?= (int) $stats['orders'] ?>)</a>
 </div>
 
 <?php if ($activeTab === 'analytics'): ?>
@@ -757,12 +756,20 @@ $flashSuccess = $flashSuccess ?? '';
 
     <?php require __DIR__ . '/partials/admin_order_form.php'; ?>
 
-    <section class="admin-card">
-        <div class="admin-card-header"><h2>Commandes clients (<?= count($orders) ?>)</h2>
-            <div style="max-width:260px;width:100%;">
-                <label for="f-ord" class="visually-hidden">Filtrer le tableau</label>
-                <input type="search" id="f-ord" data-live-filter="#f-ord-rows" placeholder="Client, article...">
-            </div>
+    <section class="admin-card" id="commandes">
+        <div class="admin-card-header"><h2>Commandes clients (<?= $orderPager['total'] ?>)</h2>
+            <form method="GET" action="index.php#commandes" role="search" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                <input type="hidden" name="action" value="admin_space">
+                <input type="hidden" name="tab" value="store">
+                <input type="search" name="order_q" value="<?= $e($orderSearch) ?>" maxlength="100" placeholder="CMD-000042, client, téléphone, article..." aria-label="Rechercher une commande" style="width:auto;flex:1 1 220px;">
+                <select name="order_status" aria-label="Statut" style="width:auto;">
+                    <option value="">Tous les statuts</option>
+                    <?php foreach (FrontController::ORDER_STATUSES as $value => [$label]): ?>
+                        <option value="<?= $value ?>" <?= $orderStatus === $value ? 'selected' : '' ?>><?= $e($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button type="submit" class="btn btn-outline btn-sm">Rechercher</button>
+            </form>
         </div>
         <div tabindex="0" role="region" aria-label="Tableau des commandes" class="table-wrapper">
             <table>
@@ -775,12 +782,15 @@ $flashSuccess = $flashSuccess ?? '';
                         <th scope="col">Mettre à jour</th>
                     </tr>
                 </thead>
-                <tbody id="f-ord-rows">
-                    <?php foreach ($orders as $ord): ?>
-                        <tr data-search="<?= $e($ord->getReference() . ' ' . $ord->getCustomerName() . ' ' . $ord->getItemsSummary() . ' ' . $ord->getStatus()) ?>">
+                <tbody>
+                    <?php if ($orderPager['orders'] === []): ?>
+                        <tr><td colspan="5" class="muted">Aucune commande trouvée.</td></tr>
+                    <?php endif; ?>
+                    <?php foreach ($orderPager['orders'] as $ord): ?>
+                        <tr>
                             <th scope="row"><?= $e($ord->getCustomerName()) ?><br><small class="muted"><?= $e($ord->getGovernorate()) ?></small><br><a href="index.php?action=order_receipt&id=<?= $ord->getId() ?>" class="mono"><?= $ord->getReference() ?></a></th>
                             <td data-label="Articles"><?= $e($ord->getItemsSummary()) ?></td>
-                            <td data-label="Total"><strong><?= number_format($ord->getTotalTnd(), 2) ?> TND</strong></td>
+                            <td data-label="Total"><strong><?= FrontController::formatTnd($ord->getTotalTnd()) ?></strong></td>
                             <td data-label="Statut">
                                 <?php [$orderLabel, $orderClass] = FrontController::ORDER_STATUSES[$ord->getStatus()]; ?>
                                 <span class="badge <?= $orderClass ?>"><?= $e($orderLabel) ?></span>
@@ -827,5 +837,13 @@ $flashSuccess = $flashSuccess ?? '';
                 </tbody>
             </table>
         </div>
+        <?php
+        $pager = $orderPager;
+        $pagerNoun = 'commandes';
+        $pagerUrl = static fn (int $page): string => 'index.php?' . http_build_query(
+            ['action' => 'admin_space', 'tab' => 'store'] + array_filter(['order_q' => $orderSearch, 'order_status' => $orderStatus]) + ['order_page' => $page]
+        ) . '#commandes';
+        require __DIR__ . '/includes/pager.php';
+        ?>
     </section>
 <?php endif; ?>

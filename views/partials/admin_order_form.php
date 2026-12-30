@@ -1,6 +1,6 @@
 <?php
 /** Commande : création (réglée à la livraison), ou modification du destinataire avec &edit_order=ID. */
-$editOrder = $findEdited($orders, 'edit_order');
+/** @var OrderModel|null $editOrder */
 $isPickupEdit = $editOrder?->getPaymentMethod() === 'pickup'; // l'adresse reste celle de la pharmacie
 $ov = (($old['form'] ?? '') === 'admin_order' ? $old : []) + [
     'user_id'          => '',

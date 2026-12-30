@@ -8,7 +8,8 @@ $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUO
 /** @var QuestionModel[] $myQuestions */
 $tab          = $tab ?? 'rdv';
 $history      = $history ?? [];
-$orders       = $orders ?? [];
+$orderPager   = $orderPager ?? ['orders' => [], 'total' => 0, 'page' => 1, 'pages' => 1];
+$ordersUrl    = 'index.php?action=user_space&tab=commandes';
 $appointments = $appointments ?? [];
 $favorites    = $favorites ?? [];
 $myReviews    = $myReviews ?? [];
@@ -23,7 +24,7 @@ $reviewableIds = array_map(static fn (AppointmentModel $rdv): int => $rdv->getId
 $tabs = [
     'rdv'       => ['Mes rendez-vous', count($appointments), 'fa-calendar-check'],
     'fiche'     => ['Ma fiche médicale', null, 'fa-notes-medical'],
-    'commandes' => ['Mes commandes', count($orders), 'fa-basket-shopping'],
+    'commandes' => ['Mes commandes', $orderPager['total'], 'fa-basket-shopping'],
     'favoris'   => ['Mes favoris', count($favorites), 'fa-heart'],
     'questions' => ['Mes questions', count($myQuestions), 'fa-circle-question'],
     'avis'      => ['Mes retours qualité confidentiels', count($myReviews), 'fa-shield-heart'],
@@ -534,7 +535,7 @@ $tabs = [
     </section>
 
 <?php elseif ($tab === 'commandes'): ?>
-    <section class="card">
+    <section class="card" id="mes-commandes">
         <div class="section-title">
             <h2>Mes commandes</h2>
             <a href="index.php?action=store" class="btn btn-outline btn-sm">Ouvrir la parapharmacie</a>

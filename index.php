@@ -449,7 +449,7 @@ switch ($action) {
             'history'      => $auth->getUserHistory($uid),
             'appointments'  => $front->getUserAppointments($uid, 'user'),
             'calendarMonth' => preg_match('/^\d{4}-\d{2}$/', (string) ($_GET['month'] ?? '')) ? (string) $_GET['month'] : date('Y-m'),
-            'orders'       => $front->getUserOrders($uid),
+            'orderPager'   => $orderDesk->getOrderPage($uid, (int) $getText('orders_page')),
             'bloodGroups'  => AuthController::ALLOWED_BLOOD_GROUPS,
             'favorites'    => $reviews->getFavoriteDoctors($uid),
             'myReviews'    => $reviews->getPatientReviews($uid),
@@ -705,7 +705,7 @@ switch ($action) {
             'sort'             => $storeSort,
             'cartNotices'      => $front->refreshCart(),
             'cart'             => $front->getCartSummary(),
-            'orders'           => $front->getUserOrders((int) $_SESSION['user_id']),
+            'orderPager'       => $orderDesk->getOrderPage($currentUserId, (int) $getText('orders_page')),
             'pharmacies'       => $facilities->searchFacilities('pharmacy', '', '', []),
             'user'             => $auth->findById((int) $_SESSION['user_id']),
             'old'              => $flashOld,
@@ -862,6 +862,8 @@ switch ($action) {
         $roleFilter = trim((string) ($_GET['role_filter'] ?? ''));
         $dashboard = $admin->getDashboardData($search, $roleFilter);
         $productSearch = mb_substr($getText('product_q'), 0, 100);
+        $orderSearch = mb_substr($getText('order_q'), 0, 100);
+        $orderStatus = isset(FrontController::ORDER_STATUSES[$getText('order_status')]) ? $getText('order_status') : '';
         $dashboard['analytics']['night_pharmacies'] = count($facilities->getDuties('', 'tonight'));
 
         $admin->render('admin_space', [
@@ -873,6 +875,10 @@ switch ($action) {
             'roleFilter'   => $roleFilter,
             'productSearch' => $productSearch,
             'productPager' => $tab === 'store' ? $front->getProductPage(0, $productSearch, 'newest', (int) $getText('product_page')) : null,
+            'orderSearch'  => $orderSearch,
+            'orderStatus'  => $orderStatus,
+            'orderPager'   => $tab === 'store' ? $orderDesk->getOrderPage(null, (int) $getText('order_page'), $orderSearch, $orderStatus) : null,
+            'editOrder'    => $tab === 'store' ? $orderDesk->findOrder((int) $getText('edit_order')) : null,
             'old'          => $flashOld,
             'governorates' => AuthController::ALLOWED_GOVERNORATES,
             'flashSuccess' => $flashSuccess,

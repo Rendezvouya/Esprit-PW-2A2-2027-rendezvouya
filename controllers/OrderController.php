@@ -23,6 +23,7 @@ class OrderController extends Controller
     public const MAX_WAITING_PICKUPS = 2;
     /** La page Flouci reste ouverte 20 minutes : on attend un peu plus avant de vérifier et d'annuler. */
     public const FLOUCI_HOLD_MINUTES = 25;
+    public const ORDERS_PER_PAGE = 20;
 
     private PDO $db;
     private AuthController $auth;
@@ -345,6 +346,53 @@ class OrderController extends Controller
         return $delete->rowCount() === 1
             ? ['success' => true, 'message' => "Commande {$order->getReference()} supprimée."]
             : ['success' => false, 'errors' => ['Seule une commande annulée peut être supprimée : le client perdrait son reçu.']];
+    }
+
+    // ------------------------------------------------------------------------
+    // LISTES PAR PAGE
+    // ------------------------------------------------------------------------
+    /**
+     * Commandes les plus récentes d'abord : celles d'un client, ou toutes si $userId vaut null (Back Office).
+     * La recherche porte sur la référence, le client, le téléphone et les articles.
+     * @return array{orders: OrderModel[], total: int, page: int, pages: int}
+     */
+    public function getOrderPage(?int $userId, int $page = 1, string $search = '', string $status = ''): array
+    {
+        $where = [];
+        $params = [];
+        if ($userId !== null) {
+            $where[] = 'user_id = :uid';
+            $params[':uid'] = $userId;
+        }
+        if (isset(FrontController::ORDER_STATUSES[$status])) {
+            $where[] = 'status = :st';
+            $params[':st'] = $status;
+        }
+        if (preg_match('/\ACMD-0*([0-9]{1,9})\z/i', $search, $reference) === 1) {
+            $where[] = 'id = :id';
+            $params[':id'] = (int) $reference[1];
+        } elseif ($search !== '') {
+            $where[] = "CONCAT_WS(' ', customer_name, customer_phone, items_summary) LIKE :q";
+            $params[':q'] = '%' . addcslashes($search, '%_\\') . '%'; // % et _ sont cherchés comme du texte
+        }
+        $from = ' FROM orders' . ($where === [] ? '' : ' WHERE ' . implode(' AND ', $where));
+
+        $count = $this->db->prepare('SELECT COUNT(*)' . $from);
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+        $pages = max(1, (int) ceil($total / self::ORDERS_PER_PAGE));
+        $page = max(1, min($pages, $page));
+
+        $stmt = $this->db->prepare(
+            'SELECT *' . $from . ' ORDER BY id DESC LIMIT ' . self::ORDERS_PER_PAGE . ' OFFSET ' . ($page - 1) * self::ORDERS_PER_PAGE
+        );
+        $stmt->execute($params);
+        return [
+            'orders' => array_map(static fn (array $row): OrderModel => OrderModel::fromArray($row), $stmt->fetchAll()),
+            'total'  => $total,
+            'page'   => $page,
+            'pages'  => $pages,
+        ];
     }
 
     public function findOrder(int $id): ?OrderModel
