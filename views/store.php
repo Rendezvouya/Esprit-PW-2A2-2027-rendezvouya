@@ -68,7 +68,7 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
     <div class="search-row">
         <div class="form-group">
             <label for="st_q">Rechercher un produit</label>
-            <input type="search" id="st_q" name="q" value="<?= $e($search) ?>" maxlength="100" placeholder="Nom, description ou référence">
+            <input type="search" id="st_q" name="q" value="<?= $e($search) ?>" maxlength="100" placeholder="Nom, catégorie ou référence">
         </div>
         <div class="form-group">
             <label for="st_sort">Trier par</label>

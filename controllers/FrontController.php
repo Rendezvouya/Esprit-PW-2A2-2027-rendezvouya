@@ -1091,6 +1091,17 @@ class FrontController extends Controller
     }
 
     /**
+     * Mots d'une recherche : chacun doit être trouvé, dans n'importe quel ordre.
+     * Le « s » ou le « x » final est retiré : « tensiomètres » trouve « Tensiomètre ».
+     * @return string[]
+     */
+    public static function searchWords(string $search): array
+    {
+        $words = preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        return array_map(static fn (string $word): string => mb_strlen($word) > 3 ? (string) preg_replace('/[sx]$/iu', '', $word) : $word, array_slice($words, 0, 10));
+    }
+
+    /**
      * @return ProductModel[]
      */
     public function getProducts(int $categoryId = 0, string $search = '', string $sort = ''): array
@@ -1105,11 +1116,10 @@ class FrontController extends Controller
             $where[] = 'p.category_id = :cat_id';
             $params[':cat_id'] = $categoryId;
         }
-        if ($search !== '') {
-            $where[] = '(p.name LIKE :q1 OR p.description LIKE :q2 OR p.sku LIKE :q3)';
+        foreach (self::searchWords($search) as $i => $word) {
+            $where[] = "CONCAT_WS(' ', p.name, p.description, p.sku, c.name) LIKE :q{$i}";
             // % et _ sont cherchés comme du texte, pas comme des jokers SQL
-            $like = '%' . addcslashes($search, '%_\\') . '%';
-            $params += [':q1' => $like, ':q2' => $like, ':q3' => $like];
+            $params[":q{$i}"] = '%' . addcslashes($word, '%_\\') . '%';
         }
         $sql .= $where === [] ? '' : ' WHERE ' . implode(' AND ', $where);
         // Liste blanche : le texte de l'URL n'entre jamais dans la requête SQL
