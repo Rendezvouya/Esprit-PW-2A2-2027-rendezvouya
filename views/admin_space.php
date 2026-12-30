@@ -621,9 +621,10 @@ $flashSuccess = $flashSuccess ?? '';
         <div class="alert alert-warning" role="status">
             <strong><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Stock faible : <?= count($lowStock) ?> produit(s) à réapprovisionner</strong>
             <ul style="margin:0.4rem 0 0;padding-left:1.2rem;">
-                <?php foreach ($lowStock as $prod): ?>
+                <?php foreach (array_slice($lowStock, 0, 10) as $prod): ?>
                     <li><a href="index.php?action=admin_space&amp;tab=store&amp;edit_product=<?= $prod->getId() ?>#edit"><?= $e($prod->getName()) ?></a> : <?= $prod->getStock() === 0 ? 'épuisé' : $prod->getStock() . ' en stock' ?></li>
                 <?php endforeach; ?>
+                <?php if (count($lowStock) > 10): ?><li>et <?= count($lowStock) - 10 ?> autre(s)</li><?php endif; ?>
             </ul>
         </div>
     <?php endif; ?>
@@ -691,12 +692,15 @@ $flashSuccess = $flashSuccess ?? '';
         </div>
     </section>
 
-    <section class="admin-card mb-20">
-        <div class="admin-card-header"><h2>Catalogue Produits (<?= count($products) ?>)</h2>
-            <div style="max-width:260px;width:100%;">
-                <label for="f-prod" class="visually-hidden">Filtrer le tableau</label>
-                <input type="search" id="f-prod" data-live-filter="#f-prod-rows" placeholder="Produit, SKU...">
-            </div>
+    <section class="admin-card mb-20" id="produits">
+        <div class="admin-card-header"><h2>Catalogue Produits (<?= $productPager['total'] ?>)</h2>
+            <form method="GET" action="index.php#produits" role="search" class="inline-form">
+                <input type="hidden" name="action" value="admin_space">
+                <input type="hidden" name="tab" value="store">
+                <label for="f-prod" class="visually-hidden">Rechercher un produit</label>
+                <input type="search" id="f-prod" name="product_q" value="<?= $e($productSearch) ?>" maxlength="100" placeholder="Produit ou SKU">
+                <button type="submit" class="btn btn-outline btn-sm">Rechercher</button>
+            </form>
         </div>
         <div tabindex="0" role="region" aria-label="Tableau des produits" class="table-wrapper">
             <table>
@@ -710,9 +714,12 @@ $flashSuccess = $flashSuccess ?? '';
                         <th scope="col">Action</th>
                     </tr>
                 </thead>
-                <tbody id="f-prod-rows">
-                    <?php foreach ($products as $prod): ?>
-                        <tr data-search="<?= $e($prod->getName() . ' ' . $prod->getSku() . ' ' . $prod->getCategoryName()) ?>">
+                <tbody>
+                    <?php if ($productPager['products'] === []): ?>
+                        <tr><td colspan="6" class="muted">Aucun produit trouvé.</td></tr>
+                    <?php endif; ?>
+                    <?php foreach ($productPager['products'] as $prod): ?>
+                        <tr>
                             <td data-label="Photo"><?php if ($prod->getImage() !== ''): ?><img src="<?= $e($prod->getImage()) ?>" alt="" width="48" height="48" loading="lazy" style="object-fit:contain;background:#fff;"><?php else: ?><span class="muted">Aucune</span><?php endif; ?></td>
                             <th scope="row"><?= $e($prod->getName()) ?><br><small class="muted"><?= $e($prod->getSku()) ?></small></th>
                             <td data-label="Catégorie"><?= $e($prod->getCategoryName()) ?></td>
@@ -731,6 +738,13 @@ $flashSuccess = $flashSuccess ?? '';
                 </tbody>
             </table>
         </div>
+        <?php
+        $pager = $productPager;
+        $pagerUrl = static fn (int $page): string => 'index.php?' . http_build_query(
+            ['action' => 'admin_space', 'tab' => 'store'] + array_filter(['product_q' => $productSearch]) + ['product_page' => $page]
+        ) . '#produits';
+        require __DIR__ . '/includes/pager.php';
+        ?>
     </section>
 
     <?php require __DIR__ . '/partials/admin_order_form.php'; ?>

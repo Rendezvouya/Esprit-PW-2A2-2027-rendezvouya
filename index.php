@@ -147,10 +147,10 @@ $requirePost = static function (string $fallbackUrl) use ($method): void {
     }
 };
 
-// Retour à la parapharmacie en gardant la catégorie, la recherche et le tri envoyés par le formulaire
+// Retour à la parapharmacie en gardant la catégorie, la recherche, le tri et la page envoyés par le formulaire
 $storeUrl = static function (string $anchor = ''): string {
     $post = static fn (string $key): string => is_string($_POST[$key] ?? null) ? mb_substr(trim($_POST[$key]), 0, 100) : '';
-    $filters = ['category' => (int) $post('category'), 'q' => $post('q'), 'sort' => $post('sort')];
+    $filters = ['category' => (int) $post('category'), 'q' => $post('q'), 'sort' => $post('sort'), 'page' => (int) $post('page')];
     return 'index.php?' . http_build_query(['action' => 'store'] + array_filter($filters)) . $anchor;
 };
 
@@ -690,7 +690,7 @@ switch ($action) {
             'csrfToken'        => $csrfToken,
             'cartCount'        => $cartCount,
             'categories'       => $front->getCategories(),
-            'products'         => $front->getProducts($catId, $storeSearch, $storeSort),
+            'pager'            => $front->getProductPage($catId, $storeSearch, $storeSort, (int) $getText('page')),
             'selectedCategory' => $catId,
             'search'           => $storeSearch,
             'sort'             => $storeSort,
@@ -818,6 +818,7 @@ switch ($action) {
         $search = trim((string) ($_GET['q'] ?? ''));
         $roleFilter = trim((string) ($_GET['role_filter'] ?? ''));
         $dashboard = $admin->getDashboardData($search, $roleFilter);
+        $productSearch = mb_substr($getText('product_q'), 0, 100);
         $dashboard['analytics']['night_pharmacies'] = count($facilities->getDuties('', 'tonight'));
 
         $admin->render('admin_space', [
@@ -827,6 +828,8 @@ switch ($action) {
             'csrfToken'    => $csrfToken,
             'search'       => $search,
             'roleFilter'   => $roleFilter,
+            'productSearch' => $productSearch,
+            'productPager' => $tab === 'store' ? $front->getProductPage(0, $productSearch, 'newest', (int) $getText('product_page')) : null,
             'old'          => $flashOld,
             'governorates' => AuthController::ALLOWED_GOVERNORATES,
             'flashSuccess' => $flashSuccess,

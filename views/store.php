@@ -6,10 +6,14 @@ $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUO
 /** @var FacilityModel[] $pharmacies */
 /** @var UserModel|null $user */
 $categories = $categories ?? [];
-$products = $products ?? [];
+$pager = $pager ?? ['products' => [], 'total' => 0, 'page' => 1, 'pages' => 1];
+$products = $pager['products'];
 $selectedCategory = (int) ($selectedCategory ?? 0);
 $search = $search ?? '';
 $sort = $sort ?? '';
+$pagerUrl = static fn (int $page): string => 'index.php?' . http_build_query(
+    ['action' => 'store'] + array_filter(['category' => $selectedCategory, 'q' => $search, 'sort' => $sort]) + ['page' => $page]
+) . '#catalog-title';
 // Changer de catégorie garde la recherche et le tri
 $categoryUrl = static fn (int $id): string => $e('index.php?' . http_build_query(
     ['action' => 'store'] + array_filter(['category' => $id, 'q' => $search, 'sort' => $sort])
@@ -25,7 +29,7 @@ $old = $old ?? [];
 $tnd = static fn (float $amount): string => FrontController::formatTnd($amount);
 // Champs cachés des formulaires du panier : après l'envoi, on revient aux mêmes produits
 $filterFields = '';
-foreach (array_filter(['category' => $selectedCategory, 'q' => $search, 'sort' => $sort]) as $key => $value) {
+foreach (array_filter(['category' => $selectedCategory, 'q' => $search, 'sort' => $sort, 'page' => $pager['page'] > 1 ? $pager['page'] : 0]) as $key => $value) {
     $filterFields .= '<input type="hidden" name="' . $key . '" value="' . $e((string) $value) . '">';
 }
 
@@ -139,6 +143,7 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
                     </article>
                 <?php endforeach; ?>
             </div>
+            <?php require __DIR__ . '/includes/pager.php'; ?>
         <?php endif; ?>
     </section>
 

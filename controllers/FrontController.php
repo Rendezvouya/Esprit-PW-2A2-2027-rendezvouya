@@ -27,6 +27,8 @@ class FrontController extends Controller
     public const MAX_PER_PRODUCT = 3;
 
     /** Tris de la parapharmacie : valeur de l'URL => [libellé, ORDER BY]. */
+    public const PRODUCTS_PER_PAGE = 12;
+
     public const PRODUCT_SORTS = [
         ''           => ['Ordre du catalogue', 'p.id ASC'],
         'price_asc'  => ['Prix croissant', 'p.price_tnd ASC, p.id ASC'],
@@ -1102,13 +1104,11 @@ class FrontController extends Controller
     }
 
     /**
-     * @return ProductModel[]
+     * Une page du catalogue. Le tri « newest » (derniers ajouts d'abord) sert au Back Office.
+     * @return array{products: ProductModel[], total: int, page: int, pages: int}
      */
-    public function getProducts(int $categoryId = 0, string $search = '', string $sort = ''): array
+    public function getProductPage(int $categoryId = 0, string $search = '', string $sort = '', int $page = 1): array
     {
-        $sql = 'SELECT p.*, c.name AS category_name
-                FROM products p
-                JOIN product_categories c ON p.category_id = c.id';
         $where = [];
         $params = [];
 
@@ -1121,18 +1121,29 @@ class FrontController extends Controller
             // % et _ sont cherchés comme du texte, pas comme des jokers SQL
             $params[":q{$i}"] = '%' . addcslashes($word, '%_\\') . '%';
         }
-        $sql .= $where === [] ? '' : ' WHERE ' . implode(' AND ', $where);
-        // Liste blanche : le texte de l'URL n'entre jamais dans la requête SQL
-        $sql .= ' ORDER BY ' . (self::PRODUCT_SORTS[$sort] ?? self::PRODUCT_SORTS[''])[1];
+        $from = ' FROM products p JOIN product_categories c ON p.category_id = c.id'
+            . ($where === [] ? '' : ' WHERE ' . implode(' AND ', $where));
 
-        $stmt = $this->db->prepare($sql);
+        $count = $this->db->prepare('SELECT COUNT(*)' . $from);
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+        $pages = max(1, (int) ceil($total / self::PRODUCTS_PER_PAGE));
+        $page = max(1, min($pages, $page)); // une page trop grande affiche la dernière
+
+        // Liste blanche : le texte de l'URL n'entre jamais dans la requête SQL
+        $order = $sort === 'newest' ? 'p.id DESC' : (self::PRODUCT_SORTS[$sort] ?? self::PRODUCT_SORTS[''])[1];
+        $stmt = $this->db->prepare(
+            'SELECT p.*, c.name AS category_name' . $from . " ORDER BY {$order}"
+            . ' LIMIT ' . self::PRODUCTS_PER_PAGE . ' OFFSET ' . ($page - 1) * self::PRODUCTS_PER_PAGE
+        );
         $stmt->execute($params);
 
-        $products = [];
-        foreach ($stmt->fetchAll() as $row) {
-            $products[] = ProductModel::fromArray($row);
-        }
-        return $products;
+        return [
+            'products' => array_map(static fn (array $row): ProductModel => ProductModel::fromArray($row), $stmt->fetchAll()),
+            'total'    => $total,
+            'page'     => $page,
+            'pages'    => $pages,
+        ];
     }
 
     public function addToCart(int $productId, int $qty): array
