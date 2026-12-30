@@ -53,7 +53,7 @@ $err = static fn (string $field): string => (string) ($errors[$field] ?? '');
 
 <div class="form-group">
     <label for="<?= $formKey ?>_name">Nom du médicament *</label>
-    <input type="text" id="<?= $formKey ?>_name" name="name"
+    <input type="text" id="<?= $formKey ?>_name" name="name" data-validate-type="label"
            value="<?= $e($val('name')) ?>"
            required maxlength="150"
            data-validate-maxlen="150">

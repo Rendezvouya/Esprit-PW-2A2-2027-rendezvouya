@@ -132,7 +132,7 @@ $dNotes = (string) ($dutyOld['notes']       ?? ($editDuty ? $editDuty->getNotes(
 
         <div class="form-group">
             <label for="af_name">Nom *</label>
-            <input type="text" id="af_name" name="name" value="<?= $e($fName) ?>"
+            <input type="text" id="af_name" name="name" data-validate-type="label" value="<?= $e($fName) ?>"
                    required data-validate-minlen="2" data-validate-maxlen="150" maxlength="150">
             <small class="field-error" aria-live="polite"><?= $e((string) ($facErrors['name'] ?? '')) ?></small>
         </div>
@@ -184,7 +184,7 @@ $dNotes = (string) ($dutyOld['notes']       ?? ($editDuty ? $editDuty->getNotes(
 
         <div class="form-group span-all">
             <label for="af_desc">Description</label>
-            <textarea id="af_desc" name="description" rows="3"
+            <textarea id="af_desc" name="description" data-validate-type="text" rows="3"
                       data-validate-maxlen="500" maxlength="500"><?= $e($fDesc) ?></textarea>
             <small class="field-error" aria-live="polite"><?= $e((string) ($facErrors['description'] ?? '')) ?></small>
         </div>

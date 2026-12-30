@@ -352,6 +352,14 @@ class MedicationController extends Controller
             $errors['laboratory'] = 'Le laboratoire ne peut pas dépasser 100 caractères.';
         }
 
+        array_push($errors, ...self::checkFormat([
+            'Nom' => ['label', $name],
+            'Molécule active' => ['label', $activeIng],
+            'Dosage' => ['chars', $dosage],
+            'Forme galénique' => ['label', $form],
+            'Laboratoire' => ['label', $lab],
+            'Indications' => ['text', $indications],
+        ]));
         if ($indications === '') {
             $errors['indications'] = 'Les indications sont obligatoires.';
         }
@@ -517,6 +525,10 @@ class MedicationController extends Controller
             $errors['cat_name'] = 'Le nom ne peut pas dépasser 100 caractères.';
         }
 
+        array_push($errors, ...self::checkFormat([
+            'Classe thérapeutique' => ['label', $name],
+            'Description' => ['text', $description],
+        ]));
         if (mb_strlen($description) > 255) {
             $errors['cat_description'] = 'La description ne peut pas dépasser 255 caractères.';
         }

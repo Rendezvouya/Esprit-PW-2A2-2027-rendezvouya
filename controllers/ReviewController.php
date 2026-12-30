@@ -174,6 +174,9 @@ class ReviewController extends Controller
         } elseif ($len > 1000) {
             $errors['comment'] = 'Le commentaire ne doit pas dépasser 1 000 caractères.';
         }
+        array_push($errors, ...self::checkFormat([
+            'Commentaire' => ['text', $comment],
+        ]));
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
         }

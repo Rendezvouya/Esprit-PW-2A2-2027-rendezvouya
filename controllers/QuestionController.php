@@ -228,6 +228,9 @@ class QuestionController extends Controller
         if (mb_strlen($body) < 10) {
             return ['success' => false, 'errors' => ['answer_body' => 'La réponse doit contenir au moins 10 caractères.']];
         }
+        if ($errors = self::checkFormat(['Réponse' => ['text', $body]])) {
+            return ['success' => false, 'errors' => $errors];
+        }
         if (mb_strlen($body) > 3000) {
             return ['success' => false, 'errors' => ['answer_body' => 'La réponse ne peut pas dépasser 3 000 caractères.']];
         }
@@ -394,6 +397,9 @@ class QuestionController extends Controller
         if (mb_strlen($body) < 10) {
             return ['success' => false, 'errors' => ['answer_body' => 'La réponse doit contenir au moins 10 caractères.']];
         }
+        if ($errors = self::checkFormat(['Réponse' => ['text', $body]])) {
+            return ['success' => false, 'errors' => $errors];
+        }
         if (mb_strlen($body) > 3000) {
             return ['success' => false, 'errors' => ['answer_body' => 'La réponse ne peut pas dépasser 3 000 caractères.']];
         }
@@ -498,6 +504,11 @@ class QuestionController extends Controller
         if (mb_strlen($body) < 20) {
             $errors['body'] = 'La question doit contenir au moins 20 caractères.';
         }
+        array_push($errors, ...self::checkFormat([
+            'Titre' => ['text', $title],
+            'Question' => ['text', $body],
+            'Contexte médical' => ['text', $context],
+        ]));
         if (mb_strlen($context) > 500) {
             $errors['medical_context'] = 'Le contexte médical ne peut pas dépasser 500 caractères.';
         }

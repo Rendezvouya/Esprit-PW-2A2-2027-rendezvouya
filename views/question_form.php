@@ -70,7 +70,7 @@ $specialties = [
         <!-- Titre -->
         <div class="form-group">
             <label for="q-title">Titre de la question *</label>
-            <input type="text" id="q-title" name="title"
+            <input type="text" id="q-title" name="title" data-validate-type="text"
                 value="<?= $e($val('title')) ?>"
                 required data-validate-minlen="5" data-validate-maxlen="180"
                 placeholder="Ex. : Douleur thoracique après effort">

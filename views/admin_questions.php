@@ -243,7 +243,7 @@ $statusBadgeClass = static fn (string $status): string => match ($status) {
 
         <div class="form-group span-all">
             <label for="aq_title">Titre * <span class="muted">(5 à 180 caractères)</span></label>
-            <input type="text" id="aq_title" name="title" value="<?= $e($qTitle) ?>"
+            <input type="text" id="aq_title" name="title" data-validate-type="text" value="<?= $e($qTitle) ?>"
                    required data-validate-minlen="5" data-validate-maxlen="180" maxlength="180">
             <small class="field-error" aria-live="polite"><?= $e((string) ($qErrors['title'] ?? '')) ?></small>
         </div>

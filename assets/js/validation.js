@@ -31,6 +31,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    // Mêmes règles que Controller::checkFormat() ; le type vient du nom du champ, ou de data-validate-type
+    const FORMAT_BY_NAME = {
+        full_name: 'name', applicant_name: 'name', customer_name: 'name',
+        emergency_contact_name: 'label', title: 'label', clinic_name: 'label', specialty: 'label', contract_type: 'label',
+        address: 'label', delivery_address: 'label', cert_title: 'label', cert_institution: 'label', active_ingredient: 'label', laboratory: 'label', form_name: 'label', cat_name: 'label',
+        salary_range: 'chars', dosage: 'chars',
+        visit_reason: 'text', motivation: 'text', bio: 'text', diagnosis: 'text', ordonnance: 'text', comment: 'text',
+        body: 'text', answer_body: 'text', medical_context: 'text', indications: 'text', cat_description: 'text',
+    };
+    const validateFormat = (type, val) => {
+        const minLetters = type === 'text' ? 3 : 2;
+        if (type === 'name' && !/^[\p{L}\p{M} .'’-]+$/u.test(val)) return 'Lettres, espaces, points, tirets et apostrophes uniquement.';
+        if ((type === 'label' || type === 'chars') && /[<>{}[\]\\|^~$`=*_@!?#;]/.test(val)) return 'Caractères spéciaux non autorisés (< > @ # $ * ! ? ...).';
+        if (type !== 'chars' && (val.match(/\p{L}/gu) || []).length < minLetters) return `Écrivez au moins ${minLetters} lettres.`;
+        if (/(\p{L})\1{4,}/iu.test(val)) return 'Une même lettre est répétée trop de fois.';
+        return '';
+    };
+
     const validateInput = (input) => {
         clearFieldError(input);
         const val = input.value.trim();
@@ -67,6 +85,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (vType === 'password' && val !== '' && !/^(?=.*\p{Lu})(?=.*\p{Ll})(?=.*[0-9]).{8,}$/u.test(input.value)) {
             setFieldError(input, '8 caractères minimum, dont une majuscule, une minuscule et un chiffre.');
             return false;
+        }
+        const format = ['name', 'label', 'chars', 'text'].includes(vType) ? vType : FORMAT_BY_NAME[input.name];
+        // Une valeur déjà enregistrée et non modifiée reste acceptée
+        if (format && val !== '' && input.type !== 'hidden' && input.tagName !== 'SELECT' && (input.value !== input.defaultValue || format !== 'name')) {
+            const message = validateFormat(format, val);
+            if (message) {
+                setFieldError(input, message);
+                return false;
+            }
         }
         if (vType === 'future_date' && val !== '') {
             const today = new Date().toLocaleDateString('en-CA'); // format AAAA-MM-JJ, heure locale
@@ -201,7 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener('click', () => {
                 const setVal = (id, val) => {
                     const el = document.getElementById(id);
-                    if (el) el.value = val || '';
+                    if (el) el.value = el.defaultValue = val || '';
                 };
                 setVal('edit_user_id', btn.dataset.id);
                 setVal('edit_username', btn.dataset.username);

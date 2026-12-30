@@ -223,10 +223,15 @@ class FacilityController extends Controller
             $errors['address'] = 'L\'adresse ne peut pas dépasser 255 caractères.';
         }
 
-        if (!preg_match('/^[0-9]{8}$/', $phone)) {
-            $errors['phone'] = 'Numéro tunisien invalide (8 chiffres requis).';
+        if (!preg_match('/^[2-9][0-9]{7}$/', $phone)) {
+            $errors['phone'] = 'Numéro tunisien invalide (8 chiffres, commençant par 2 à 9).';
         }
 
+        array_push($errors, ...self::checkFormat([
+            'Nom' => ['label', $name],
+            'Adresse' => ['label', $address],
+            'Description' => ['text', $description],
+        ]));
         if (mb_strlen($openingHours) > 120) {
             $errors['opening_hours'] = 'Les horaires ne peuvent pas dépasser 120 caractères.';
         }

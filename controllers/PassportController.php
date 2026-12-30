@@ -64,8 +64,11 @@ class PassportController extends Controller
         if (mb_strlen($contactName) < 3 || mb_strlen($contactName) > 80) {
             $errors['emergency_contact_name'] = 'Le nom du contact d\'urgence doit contenir de 3 à 80 caractères.';
         }
-        if (!preg_match('/^[0-9]{8}$/', $phone)) {
-            $errors['emergency_contact_phone'] = 'Le téléphone du contact doit contenir 8 chiffres.';
+        array_push($errors, ...self::checkFormat([
+            'Contact d\'urgence' => ['label', $contactName],
+        ]));
+        if (!preg_match('/^[2-9][0-9]{7}$/', $phone)) {
+            $errors['emergency_contact_phone'] = 'Le téléphone du contact doit contenir 8 chiffres et commencer par 2 à 9.';
         }
         if ($errors !== []) {
             return ['success' => false, 'errors' => $errors];
