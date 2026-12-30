@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/Controller.php';
 
 final class AiAssistantController extends Controller
 {
+    private PDO $db;
+
     public function __construct(private AuthController $auth)
     {
-        parent::__construct();
+        $this->db = Database::getConnexion();
     }
 
     /**
