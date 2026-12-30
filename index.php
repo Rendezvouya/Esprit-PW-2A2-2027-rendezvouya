@@ -1780,11 +1780,14 @@ switch ($action) {
             'orl'                 => 'ORL',
             'médecin généraliste' => 'Médecine Générale',
             'medecin generaliste' => 'Médecine Générale',
-            'rhumatologue'        => 'Orthopédie',
-            'kinésithérapeute'    => 'Orthopédie',
-            'kinesitherapeute'    => 'Orthopédie',
-            'pneumologue'         => 'Médecine Générale',
-            'dentiste'            => 'ORL',
+            'rhumatologue'        => 'Rhumatologie',
+            'kinésithérapeute'    => 'Kinésithérapie',
+            'kinesitherapeute'    => 'Kinésithérapie',
+            'pneumologue'         => 'Pneumologie',
+            'urologue'            => 'Urologie',
+            'néphrologue'         => 'Néphrologie',
+            'nephrologue'         => 'Néphrologie',
+            'dentiste'            => 'Dentiste',
         ];
         $specKey = mb_strtolower($rawSpec, 'UTF-8');
         $mappedSpec = $specialtyMap[$specKey] ?? $rawSpec;

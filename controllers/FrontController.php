@@ -2848,18 +2848,18 @@ class FrontController extends Controller
     private function findTriageDoctors(string $primarySpecialty, array $secondarySpecialties, int $limit = 4): array
     {
         $dbSpecialtyMap = [
-            'Cardiologie'                    => 'Cardiologie',
-            'Neurologie'                     => 'Neurologie',
-            'Gastro-entérologie'             => 'Gastro-entérologie',
-            'Ophtalmologie'                  => 'Ophtalmologie',
-            'ORL'                            => 'ORL',
-            'Dentiste'                       => 'ORL',
-            'Rhumatologie / Orthopédie'      => 'Orthopédie',
-            'Orthopédie / Kinésithérapie'    => 'Orthopédie',
-            'Pneumologie'                    => 'Médecine Générale',
-            'Urologie / Néphrologie'         => 'Médecine Générale',
-            'Médecine Interne / Hématologie' => 'Médecine Générale',
-            'Médecine Générale'              => 'Médecine Générale',
+            'Cardiologie'                    => ['Cardiologie'],
+            'Neurologie'                     => ['Neurologie'],
+            'Gastro-entérologie'             => ['Gastro-entérologie'],
+            'Ophtalmologie'                  => ['Ophtalmologie'],
+            'ORL'                            => ['ORL'],
+            'Dentiste'                       => ['Dentiste'],
+            'Rhumatologie / Orthopédie'      => ['Rhumatologie', 'Orthopédie'],
+            'Orthopédie / Kinésithérapie'    => ['Orthopédie', 'Kinésithérapie'],
+            'Pneumologie'                    => ['Pneumologie'],
+            'Urologie / Néphrologie'         => ['Urologie', 'Néphrologie'],
+            'Médecine Interne / Hématologie' => ['Médecine Générale'],
+            'Médecine Générale'              => ['Médecine Générale'],
         ];
 
         $userLat = isset($_SESSION['user_lat']) ? (float) $_SESSION['user_lat'] : 36.8065;
@@ -2873,8 +2873,11 @@ class FrontController extends Controller
             if (count($collected) >= $limit) {
                 break;
             }
-            $mapped = $dbSpecialtyMap[$spec] ?? $spec;
-            foreach ($this->getDoctors($mapped, '', '', $userLat, $userLng) as $doc) {
+            $matching = [];
+            foreach ($dbSpecialtyMap[$spec] ?? [$spec] as $mapped) {
+                array_push($matching, ...$this->getDoctors($mapped, '', '', $userLat, $userLng));
+            }
+            foreach ($matching as $doc) {
                 if (isset($seenIds[$doc->getId()])) {
                     continue;
                 }
