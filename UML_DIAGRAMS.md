@@ -209,9 +209,16 @@ classDiagram
         +getDashboardData(string $search, string $roleFilter) array
         +createClinicOffer(array $post) array
         +updateCandidatureStatus(int $id, string $status) array
+        +createCategory(array $post) array
+        +updateCategory(int $id, array $post) array
+        +deleteCategory(int $id) array
         +createProduct(array $post) array
+        +updateProduct(array $post) array
         +deleteProduct(int $id) array
+        +createOrder(array $post) array
+        +updateOrder(int $id, array $post) array
         +updateOrderStatus(int $id, string $status) array
+        +deleteOrder(int $id) array
         +updateCandidature(int $id, array $post) array
         +updateCertificate(int $id, array $post) array
     }

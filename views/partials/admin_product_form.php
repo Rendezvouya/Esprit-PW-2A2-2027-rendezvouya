@@ -1,0 +1,63 @@
+<?php
+/** Produit : création, ou modification avec &edit_product=ID. Inclus par admin_space.php. */
+$editProduct = $findEdited($products, 'edit_product');
+$pv = ($old['form'] ?? '') === 'admin_product' ? $old + ['cnam_reimbursable' => ''] : [
+    'name'              => $editProduct?->getName() ?? '',
+    'category_id'       => $editProduct?->getCategoryId() ?? 0,
+    'sku'               => $editProduct?->getSku() ?? '',
+    'price_tnd'         => $editProduct?->getPriceTnd() ?? '',
+    'stock'             => $editProduct?->getStock() ?? 10,
+    'description'       => $editProduct?->getDescription() ?? '',
+    'cnam_reimbursable' => $editProduct?->isCnamReimbursable() ? '1' : '',
+];
+?>
+<section class="admin-card"<?= $editProduct !== null ? ' id="edit"' : '' ?>>
+    <div class="admin-card-header"><h2><?= $editProduct === null ? 'Nouveau produit' : 'Modifier le produit #' . $editProduct->getId() ?></h2></div>
+    <form method="POST" action="index.php?action=<?= $editProduct === null ? 'admin_product_create' : 'admin_product_update' ?>" class="form-stack" data-validate="true" novalidate>
+        <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+        <input type="hidden" name="form" value="admin_product">
+        <?php if ($editProduct !== null): ?><input type="hidden" name="product_id" value="<?= $editProduct->getId() ?>"><?php endif; ?>
+        <div class="form-row-2">
+        <div class="form-group">
+            <label for="ap_name">Nom *</label>
+            <input type="text" id="ap_name" name="name" data-validate-type="label" value="<?= $e((string) $pv['name']) ?>" required data-validate-minlen="3" data-validate-maxlen="150">
+            <small class="field-error"></small>
+        </div>
+        <div class="form-group">
+            <label for="ap_cat">Catégorie *</label>
+            <select id="ap_cat" name="category_id" required>
+                <?php foreach ($categories as $cat): ?>
+                    <option value="<?= (int) $cat['id'] ?>" <?= (int) $pv['category_id'] === (int) $cat['id'] ? 'selected' : '' ?>><?= $e($cat['name']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        </div>
+        <div class="form-row-2">
+        <div class="form-group">
+            <label for="ap_sku">SKU *</label>
+            <input type="text" id="ap_sku" name="sku" value="<?= $e((string) $pv['sku']) ?>" placeholder="RDV-001" required data-validate-minlen="3" data-validate-maxlen="40">
+            <small class="field-error"></small>
+        </div>
+        <div class="form-group">
+            <label for="ap_price">Prix (TND) *</label>
+            <input type="number" id="ap_price" name="price_tnd" value="<?= $e((string) $pv['price_tnd']) ?>" step="0.01" min="0.01" required>
+            <small class="field-error"></small>
+        </div>
+        </div>
+        <div class="form-row-2">
+        <div class="form-group">
+            <label for="ap_stock">Stock *</label>
+            <input type="number" id="ap_stock" name="stock" value="<?= $e((string) $pv['stock']) ?>" min="0" required>
+            <small class="field-error"></small>
+        </div>
+        <div class="form-group">
+            <label for="ap_desc">Description *</label>
+            <input type="text" id="ap_desc" name="description" data-validate-type="text" value="<?= $e((string) $pv['description']) ?>" required data-validate-minlen="5">
+            <small class="field-error"></small>
+        </div>
+        </div>
+        <label><input type="checkbox" name="cnam_reimbursable" value="1" <?= $pv['cnam_reimbursable'] !== '' ? 'checked' : '' ?>> Remboursable par la CNAM</label>
+        <button type="submit" class="btn btn-primary"><?= $editProduct === null ? 'Ajouter le produit' : 'Enregistrer' ?></button>
+        <?php if ($editProduct !== null): ?><a href="index.php?action=admin_space&tab=store" class="btn btn-outline">Annuler</a><?php endif; ?>
+    </form>
+</section>

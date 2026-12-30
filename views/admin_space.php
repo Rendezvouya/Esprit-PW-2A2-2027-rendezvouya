@@ -619,65 +619,70 @@ $flashSuccess = $flashSuccess ?? '';
                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                 <div class="form-group">
                     <label>Nom de la catégorie *</label>
-                    <input type="text" name="name" required data-validate-minlen="2">
+                    <input type="text" name="name" required data-validate-type="label" data-validate-minlen="3">
                     <small class="field-error"></small>
                 </div>
                 <div class="form-group">
                     <label>Description</label>
-                    <input type="text" name="description">
+                    <input type="text" name="description" data-validate-type="text" data-validate-maxlen="255">
+                    <small class="field-error"></small>
                 </div>
                 <button type="submit" class="btn btn-primary">Ajouter la catégorie</button>
             </form>
         </section>
 
-        <section class="admin-card">
-            <div class="admin-card-header"><h2>Nouveau produit</h2></div>
-            <form method="POST" action="index.php?action=admin_product_create" class="form-stack" data-validate="true" novalidate>
-                <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
-                <div class="form-row-2">
-                    <div class="form-group">
-                        <label>Nom *</label>
-                        <input type="text" name="name" required data-validate-minlen="3">
-                        <small class="field-error"></small>
-                    </div>
-                    <div class="form-group">
-                        <label>Catégorie *</label>
-                        <select name="category_id" required>
-                            <?php foreach ($categories as $cat): ?>
-                                <option value="<?= (int) $cat['id'] ?>"><?= $e($cat['name']) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-row-2">
-                    <div class="form-group">
-                        <label>SKU *</label>
-                        <input type="text" name="sku" placeholder="RDV-001" required>
-                        <small class="field-error"></small>
-                    </div>
-                    <div class="form-group">
-                        <label>Prix (TND) *</label>
-                        <input type="number" name="price_tnd" step="0.5" min="1" required>
-                        <small class="field-error"></small>
-                    </div>
-                </div>
-                <div class="form-row-2">
-                    <div class="form-group">
-                        <label>Stock *</label>
-                        <input type="number" name="stock" min="0" value="10" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Description *</label>
-                        <input type="text" name="description" required data-validate-minlen="5">
-                    </div>
-                </div>
-                <button type="submit" class="btn btn-primary">Ajouter le produit</button>
-            </form>
-        </section>
+        <?php require __DIR__ . '/partials/admin_product_form.php'; ?>
     </div>
 
     <section class="admin-card mb-20">
-        <div class="admin-card-header"><h2>Catalogue Produits (<?= count($products) ?>)</h2></div>
+        <div class="admin-card-header"><h2>Catégories (<?= count($categories) ?>)</h2></div>
+        <div tabindex="0" role="region" aria-label="Tableau des catégories" class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Nom et description</th>
+                        <th scope="col">Produits</th>
+                        <th scope="col">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($categories as $cat): ?>
+                        <tr>
+                            <td data-label="Catégorie">
+                                <form method="POST" action="index.php?action=admin_category_update" class="inline-form" style="flex-wrap:wrap;width:100%;">
+                                    <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                                    <input type="hidden" name="category_id" value="<?= (int) $cat['id'] ?>">
+                                    <input type="text" name="name" value="<?= $e($cat['name']) ?>" required minlength="3" maxlength="100" aria-label="Nom de la catégorie" style="flex:1 1 180px;">
+                                    <input type="text" name="description" value="<?= $e($cat['description']) ?>" maxlength="255" aria-label="Description de la catégorie" style="flex:2 1 260px;">
+                                    <button type="submit" class="btn btn-outline btn-sm">Modifier</button>
+                                </form>
+                            </td>
+                            <td data-label="Produits"><?= (int) $cat['product_count'] ?></td>
+                            <td data-label="Action">
+                                <?php if ((int) $cat['product_count'] === 0): ?>
+                                    <form method="POST" action="index.php?action=admin_category_delete" class="inline-form" data-confirm="Supprimer cette catégorie ?">
+                                        <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                                        <input type="hidden" name="category_id" value="<?= (int) $cat['id'] ?>">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
+                                    </form>
+                                <?php else: ?>
+                                    <small class="muted">Contient des produits</small>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="admin-card mb-20">
+        <div class="admin-card-header"><h2>Catalogue Produits (<?= count($products) ?>)</h2>
+            <div style="max-width:260px;width:100%;">
+                <label for="f-prod" class="visually-hidden">Filtrer le tableau</label>
+                <input type="search" id="f-prod" data-live-filter="#f-prod-rows" placeholder="Produit, SKU...">
+            </div>
+        </div>
         <div tabindex="0" role="region" aria-label="Tableau des produits" class="table-wrapper">
             <table>
                 <thead>
@@ -689,14 +694,15 @@ $flashSuccess = $flashSuccess ?? '';
                         <th scope="col">Action</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="f-prod-rows">
                     <?php foreach ($products as $prod): ?>
-                        <tr>
+                        <tr data-search="<?= $e($prod->getName() . ' ' . $prod->getSku() . ' ' . $prod->getCategoryName()) ?>">
                             <th scope="row"><?= $e($prod->getName()) ?><br><small class="muted"><?= $e($prod->getSku()) ?></small></th>
                             <td data-label="Catégorie"><?= $e($prod->getCategoryName()) ?></td>
                             <td data-label="Prix"><?= number_format($prod->getPriceTnd(), 2) ?> TND</td>
                             <td data-label="Stock"><?= $prod->getStock() ?></td>
                             <td data-label="Action">
+                                <a href="index.php?action=admin_space&tab=store&edit_product=<?= $prod->getId() ?>#edit" class="btn btn-outline btn-sm">Modifier</a>
                                 <form method="POST" action="index.php?action=admin_product_delete" class="inline-form" data-confirm="Supprimer ce produit ?" data-validate="true" novalidate>
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                     <input type="hidden" name="product_id" value="<?= $prod->getId() ?>">
@@ -710,8 +716,15 @@ $flashSuccess = $flashSuccess ?? '';
         </div>
     </section>
 
+    <?php require __DIR__ . '/partials/admin_order_form.php'; ?>
+
     <section class="admin-card">
-        <div class="admin-card-header"><h2>Commandes clients (<?= count($orders) ?>)</h2></div>
+        <div class="admin-card-header"><h2>Commandes clients (<?= count($orders) ?>)</h2>
+            <div style="max-width:260px;width:100%;">
+                <label for="f-ord" class="visually-hidden">Filtrer le tableau</label>
+                <input type="search" id="f-ord" data-live-filter="#f-ord-rows" placeholder="Client, article...">
+            </div>
+        </div>
         <div tabindex="0" role="region" aria-label="Tableau des commandes" class="table-wrapper">
             <table>
                 <thead>
@@ -723,9 +736,9 @@ $flashSuccess = $flashSuccess ?? '';
                         <th scope="col">Mettre à jour</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="f-ord-rows">
                     <?php foreach ($orders as $ord): ?>
-                        <tr>
+                        <tr data-search="<?= $e($ord->getReference() . ' ' . $ord->getCustomerName() . ' ' . $ord->getItemsSummary() . ' ' . $ord->getStatus()) ?>">
                             <th scope="row"><?= $e($ord->getCustomerName()) ?><br><small class="muted"><?= $e($ord->getGovernorate()) ?></small><br><a href="index.php?action=order_receipt&id=<?= $ord->getId() ?>" class="mono"><?= $ord->getReference() ?></a></th>
                             <td data-label="Articles"><?= $e($ord->getItemsSummary()) ?></td>
                             <td data-label="Total"><strong><?= number_format($ord->getTotalTnd(), 2) ?> TND</strong></td>
@@ -741,6 +754,12 @@ $flashSuccess = $flashSuccess ?? '';
                                         <option value="cancelled" <?= $ord->getStatus() === 'cancelled' ? 'selected' : '' ?>>cancelled</option>
                                     </select>
                                     <button type="submit" class="btn btn-outline btn-sm">OK</button>
+                                </form>
+                                <a href="index.php?action=admin_space&tab=store&edit_order=<?= $ord->getId() ?>#edit" class="btn btn-outline btn-sm">Modifier</a>
+                                <form method="POST" action="index.php?action=admin_order_delete" class="inline-form" data-confirm="Supprimer définitivement cette commande ?">
+                                    <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                                    <input type="hidden" name="order_id" value="<?= $ord->getId() ?>">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
                                 </form>
                             </td>
                         </tr>

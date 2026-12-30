@@ -11,6 +11,7 @@ require_once __DIR__ . '/../models/ProductModel.php';
 require_once __DIR__ . '/../models/OrderModel.php';
 require_once __DIR__ . '/Controller.php';
 require_once __DIR__ . '/AuthController.php';
+require_once __DIR__ . '/FrontController.php';
 
 /**
  * AdminController — Back Office Rendezvouya (Workshop 1 + Workshop 2)
@@ -89,14 +90,14 @@ class AdminController extends Controller
             'SELECT p.*, c.name AS category_name
              FROM products p
              JOIN product_categories c ON p.category_id = c.id
-             ORDER BY p.id DESC LIMIT 20'
+             ORDER BY p.id DESC'
         )->fetchAll();
         $products = array_map(static fn (array $r): ProductModel => ProductModel::fromArray($r), $prodRows);
 
-        $orderRows = $this->db->query('SELECT * FROM orders ORDER BY id DESC LIMIT 20')->fetchAll();
+        $orderRows = $this->db->query('SELECT * FROM orders ORDER BY id DESC')->fetchAll();
         $orders = array_map(static fn (array $r): OrderModel => OrderModel::fromArray($r), $orderRows);
 
-        $categories = $this->db->query('SELECT * FROM product_categories ORDER BY id ASC')->fetchAll();
+        $categories = $this->db->query('SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id) AS product_count FROM product_categories c ORDER BY c.id ASC')->fetchAll();
 
         $certificates = $this->db->query(
             "SELECT c.*, TRIM(CONCAT(d.doctor_title, ' ', d.full_name)) AS doctor_name
@@ -206,13 +207,23 @@ class AdminController extends Controller
         return ['success' => true, 'message' => "Rendez-vous #{$id} supprimé."];
     }
 
+    /** Contrôles communs à la création et à la modification d'une catégorie. @return string[] */
+    private static function checkCategory(string $name, string $desc): array
+    {
+        $errors = self::checkFormat(['Nom de la catégorie' => ['label', $name], 'Description' => ['text', $desc, 255]]);
+        if (mb_strlen($name) < 3 || mb_strlen($name) > 100) {
+            $errors[] = 'Le nom de la catégorie doit contenir entre 3 et 100 caractères.';
+        }
+        return $errors;
+    }
+
     public function createCategory(array $post): array
     {
         $this->auth->requireRole('admin');
         $name = trim((string) ($post['name'] ?? ''));
         $desc = trim((string) ($post['description'] ?? ''));
-        if (mb_strlen($name) < 3) {
-            return ['success' => false, 'errors' => ['name' => 'Le nom de la catégorie doit contenir au moins 3 caractères.']];
+        if ($errors = self::checkCategory($name, $desc)) {
+            return ['success' => false, 'errors' => $errors];
         }
         $slug = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $name), '-'));
         $stmt = $this->db->prepare('INSERT INTO product_categories (name, slug, description) VALUES (:name, :slug, :desc)');
@@ -222,20 +233,6 @@ class AdminController extends Controller
             return ['success' => false, 'errors' => ['name' => 'Une catégorie avec ce nom existe déjà.']];
         }
         return ['success' => true, 'message' => "Catégorie « {$name} » créée."];
-    }
-
-    public function updateProduct(array $post): array
-    {
-        $this->auth->requireRole('admin');
-        $id = (int) ($post['product_id'] ?? 0);
-        $price = (float) ($post['price_tnd'] ?? 0);
-        $stock = (int) ($post['stock'] ?? 0);
-        if ($id <= 0 || $price <= 0 || $stock < 0) {
-            return ['success' => false, 'errors' => ['Prix (> 0) et stock (>= 0) invalides.']];
-        }
-        $stmt = $this->db->prepare('UPDATE products SET price_tnd = :price, stock = :stock WHERE id = :id');
-        $stmt->execute([':price' => $price, ':stock' => $stock, ':id' => $id]);
-        return ['success' => true, 'message' => "Produit #{$id} mis à jour ({$price} TND, stock : {$stock})."];
     }
 
     public function createClinicOffer(array $post): array
@@ -394,54 +391,289 @@ class AdminController extends Controller
         return ['success' => true, 'message' => "Diplôme « {$title} » modifié."];
     }
 
-    public function createProduct(array $post): array
+    /** Destinataire d'une commande : [valeurs SQL, erreurs]. */
+    private function readOrderRecipient(array $post): array
     {
-        $this->auth->requireRole('admin');
-        $catId = (int) ($post['category_id'] ?? 1);
-        $name = trim((string) ($post['name'] ?? ''));
-        $sku = strtoupper(trim((string) ($post['sku'] ?? '')));
-        $price = (float) ($post['price_tnd'] ?? 0);
-        $stock = (int) ($post['stock'] ?? 0);
-        $cnam = isset($post['cnam_reimbursable']) ? 1 : 0;
-        $desc = trim((string) ($post['description'] ?? ''));
+        $values = [
+            ':name'  => trim((string) ($post['customer_name'] ?? '')),
+            ':phone' => preg_replace('/\s+/', '', (string) ($post['customer_phone'] ?? '')),
+            ':gov'   => trim((string) ($post['governorate'] ?? '')),
+            ':addr'  => trim((string) ($post['delivery_address'] ?? '')),
+        ];
 
         $errors = [];
-        if (mb_strlen($name) < 3) {
-            $errors['name'] = 'Nom du produit requis.';
+        if (mb_strlen($values[':name']) < 3 || mb_strlen($values[':name']) > 120) {
+            $errors[] = 'Le nom du destinataire est requis (3 à 120 caractères).';
         }
-        if (!preg_match('/^[A-Z0-9\-]{3,40}$/', $sku)) {
-            $errors['sku'] = 'Référence SKU invalide (lettres majuscules, chiffres, tirets).';
+        if (!preg_match('/\A[2-9][0-9]{7}\z/', $values[':phone'])) {
+            $errors[] = 'Téléphone invalide (8 chiffres, commençant par 2 à 9).';
         }
-        if ($price <= 0) {
-            $errors['price_tnd'] = 'Le prix TND doit être positif.';
+        if (!in_array($values[':gov'], AuthController::ALLOWED_GOVERNORATES, true)) {
+            $errors[] = 'Choisissez un gouvernorat de la liste.';
         }
-        if ($stock < 0) {
-            $errors['stock'] = 'Le stock ne peut pas être négatif.';
+        if (mb_strlen($values[':addr']) < 8 || mb_strlen($values[':addr']) > 255) {
+            $errors[] = 'L\'adresse de livraison complète est requise (8 à 255 caractères).';
+        }
+        array_push($errors, ...self::checkFormat([
+            'Destinataire' => ['name', $values[':name']],
+            'Adresse' => ['label', $values[':addr']],
+        ]));
+        return [$values, $errors];
+    }
+
+    /** Commande prise par l'admin (téléphone, comptoir) : réglée à la livraison, stock retiré comme sur la boutique. */
+    public function createOrder(array $post): array
+    {
+        $this->auth->requireRole('admin');
+        [$values, $errors] = $this->readOrderRecipient($post);
+
+        $customer = $this->auth->findById((int) ($post['user_id'] ?? 0));
+        if ($customer === null) {
+            $errors[] = 'Choisissez le compte client.';
         }
 
+        // Lignes du formulaire : product_1/qty_1 à product_3/qty_3 ; le même produit choisi deux fois est additionné
+        $quantities = [];
+        for ($i = 1; $i <= 3; $i++) {
+            $productId = (int) ($post["product_{$i}"] ?? 0);
+            $qty = (int) ($post["qty_{$i}"] ?? 0);
+            if ($productId <= 0) {
+                continue;
+            }
+            if ($qty < 1 || $qty > 99) {
+                $errors[] = "Quantité invalide pour le produit {$i} (1 à 99).";
+            }
+            $quantities[$productId] = ($quantities[$productId] ?? 0) + $qty;
+        }
+        if (empty($quantities)) {
+            $errors[] = 'Choisissez au moins un produit.';
+        }
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
         }
 
-        $stmt = $this->db->prepare(
-            'INSERT INTO products (category_id, name, sku, price_tnd, stock, cnam_reimbursable, description)
-             VALUES (:cat, :name, :sku, :price, :stock, :cnam, :desc)'
-        );
+        ksort($quantities); // même ordre de verrouillage pour toutes les commandes
+        $this->db->beginTransaction();
         try {
-            $stmt->execute([
-                ':cat'   => $catId,
-                ':name'  => $name,
-                ':sku'   => $sku,
-                ':price' => $price,
-                ':stock' => $stock,
-                ':cnam'  => $cnam,
-                ':desc'  => $desc,
+            $find = $this->db->prepare('SELECT id, name, price_tnd, stock FROM products WHERE id = :id FOR UPDATE');
+            $lines = [];
+            $subtotal = 0.0;
+            foreach ($quantities as $productId => $qty) {
+                $find->execute([':id' => $productId]);
+                $product = $find->fetch();
+                if (!$product || (int) $product['stock'] < $qty) {
+                    $this->db->rollBack();
+                    return ['success' => false, 'errors' => [$product
+                        ? "Stock insuffisant pour « {$product['name']} » ({$product['stock']} disponible(s))."
+                        : 'Un des produits n\'existe plus.']];
+                }
+                $lines[] = $product + ['qty' => $qty];
+                $subtotal += (float) $product['price_tnd'] * $qty;
+            }
+
+            $total = $subtotal + FrontController::getDeliveryFee($subtotal, 'cash_on_delivery');
+            $this->db->prepare(
+                "INSERT INTO orders (user_id, customer_name, customer_phone, governorate, delivery_address, payment_method, total_tnd, status, items_summary)
+                 VALUES (:uid, :name, :phone, :gov, :addr, 'cash_on_delivery', :total, 'pending', :summary)"
+            )->execute($values + [
+                ':uid'     => $customer->getId(),
+                ':total'   => $total,
+                ':summary' => implode(' | ', array_map(static fn (array $line): string => $line['qty'] . 'x ' . $line['name'], $lines)),
             ]);
+            $orderId = (int) $this->db->lastInsertId();
+
+            $insert = $this->db->prepare(
+                'INSERT INTO order_items (order_id, product_id, product_name, unit_price, quantity) VALUES (:oid, :pid, :name, :price, :qty)'
+            );
+            $take = $this->db->prepare('UPDATE products SET stock = stock - :qty WHERE id = :id');
+            foreach ($lines as $line) {
+                $insert->execute([':oid' => $orderId, ':pid' => $line['id'], ':name' => $line['name'], ':price' => $line['price_tnd'], ':qty' => $line['qty']]);
+                $take->execute([':qty' => $line['qty'], ':id' => $line['id']]);
+            }
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+
+        $reference = OrderModel::formatReference($orderId);
+        $this->auth->logHistory($customer->getId(), 'ORDER_PLACED', "Commande {$reference} créée par l'administrateur");
+        return ['success' => true, 'message' => "Commande {$reference} créée : " . FrontController::formatTnd($total) . ', à régler à la livraison.'];
+    }
+
+    /** Modifie le destinataire. Les articles et le total ne changent pas : ils figurent sur le reçu du client. */
+    public function updateOrder(int $id, array $post): array
+    {
+        $this->auth->requireRole('admin');
+        [$values, $errors] = $this->readOrderRecipient($post);
+        $find = $this->db->prepare('SELECT id FROM orders WHERE id = :id');
+        $find->execute([':id' => $id]);
+        if ($find->fetchColumn() === false) {
+            $errors = ['Commande introuvable.'];
+        }
+        if (!empty($errors)) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        $this->db->prepare(
+            'UPDATE orders SET customer_name = :name, customer_phone = :phone, governorate = :gov, delivery_address = :addr WHERE id = :id'
+        )->execute($values + [':id' => $id]);
+        return ['success' => true, 'message' => 'Commande ' . OrderModel::formatReference($id) . ' modifiée.'];
+    }
+
+    /** Règle métier : supprimer une commande pas encore expédiée remet ses articles en stock. */
+    public function deleteOrder(int $id): array
+    {
+        $this->auth->requireRole('admin');
+        $this->db->beginTransaction();
+        try {
+            $find = $this->db->prepare('SELECT status FROM orders WHERE id = :id FOR UPDATE');
+            $find->execute([':id' => $id]);
+            $status = $find->fetchColumn();
+            if ($status === false) {
+                $this->db->rollBack();
+                return ['success' => false, 'errors' => ['Commande introuvable.']];
+            }
+
+            $restock = in_array($status, ['paid', 'pending'], true);
+            if ($restock) {
+                $this->db->prepare(
+                    'UPDATE products p
+                     JOIN (SELECT product_id, SUM(quantity) AS qty FROM order_items WHERE order_id = :id GROUP BY product_id) i ON i.product_id = p.id
+                     SET p.stock = p.stock + i.qty'
+                )->execute([':id' => $id]);
+            }
+            $this->db->prepare('DELETE FROM orders WHERE id = :id')->execute([':id' => $id]);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        return ['success' => true, 'message' => 'Commande ' . OrderModel::formatReference($id) . ' supprimée.' . ($restock ? ' Ses articles sont remis en stock.' : '')];
+    }
+
+    public function updateCategory(int $id, array $post): array
+    {
+        $this->auth->requireRole('admin');
+        $name = trim((string) ($post['name'] ?? ''));
+        $desc = trim((string) ($post['description'] ?? ''));
+        if ($errors = self::checkCategory($name, $desc)) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        $stmt = $this->db->prepare('SELECT id FROM product_categories WHERE id = :id OR name = :name');
+        $stmt->execute([':id' => $id, ':name' => $name]);
+        $ids = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+        if (!in_array($id, $ids, true)) {
+            return ['success' => false, 'errors' => ['Catégorie introuvable.']];
+        }
+        if (count($ids) > 1) {
+            return ['success' => false, 'errors' => ['Une catégorie avec ce nom existe déjà.']];
+        }
+
+        $this->db->prepare('UPDATE product_categories SET name = :name, description = :desc WHERE id = :id')
+            ->execute([':name' => $name, ':desc' => $desc, ':id' => $id]);
+        return ['success' => true, 'message' => "Catégorie « {$name} » modifiée."];
+    }
+
+    /** Règle métier : une catégorie qui contient des produits n'est pas supprimée (la base les effacerait avec elle). */
+    public function deleteCategory(int $id): array
+    {
+        $this->auth->requireRole('admin');
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM products WHERE category_id = :id');
+        $stmt->execute([':id' => $id]);
+        $count = (int) $stmt->fetchColumn();
+        if ($count > 0) {
+            return ['success' => false, 'errors' => ["Cette catégorie contient {$count} produit(s) : supprimez-les d'abord."]];
+        }
+
+        $stmt = $this->db->prepare('DELETE FROM product_categories WHERE id = :id');
+        $stmt->execute([':id' => $id]);
+        return $stmt->rowCount() === 0
+            ? ['success' => false, 'errors' => ['Catégorie introuvable.']]
+            : ['success' => true, 'message' => "Catégorie #{$id} supprimée."];
+    }
+
+    /** Contrôles communs à la création et à la modification : [valeurs SQL, erreurs]. */
+    private function readProduct(array $post): array
+    {
+        $values = [
+            ':cat'   => (int) ($post['category_id'] ?? 0),
+            ':name'  => trim((string) ($post['name'] ?? '')),
+            ':sku'   => strtoupper(trim((string) ($post['sku'] ?? ''))),
+            ':price' => (float) ($post['price_tnd'] ?? 0),
+            ':stock' => (int) ($post['stock'] ?? 0),
+            ':cnam'  => isset($post['cnam_reimbursable']) ? 1 : 0,
+            ':desc'  => trim((string) ($post['description'] ?? '')),
+        ];
+
+        $errors = [];
+        if (mb_strlen($values[':name']) < 3 || mb_strlen($values[':name']) > 150) {
+            $errors['name'] = 'Le nom du produit doit contenir entre 3 et 150 caractères.';
+        }
+        if (!preg_match('/^[A-Z0-9\-]{3,40}$/', $values[':sku'])) {
+            $errors['sku'] = 'Référence SKU invalide (lettres majuscules, chiffres, tirets).';
+        }
+        if ($values[':price'] <= 0 || $values[':price'] > 99999) {
+            $errors['price_tnd'] = 'Le prix doit être compris entre 0 et 99 999 TND.';
+        }
+        if ($values[':stock'] < 0 || $values[':stock'] > 100000) {
+            $errors['stock'] = 'Le stock doit être compris entre 0 et 100 000.';
+        }
+        if (mb_strlen($values[':desc']) < 5) {
+            $errors['description'] = 'La description doit contenir au moins 5 caractères.';
+        }
+        array_push($errors, ...self::checkFormat([
+            'Nom du produit' => ['label', $values[':name']],
+            'Description' => ['text', $values[':desc'], 1000],
+        ]));
+        return [$values, $errors];
+    }
+
+    public function createProduct(array $post): array
+    {
+        $this->auth->requireRole('admin');
+        [$values, $errors] = $this->readProduct($post);
+        if (!empty($errors)) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        try {
+            $this->db->prepare(
+                'INSERT INTO products (category_id, name, sku, price_tnd, stock, cnam_reimbursable, description)
+                 VALUES (:cat, :name, :sku, :price, :stock, :cnam, :desc)'
+            )->execute($values);
         } catch (PDOException $e) {
             return ['success' => false, 'errors' => ['sku' => 'Ce SKU existe déjà ou la catégorie est invalide.']];
         }
+        return ['success' => true, 'message' => "Produit médical « {$values[':name']} » ajouté au catalogue."];
+    }
 
-        return ['success' => true, 'message' => "Produit médical « {$name} » ajouté au catalogue."];
+    public function updateProduct(array $post): array
+    {
+        $this->auth->requireRole('admin');
+        $id = (int) ($post['product_id'] ?? 0);
+        $find = $this->db->prepare('SELECT id FROM products WHERE id = :id');
+        $find->execute([':id' => $id]);
+        if ($find->fetchColumn() === false) {
+            return ['success' => false, 'errors' => ['Produit introuvable.']];
+        }
+        [$values, $errors] = $this->readProduct($post);
+        if (!empty($errors)) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        try {
+            $this->db->prepare(
+                'UPDATE products
+                 SET category_id = :cat, name = :name, sku = :sku, price_tnd = :price, stock = :stock,
+                     cnam_reimbursable = :cnam, description = :desc
+                 WHERE id = :id'
+            )->execute($values + [':id' => $id]);
+        } catch (PDOException $e) {
+            return ['success' => false, 'errors' => ['sku' => 'Ce SKU existe déjà ou la catégorie est invalide.']];
+        }
+        return ['success' => true, 'message' => "Produit « {$values[':name']} » modifié."];
     }
 
     public function deleteProduct(int $id): array
@@ -452,14 +684,54 @@ class AdminController extends Controller
         return ['success' => true, 'message' => "Produit #{$id} supprimé."];
     }
 
+    /**
+     * Règle métier : annuler une commande remet ses articles en stock ;
+     * la réactiver les reprend, si le stock le permet encore.
+     */
     public function updateOrderStatus(int $id, string $status): array
     {
         $this->auth->requireRole('admin');
         if (!in_array($status, ['paid', 'pending', 'shipped', 'cancelled'], true)) {
             return ['success' => false, 'errors' => ['Statut commande invalide.']];
         }
-        $stmt = $this->db->prepare('UPDATE orders SET status = :st WHERE id = :id');
-        $stmt->execute([':st' => $status, ':id' => $id]);
-        return ['success' => true, 'message' => "Commande #{$id} passée en statut « {$status} »."];
+
+        $this->db->beginTransaction();
+        try {
+            // Ligne verrouillée : deux clics simultanés ne rendent pas le stock deux fois
+            $find = $this->db->prepare('SELECT status FROM orders WHERE id = :id FOR UPDATE');
+            $find->execute([':id' => $id]);
+            $current = $find->fetchColumn();
+            if ($current === false) {
+                $this->db->rollBack();
+                return ['success' => false, 'errors' => ['Commande introuvable.']];
+            }
+
+            $stockNote = '';
+            if (($current === 'cancelled') !== ($status === 'cancelled')) {
+                $lines = $this->db->prepare('SELECT product_id, product_name, quantity FROM order_items WHERE order_id = :id AND product_id IS NOT NULL ORDER BY product_id');
+                $lines->execute([':id' => $id]);
+                $restock = $status === 'cancelled';
+                $move = $this->db->prepare($restock
+                    ? 'UPDATE products SET stock = stock + :qty WHERE id = :pid'
+                    : 'UPDATE products SET stock = stock - :qty WHERE id = :pid AND stock >= :min');
+                foreach ($lines->fetchAll() as $line) {
+                    $params = [':qty' => (int) $line['quantity'], ':pid' => (int) $line['product_id']];
+                    $move->execute($restock ? $params : $params + [':min' => (int) $line['quantity']]);
+                    if (!$restock && $move->rowCount() === 0) {
+                        $this->db->rollBack();
+                        return ['success' => false, 'errors' => ['Stock insuffisant pour réactiver la commande : « ' . $line['product_name'] . ' ».']];
+                    }
+                    $stockNote = $restock ? ' Les articles sont remis en stock.' : ' Les articles sont repris du stock.';
+                }
+            }
+
+            $this->db->prepare('UPDATE orders SET status = :st WHERE id = :id')->execute([':st' => $status, ':id' => $id]);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+
+        return ['success' => true, 'message' => "Commande #{$id} passée en statut « {$status} »." . $stockNote];
     }
 }

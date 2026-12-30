@@ -904,7 +904,7 @@ switch ($action) {
         $auth->requireRole('admin');
         if ($method === 'POST') {
             $res = $admin->updateProduct($_POST);
-            $redirectWithFlash('index.php?action=admin_space&tab=store', $res);
+            $redirectWithFlash($res['success'] ? 'index.php?action=admin_space&tab=store' : 'index.php?action=admin_space&tab=store&edit_product=' . (int) ($_POST['product_id'] ?? 0), $res);
         }
         header('Location: index.php?action=admin_space&tab=store');
         break;
@@ -956,6 +956,24 @@ switch ($action) {
         header('Location: index.php?action=admin_space&tab=clinics');
         break;
 
+    case 'admin_category_update':
+        $auth->requireRole('admin');
+        if ($method === 'POST') {
+            $res = $admin->updateCategory((int) ($_POST['category_id'] ?? 0), $_POST);
+            $redirectWithFlash('index.php?action=admin_space&tab=store', $res);
+        }
+        header('Location: index.php?action=admin_space&tab=store');
+        break;
+
+    case 'admin_category_delete':
+        $auth->requireRole('admin');
+        if ($method === 'POST') {
+            $res = $admin->deleteCategory((int) ($_POST['category_id'] ?? 0));
+            $redirectWithFlash('index.php?action=admin_space&tab=store', $res);
+        }
+        header('Location: index.php?action=admin_space&tab=store');
+        break;
+
     case 'admin_product_create':
         $auth->requireRole('admin');
         if ($method === 'POST') {
@@ -969,6 +987,33 @@ switch ($action) {
         $auth->requireRole('admin');
         if ($method === 'POST') {
             $res = $admin->deleteProduct((int) ($_POST['product_id'] ?? 0));
+            $redirectWithFlash('index.php?action=admin_space&tab=store', $res);
+        }
+        header('Location: index.php?action=admin_space&tab=store');
+        break;
+
+    case 'admin_order_create':
+        $auth->requireRole('admin');
+        if ($method === 'POST') {
+            $res = $admin->createOrder($_POST);
+            $redirectWithFlash('index.php?action=admin_space&tab=store', $res);
+        }
+        header('Location: index.php?action=admin_space&tab=store');
+        break;
+
+    case 'admin_order_update':
+        $auth->requireRole('admin');
+        if ($method === 'POST') {
+            $res = $admin->updateOrder((int) ($_POST['order_id'] ?? 0), $_POST);
+            $redirectWithFlash($res['success'] ? 'index.php?action=admin_space&tab=store' : 'index.php?action=admin_space&tab=store&edit_order=' . (int) ($_POST['order_id'] ?? 0), $res);
+        }
+        header('Location: index.php?action=admin_space&tab=store');
+        break;
+
+    case 'admin_order_delete':
+        $auth->requireRole('admin');
+        if ($method === 'POST') {
+            $res = $admin->deleteOrder((int) ($_POST['order_id'] ?? 0));
             $redirectWithFlash('index.php?action=admin_space&tab=store', $res);
         }
         header('Location: index.php?action=admin_space&tab=store');

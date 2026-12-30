@@ -1234,9 +1234,11 @@ class FrontController extends Controller
 
         if (mb_strlen($name) < 3 || mb_strlen($name) > 120) {
             $errors['customer_name'] = 'Le nom du destinataire est requis (3 à 120 caractères).';
+        } elseif ($format = self::checkFormat(['Nom complet' => ['name', $name]])) {
+            $errors['customer_name'] = $format[0];
         }
-        if (!preg_match('/\A[0-9]{8}\z/', $phone)) {
-            $errors['customer_phone'] = 'Numéro de téléphone invalide (8 chiffres requis).';
+        if (!preg_match('/\A[2-9][0-9]{7}\z/', $phone)) {
+            $errors['customer_phone'] = 'Téléphone invalide (8 chiffres, commençant par 2 à 9).';
         }
         if (!isset(self::PAYMENT_METHODS[$paymentMethod])) {
             $errors['payment_method'] = 'Mode de paiement invalide.';
@@ -1257,6 +1259,8 @@ class FrontController extends Controller
             }
             if (mb_strlen($address) < 8 || mb_strlen($address) > 255) {
                 $errors['delivery_address'] = 'L\'adresse de livraison complète est requise (8 à 255 caractères).';
+            } elseif ($format = self::checkFormat(['Adresse' => ['label', $address]])) {
+                $errors['delivery_address'] = $format[0];
             }
         }
 
