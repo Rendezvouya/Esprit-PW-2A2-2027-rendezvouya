@@ -11,8 +11,12 @@ $publicLinks = [
     'body_map'    => ['fa-cube', 'Corps 3D'],
     'pharmacies'  => ['fa-prescription-bottle-medical', 'Pharmacies'],
     'medications' => ['fa-pills', 'Médicaments'],
+    'store'       => ['fa-kit-medical', 'Parapharmacie'],
     'questions'   => ['fa-comments', 'Questions'],
 ];
+if (!$isLogged) {
+    unset($publicLinks['store']); // la parapharmacie demande un compte
+}
 
 // Liens du menu « Mon espace » : action => [icône, libellé], selon le rôle
 $patientLinks = [
