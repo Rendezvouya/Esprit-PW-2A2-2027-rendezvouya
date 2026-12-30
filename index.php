@@ -451,6 +451,22 @@ switch ($action) {
 
     // --- MODULE 2 : PROFILS MED.TN SIMPLIFIES & PRISE DE RDV ---
     // Consultation libre : la connexion n'est demandée qu'au moment de réserver (book_rdv).
+    case 'specialties':
+        $allDoctors = $front->getDoctors();
+        $specialtyCounts = [];
+        foreach ($allDoctors as $doc) {
+            $sp = $doc->getSpecialty() ?: 'Médecine Générale';
+            $specialtyCounts[$sp] = ($specialtyCounts[$sp] ?? 0) + 1;
+        }
+        $front->render('specialties', [
+            'pageTitle'        => 'Toutes les spécialités médicales — Rendezvouya',
+            'currentPage'      => 'directory',
+            'specialtyCatalog' => $front->getMedSpecialtyCatalog(),
+            'specialtyCounts'  => $specialtyCounts,
+            'specialtyQuery'   => $getText('q'),
+        ] + $common, 'layout');
+        break;
+
     case 'directory':
         $spec = $getText('specialty');
         $gov = $getText('governorate');

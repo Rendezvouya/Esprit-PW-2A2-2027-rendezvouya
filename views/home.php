@@ -252,7 +252,7 @@ $totalGovernorates = count($governorates);
             <h2 id="specialties-title">Spécialités les plus recherchées</h2>
             <p class="section-sub">Accédez directement aux médecins disponibles par spécialité.</p>
         </div>
-        <a href="index.php?action=directory" class="section-more">Toutes les spécialités <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        <a href="index.php?action=specialties" class="section-more">Toutes les spécialités <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
     </div>
     <div class="specialty-pills-grid">
         <?php foreach ($specialties as $spec): ?>
