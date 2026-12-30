@@ -42,6 +42,7 @@ Chaque binôme d'entités est relié par clé étrangère (`FOREIGN KEY ... ON D
    - **Référence** : `RDV-000042`, calculée depuis l'id (`AppointmentModel::getReference()`), sans colonne en base.
    - **Export agenda** (`appointment_ics`) : fichier `.ics` réservé au patient, au médecin du rendez-vous et à l'admin. Le motif et les notes n'y figurent pas.
 3. **Contraintes E-Commerce & Stock (`FrontController` / `AdminController`)** :
+   - 3 unités au maximum d'un même produit par panier (`FrontController::MAX_PER_PRODUCT`), contrôlées à l'ajout, à la modification et à la commande. Le compteur du panier indique le nombre de produits différents.
    - Vérification du stock avant ajout au panier et décrémentation atomique sous transaction PDO (`beginTransaction` / `commit` / `rollBack`) lors du paiement. Si un autre client a pris les dernières unités, toute la commande est annulée.
    - Livraison offerte dès 80 TND, sinon 7 TND ; retrait en pharmacie toujours gratuit. Le total est calculé par le serveur.
    - `order_items` garde le nom et le prix payés, même si le produit change ensuite. Le reçu `CMD-000042` est réservé au client et à l'admin (403).

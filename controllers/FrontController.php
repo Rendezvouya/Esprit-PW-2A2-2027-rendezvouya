@@ -22,6 +22,9 @@ require_once __DIR__ . '/AuthController.php';
  */
 class FrontController extends Controller
 {
+    /** Quantité maximale d'un même produit dans le panier. */
+    public const MAX_PER_PRODUCT = 3;
+
     /** Tris de la parapharmacie : valeur de l'URL => [libellé, ORDER BY]. */
     public const PRODUCT_SORTS = [
         ''           => ['Ordre du catalogue', 'p.id ASC'],
@@ -1122,8 +1125,8 @@ class FrontController extends Controller
 
     public function addToCart(int $productId, int $qty): array
     {
-        if ($productId <= 0 || $qty <= 0 || $qty > 20) {
-            return ['success' => false, 'errors' => ['Quantité invalide (1 à 20).']];
+        if ($productId <= 0 || $qty <= 0) {
+            return ['success' => false, 'errors' => ['Quantité invalide.']];
         }
 
         $stmt = $this->db->prepare('SELECT id, name, price_tnd, stock FROM products WHERE id = :id');
@@ -1133,22 +1136,26 @@ class FrontController extends Controller
         if (!$product) {
             return ['success' => false, 'errors' => ['Produit introuvable.']];
         }
-        if ((int) $product['stock'] < $qty) {
-            return ['success' => false, 'errors' => ['Stock insuffisant pour « ' . $product['name'] . ' ».']];
-        }
-
         if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
             $_SESSION['cart'] = [];
         }
 
         $currentQty = (int) ($_SESSION['cart'][$productId] ?? 0);
         $nextQty = $currentQty + $qty;
+        if ($nextQty > self::MAX_PER_PRODUCT) {
+            return ['success' => false, 'errors' => [self::maxPerProductMessage((string) $product['name'], $currentQty)]];
+        }
         if ($nextQty > (int) $product['stock']) {
-            return ['success' => false, 'errors' => ['Stock disponible dépassé (' . $product['stock'] . ' unités max).']];
+            return ['success' => false, 'errors' => ['Stock insuffisant pour « ' . $product['name'] . ' » (' . $product['stock'] . ' en stock).']];
         }
 
         $_SESSION['cart'][$productId] = $nextQty;
         return ['success' => true, 'message' => '« ' . $product['name'] . ' » ajouté au panier (' . $nextQty . ').'];
+    }
+
+    public static function maxPerProductMessage(string $name, int $inCart): string
+    {
+        return 'Maximum ' . self::MAX_PER_PRODUCT . ' « ' . $name . ' » par panier' . ($inCart > 0 ? ' (vous en avez déjà ' . $inCart . ').' : '.');
     }
 
     /** Boutons − et + du panier : remplace la quantité d'un article déjà ajouté. */
@@ -1163,6 +1170,9 @@ class FrontController extends Controller
         if (!$product || $qty < 1 || $qty > (int) $product['stock']) {
             return ['success' => false, 'errors' => ['Quantité invalide : ' . (int) ($product['stock'] ?? 0) . ' unité(s) en stock.']];
         }
+        if ($qty > self::MAX_PER_PRODUCT) {
+            return ['success' => false, 'errors' => [self::maxPerProductMessage((string) $product['name'], (int) $_SESSION['cart'][$productId])]];
+        }
         $_SESSION['cart'][$productId] = $qty;
         return ['success' => true, 'message' => '« ' . $product['name'] . ' » : quantité ' . $qty . '.'];
     }
@@ -1174,6 +1184,7 @@ class FrontController extends Controller
         }
     }
 
+    /** Contenu du panier. « count » est le nombre de produits différents, pas le nombre d'unités. */
     public function getCartSummary(): array
     {
         $cart = $_SESSION['cart'] ?? [];
@@ -1183,28 +1194,27 @@ class FrontController extends Controller
 
         $items = [];
         $total = 0.0;
-        $count = 0;
 
         $stmt = $this->db->prepare('SELECT id, name, price_tnd, stock FROM products WHERE id = :id');
         foreach ($cart as $pid => $qty) {
+            $qty = min((int) $qty, self::MAX_PER_PRODUCT); // vaut aussi pour la commande, qui lit ce résumé
             $stmt->execute([':id' => (int) $pid]);
             $prod = $stmt->fetch();
-            if ($prod && (int) $qty > 0) {
-                $lineTotal = (float) $prod['price_tnd'] * (int) $qty;
+            if ($prod && $qty > 0) {
+                $lineTotal = (float) $prod['price_tnd'] * $qty;
                 $items[] = [
                     'id'         => (int) $prod['id'],
                     'name'       => (string) $prod['name'],
                     'price_tnd'  => (float) $prod['price_tnd'],
                     'stock'      => (int) $prod['stock'],
-                    'qty'        => (int) $qty,
+                    'qty'        => $qty,
                     'line_total' => $lineTotal,
                 ];
                 $total += $lineTotal;
-                $count += (int) $qty;
             }
         }
 
-        return ['items' => $items, 'total' => round($total, 2), 'count' => $count];
+        return ['items' => $items, 'total' => round($total, 2), 'count' => count($items)];
     }
 
     /** Frais de livraison : gratuits en retrait ou dès FREE_DELIVERY_FROM_TND d'achats. */

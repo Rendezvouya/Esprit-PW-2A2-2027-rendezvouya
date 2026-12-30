@@ -24,5 +24,7 @@ $check('retrait en pharmacie : toujours gratuit', FrontController::getDeliveryFe
 $check('carte valable jusqu\'à la fin du mois', FrontController::isCardExpiryValid('12/26', '2026-12'));
 $check('carte expirée refusée', !FrontController::isCardExpiryValid('11/26', '2026-12') && !FrontController::isCardExpiryValid('12/25', '2026-01'));
 $check('format MM/AA exigé', !FrontController::isCardExpiryValid('13/30', '2026-12') && !FrontController::isCardExpiryValid('1/30', '2026-12') && !FrontController::isCardExpiryValid("12/30\n", '2026-12'));
+$check('3 unités au maximum par produit', FrontController::MAX_PER_PRODUCT === 3);
+$check('message de limite', FrontController::maxPerProductMessage('Oxymètre', 2) === 'Maximum 3 « Oxymètre » par panier (vous en avez déjà 2).');
 $check('référence', OrderModel::fromArray(['id' => 42])->getReference() === 'CMD-000042');
 $check('ancien mode e-Dinar encore lisible', FrontController::getPaymentLabel('edinar') === 'Carte e-Dinar — Simulation');

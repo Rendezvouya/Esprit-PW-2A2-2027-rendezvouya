@@ -76,12 +76,7 @@ if ($auth->isAuthenticated()) {
 }
 
 $csrfToken = $auth->getCsrfToken();
-$cartCount = 0;
-if (!empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
-    foreach ($_SESSION['cart'] as $qty) {
-        $cartCount += (int) $qty;
-    }
-}
+$cartCount = $front->getCartSummary()['count']; // nombre de produits différents
 
 $homeForRole = static function (string $role): string {
     return match ($role) {

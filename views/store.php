@@ -14,6 +14,7 @@ $categoryUrl = static fn (int $id): string => $e('index.php?' . http_build_query
     ['action' => 'store'] + array_filter(['category' => $id, 'q' => $search, 'sort' => $sort])
 ));
 $cart = $cart ?? ['items' => [], 'total' => 0.0, 'count' => 0];
+$cartQty = array_column($cart['items'], 'qty', 'id'); // produit => quantité déjà dans le panier
 $orders = $orders ?? [];
 $pharmacies = $pharmacies ?? [];
 $govs = $governorates ?? [];
@@ -113,12 +114,19 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
                             <div class="price-tag"><?= $tnd($prod->getPriceTnd()) ?></div>
                         </div>
 
-                        <?php if ($prod->getStock() > 0): ?>
+                        <?php
+                        $inCart = $cartQty[$prod->getId()] ?? 0;
+                        $canAdd = min(FrontController::MAX_PER_PRODUCT, $prod->getStock()) - $inCart;
+                        ?>
+                        <?php if ($prod->getStock() > 0 && $canAdd <= 0): ?>
+                            <p class="muted mt-16"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <?= $inCart ?> dans votre panier : maximum atteint.</p>
+                        <?php elseif ($prod->getStock() > 0): ?>
                             <form method="POST" action="index.php?action=cart_add" class="inline-form mt-16" data-validate="true" novalidate>
                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                 <input type="hidden" name="product_id" value="<?= $prod->getId() ?>">
-                                <input type="number" name="qty" value="1" min="1" max="<?= min(20, $prod->getStock()) ?>" required data-validate-range="1,<?= min(20, $prod->getStock()) ?>" aria-label="Quantité, <?= $e($prod->getName()) ?>" class="co-qty-input">
+                                <input type="number" name="qty" value="1" min="1" max="<?= $canAdd ?>" required data-validate-range="1,<?= $canAdd ?>" aria-label="Quantité, <?= $e($prod->getName()) ?>" class="co-qty-input">
                                 <button type="submit" class="btn btn-primary btn-sm">Ajouter au panier</button>
+                                <small class="form-hint"><?= $inCart > 0 ? $inCart . ' dans le panier, ' : '' ?><?= FrontController::MAX_PER_PRODUCT ?> maximum</small>
                             </form>
                         <?php endif; ?>
                     </article>
@@ -156,7 +164,7 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
                                 <input type="hidden" name="product_id" value="<?= $item['id'] ?>">
                                 <button type="submit" name="qty" value="<?= $item['qty'] - 1 ?>" <?= $item['qty'] <= 1 ? 'disabled' : '' ?> aria-label="Diminuer la quantité, <?= $e($item['name']) ?>">&minus;</button>
                                 <span aria-label="Quantité"><?= $item['qty'] ?></span>
-                                <button type="submit" name="qty" value="<?= $item['qty'] + 1 ?>" <?= $item['qty'] >= $item['stock'] ? 'disabled' : '' ?> aria-label="Augmenter la quantité, <?= $e($item['name']) ?>">+</button>
+                                <button type="submit" name="qty" value="<?= $item['qty'] + 1 ?>" <?= $item['qty'] >= min(FrontController::MAX_PER_PRODUCT, $item['stock']) ? 'disabled' : '' ?> aria-label="Augmenter la quantité, <?= $e($item['name']) ?>">+</button>
                             </form>
                             <form method="POST" action="index.php?action=cart_remove" data-validate="true" novalidate>
                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
