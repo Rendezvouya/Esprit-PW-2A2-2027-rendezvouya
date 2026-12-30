@@ -110,9 +110,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Carte simulée : mêmes règles que FrontController::checkoutOrder()
-        if (vType === 'card_number' && !/^[0-9]{12,19}$/.test(val.replace(/[\s-]+/g, ''))) {
-            setFieldError(input, 'Numéro de carte invalide (12 à 19 chiffres).');
-            return false;
+        if (vType === 'card_number') {
+            // Clé de Luhn : même règle que FrontController::isCardNumberValid()
+            const digits = val.replace(/[\s-]+/g, '');
+            const sum = [...digits].reverse().reduce((total, digit, i) => {
+                const value = Number(digit) * (i % 2 === 0 ? 1 : 2);
+                return total + (value > 9 ? value - 9 : value);
+            }, 0);
+            if (!/^[0-9]{12,19}$/.test(digits) || /^(.)\1+$/.test(digits) || sum % 10 !== 0) {
+                setFieldError(input, 'Numéro de carte invalide : vérifiez les chiffres.');
+                return false;
+            }
         }
         if (vType === 'card_expiry') {
             const [, month, year] = /^(0[1-9]|1[0-2])\/([0-9]{2})$/.exec(val) || [];

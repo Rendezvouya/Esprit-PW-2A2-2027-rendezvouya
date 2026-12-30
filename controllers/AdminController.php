@@ -13,6 +13,7 @@ require_once __DIR__ . '/../models/OrderModel.php';
 require_once __DIR__ . '/Controller.php';
 require_once __DIR__ . '/AuthController.php';
 require_once __DIR__ . '/FrontController.php';
+require_once __DIR__ . '/OrderController.php';
 
 /**
  * AdminController — Back Office Rendezvouya (Workshop 1 + Workshop 2)
@@ -475,8 +476,7 @@ class AdminController extends Controller
         }
 
         ksort($quantities); // même ordre de verrouillage pour toutes les commandes
-        $this->db->beginTransaction();
-        try {
+        $result = OrderController::inTransaction($this->db, function () use ($quantities, $customer, $values): array {
             $find = $this->db->prepare('SELECT id, name, price_tnd, stock FROM products WHERE id = :id FOR UPDATE');
             $lines = [];
             $subtotal = 0.0;
@@ -484,7 +484,6 @@ class AdminController extends Controller
                 $find->execute([':id' => $productId]);
                 $product = $find->fetch();
                 if (!$product || (int) $product['stock'] < $qty) {
-                    $this->db->rollBack();
                     return ['success' => false, 'errors' => [$product
                         ? "Stock insuffisant pour « {$product['name']} » ({$product['stock']} disponible(s))."
                         : 'Un des produits n\'existe plus.']];
@@ -512,12 +511,13 @@ class AdminController extends Controller
                 $insert->execute([':oid' => $orderId, ':pid' => $line['id'], ':name' => $line['name'], ':price' => $line['price_tnd'], ':qty' => $line['qty']]);
                 $take->execute([':qty' => $line['qty'], ':id' => $line['id']]);
             }
-            $this->db->commit();
-        } catch (Throwable $e) {
-            $this->db->rollBack();
-            throw $e;
+            return ['success' => true, 'order_id' => $orderId, 'total' => $total];
+        });
+        if (!$result['success']) {
+            return $result;
         }
 
+        ['order_id' => $orderId, 'total' => $total] = $result;
         $reference = OrderModel::formatReference($orderId);
         $this->auth->logHistory($customer->getId(), 'ORDER_PLACED', "Commande {$reference} créée par l'administrateur");
         return ['success' => true, 'message' => "Commande {$reference} créée : " . FrontController::formatTnd($total) . ', à régler à la livraison.'];

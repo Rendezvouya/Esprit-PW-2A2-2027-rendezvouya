@@ -1176,6 +1176,7 @@ class FrontController extends Controller
         }
 
         $_SESSION['cart'][$productId] = $nextQty;
+        $_SESSION['cart_seen'][$productId] ??= ['name' => (string) $product['name'], 'price' => (float) $product['price_tnd']];
         return ['success' => true, 'message' => '« ' . $product['name'] . ' » ajouté au panier (' . $nextQty . ').'];
     }
 
@@ -1193,6 +1194,9 @@ class FrontController extends Controller
         $stmt = $this->db->prepare('SELECT name, stock FROM products WHERE id = :id');
         $stmt->execute([':id' => $productId]);
         $product = $stmt->fetch();
+        if ($product && $qty < (int) $_SESSION['cart'][$productId] && (int) $product['stock'] > 0) {
+            $qty = min($qty, (int) $product['stock']); // le bouton − marche toujours, même si le stock a baissé
+        }
         if (!$product || $qty < 1 || $qty > (int) $product['stock']) {
             return ['success' => false, 'errors' => ['Quantité invalide : ' . (int) ($product['stock'] ?? 0) . ' unité(s) en stock.']];
         }
@@ -1206,8 +1210,41 @@ class FrontController extends Controller
     public function removeFromCart(int $productId): void
     {
         if (isset($_SESSION['cart'][$productId])) {
-            unset($_SESSION['cart'][$productId]);
+            unset($_SESSION['cart'][$productId], $_SESSION['cart_seen'][$productId]);
         }
+    }
+
+    /**
+     * Compare le panier avec la boutique et le corrige : produit supprimé ou épuisé, stock réduit, prix modifié.
+     * Renvoie un message par changement ; chaque changement n'est annoncé qu'une fois.
+     * @return string[]
+     */
+    public function refreshCart(): array
+    {
+        $cart = is_array($_SESSION['cart'] ?? null) ? $_SESSION['cart'] : [];
+        $notices = [];
+        $stmt = $this->db->prepare('SELECT name, price_tnd, stock FROM products WHERE id = :id');
+        foreach ($cart as $productId => $qty) {
+            $seen = $_SESSION['cart_seen'][$productId] ?? null; // nom et prix montrés au client
+            $stmt->execute([':id' => (int) $productId]);
+            $product = $stmt->fetch();
+            $name = (string) ($product['name'] ?? $seen['name'] ?? 'Un produit');
+            if (!$product || (int) $product['stock'] < 1) {
+                $notices[] = "« {$name} » " . ($product ? 'n\'est plus en stock' : 'n\'est plus vendu') . ' : il est retiré de votre panier.';
+                unset($_SESSION['cart'][$productId], $_SESSION['cart_seen'][$productId]);
+                continue;
+            }
+            if ((int) $qty > (int) $product['stock']) {
+                $_SESSION['cart'][$productId] = (int) $product['stock'];
+                $notices[] = "« {$name} » : il n'en reste que {$product['stock']}, la quantité est réduite.";
+            }
+            $price = (float) $product['price_tnd'];
+            if ($seen !== null && abs($seen['price'] - $price) >= 0.005) {
+                $notices[] = "« {$name} » : le prix est passé de " . self::formatTnd($seen['price']) . ' à ' . self::formatTnd($price) . '.';
+            }
+            $_SESSION['cart_seen'][$productId] = ['name' => $name, 'price' => $price];
+        }
+        return $notices;
     }
 
     /** Contenu du panier. « count » est le nombre de produits différents, pas le nombre d'unités. */
@@ -1256,6 +1293,24 @@ class FrontController extends Controller
             && '20' . $parts[2] . '-' . $parts[1] >= ($currentMonth ?? date('Y-m'));
     }
 
+    /**
+     * Numéro de carte : 12 à 19 chiffres et clé de Luhn (détecte une faute de frappe).
+     * Même règle que validateFormat() de validation.js.
+     */
+    public static function isCardNumberValid(string $number): bool
+    {
+        $digits = (string) preg_replace('/[\s-]+/', '', $number);
+        if (preg_match('/\A[0-9]{12,19}\z/', $digits) !== 1 || preg_match('/\A(.)\1+\z/', $digits) === 1) {
+            return false;
+        }
+        $sum = 0;
+        foreach (array_reverse(str_split($digits)) as $i => $digit) {
+            $value = (int) $digit * ($i % 2 === 0 ? 1 : 2);
+            $sum += $value > 9 ? $value - 9 : $value;
+        }
+        return $sum % 10 === 0;
+    }
+
     public static function formatTnd(float $amount): string
     {
         return number_format($amount, 2, ',', ' ') . ' TND';
@@ -1269,16 +1324,31 @@ class FrontController extends Controller
 
     /**
      * Valide la livraison et le paiement, puis enregistre la commande, ses lignes et le stock dans une seule transaction.
+     * Retrait en pharmacie : code à 6 chiffres, délai et nombre limités (voir OrderController).
      * Paiement par carte simulé : le format est contrôlé, puis la carte est oubliée (ni base de données, ni session).
      */
     public function checkoutOrder(int $userId, array $post): array
     {
+        // Double clic sur « Valider » : le deuxième envoi du même formulaire renvoie au reçu de la première commande
+        $token = is_string($post['checkout_token'] ?? null) ? $post['checkout_token'] : '';
+        $placedId = (int) ($_SESSION['placed_orders'][$token] ?? 0);
+        if ($placedId > 0) {
+            return ['success' => true, 'order_id' => $placedId, 'message' => 'Commande ' . OrderModel::formatReference($placedId) . ' déjà enregistrée. Voici votre reçu.'];
+        }
+
+        // Le client confirme ce qu'il a vu : tout changement est annoncé avant de commander
+        $notices = $this->refreshCart();
+        if ($notices !== []) {
+            return ['success' => false, 'errors' => [...$notices, 'Vérifiez votre panier, puis validez de nouveau.']];
+        }
+
         $cart = $this->getCartSummary();
         if (empty($cart['items'])) {
             return ['success' => false, 'errors' => ['Votre panier est vide. Ajoutez un dispositif médical avant de commander.']];
         }
 
         $errors = [];
+        $pharmacyId = null;
         $name = trim((string) ($post['customer_name'] ?? ''));
         $phone = preg_replace('/\s+/', '', (string) ($post['customer_phone'] ?? ''));
         $governorate = trim((string) ($post['governorate'] ?? ''));
@@ -1297,10 +1367,11 @@ class FrontController extends Controller
             $errors['payment_method'] = 'Mode de paiement invalide.';
         } elseif ($paymentMethod === 'pickup') {
             // Le lieu de retrait vient de la base, jamais du formulaire
-            $stmt = $this->db->prepare("SELECT name, address, governorate FROM facilities WHERE id = :id AND type = 'pharmacy'");
+            $stmt = $this->db->prepare("SELECT id, name, address, governorate FROM facilities WHERE id = :id AND type = 'pharmacy'");
             $stmt->execute([':id' => (int) ($post['pickup_pharmacy_id'] ?? 0)]);
             $pharmacy = $stmt->fetch();
             if ($pharmacy) {
+                $pharmacyId = (int) $pharmacy['id'];
                 $governorate = (string) $pharmacy['governorate'];
                 $address = mb_substr($pharmacy['name'] . ', ' . $pharmacy['address'], 0, 255);
             } else {
@@ -1321,8 +1392,8 @@ class FrontController extends Controller
             if (mb_strlen(trim((string) ($post['card_holder'] ?? ''))) < 3) {
                 $errors['card_holder'] = 'Le nom du titulaire de la carte est obligatoire.';
             }
-            if (!preg_match('/\A[0-9]{12,19}\z/', preg_replace('/[\s-]+/', '', (string) ($post['card_number'] ?? '')))) {
-                $errors['card_number'] = 'Numéro de carte bancaire ou e-Dinar invalide (12 à 19 chiffres).';
+            if (!self::isCardNumberValid((string) ($post['card_number'] ?? ''))) {
+                $errors['card_number'] = 'Numéro de carte invalide : vérifiez les chiffres.';
             }
             if (!self::isCardExpiryValid(trim((string) ($post['card_expiry'] ?? '')))) {
                 $errors['card_expiry'] = 'Date d\'expiration invalide ou dépassée (format MM/AA).';
@@ -1337,54 +1408,88 @@ class FrontController extends Controller
         }
 
         $total = $cart['total'] + self::getDeliveryFee($cart['total'], $paymentMethod);
+        $items = $cart['items'];
+        usort($items, static fn (array $a, array $b): int => $a['id'] <=> $b['id']); // même ordre de verrouillage pour toutes les commandes
 
-        $this->db->beginTransaction();
         try {
-            $orderStmt = $this->db->prepare(
-                'INSERT INTO orders (user_id, customer_name, customer_phone, governorate, delivery_address, payment_method, total_tnd, status, items_summary)
-                 VALUES (:uid, :name, :phone, :gov, :addr, :pm, :total, :status, :summary)'
-            );
-            $orderStmt->execute([
-                ':uid'     => $userId,
-                ':name'    => $name,
-                ':phone'   => $phone,
-                ':gov'     => $governorate,
-                ':addr'    => $address,
-                ':pm'      => $paymentMethod,
-                ':total'   => $total,
-                ':status'  => $paymentMethod === 'card' ? 'paid' : 'pending',
-                ':summary' => implode(' | ', array_map(static fn (array $item): string => $item['qty'] . 'x ' . $item['name'], $cart['items'])),
-            ]);
-            $orderId = (int) $this->db->lastInsertId();
-
-            $lineStmt = $this->db->prepare(
-                'INSERT INTO order_items (order_id, product_id, product_name, unit_price, quantity)
-                 VALUES (:order_id, :product_id, :name, :price, :qty)'
-            );
-            $stockStmt = $this->db->prepare('UPDATE products SET stock = stock - :qty WHERE id = :id AND stock >= :qty2');
-            foreach ($cart['items'] as $item) {
-                $stockStmt->execute([':qty' => $item['qty'], ':id' => $item['id'], ':qty2' => $item['qty']]);
-                if ($stockStmt->rowCount() === 0) {
-                    // Un autre client a pris les dernières unités entre-temps
-                    $this->db->rollBack();
-                    return ['success' => false, 'errors' => ['Stock insuffisant pour « ' . $item['name'] . ' ». Réduisez la quantité ou retirez l\'article.']];
+            $result = OrderController::inTransaction($this->db, function () use ($userId, $name, $phone, $governorate, $address, $pharmacyId, $paymentMethod, $total, $items): array {
+                if ($paymentMethod === 'pickup') {
+                    // Client verrouillé : deux commandes envoyées ensemble ne dépassent pas la limite
+                    $this->db->prepare('SELECT id FROM users WHERE id = :id FOR UPDATE')->execute([':id' => $userId]);
+                    $waiting = $this->db->prepare("SELECT COUNT(*) FROM orders WHERE user_id = :id AND payment_method = 'pickup' AND status = 'pending'");
+                    $waiting->execute([':id' => $userId]);
+                    if ((int) $waiting->fetchColumn() >= OrderController::MAX_WAITING_PICKUPS) {
+                        return ['success' => false, 'errors' => ['payment_method' => 'Vous avez déjà ' . OrderController::MAX_WAITING_PICKUPS
+                            . ' retraits en attente. Récupérez-les ou annulez-en un dans « Mes commandes », ou choisissez un autre mode de paiement.']];
+                    }
                 }
-                $lineStmt->execute([
-                    ':order_id'   => $orderId,
-                    ':product_id' => $item['id'],
-                    ':name'       => $item['name'],
-                    ':price'      => $item['price_tnd'],
-                    ':qty'        => $item['qty'],
-                ]);
-            }
 
-            $this->db->commit();
+                // Produits verrouillés : prix et stock ne bougent plus jusqu'à la fin de la commande
+                $find = $this->db->prepare('SELECT price_tnd, stock FROM products WHERE id = :id FOR UPDATE');
+                foreach ($items as $item) {
+                    $find->execute([':id' => $item['id']]);
+                    $product = $find->fetch();
+                    if (!$product || (int) $product['stock'] < $item['qty'] || abs((float) $product['price_tnd'] - $item['price_tnd']) >= 0.005) {
+                        return ['success' => false, 'changed' => true];
+                    }
+                }
+
+                $this->db->prepare(
+                    'INSERT INTO orders (user_id, customer_name, customer_phone, governorate, delivery_address, pickup_facility_id, pickup_code,
+                                         payment_method, total_tnd, status, items_summary, expires_at, paid_at)
+                     VALUES (:uid, :name, :phone, :gov, :addr, :pharmacy, :code, :pm, :total, :status, :summary,
+                             NOW() + INTERVAL :hours HOUR, IF(:paid = 1, NOW(), NULL))'
+                )->execute([
+                    ':uid'      => $userId,
+                    ':name'     => $name,
+                    ':phone'    => $phone,
+                    ':gov'      => $governorate,
+                    ':addr'     => $address,
+                    ':pharmacy' => $pharmacyId,
+                    ':code'     => $paymentMethod === 'pickup' ? OrderController::newPickupCode() : '',
+                    ':pm'       => $paymentMethod,
+                    ':total'    => $total,
+                    ':status'   => $paymentMethod === 'card' ? 'paid' : 'pending',
+                    ':summary'  => implode(' | ', array_map(static fn (array $item): string => $item['qty'] . 'x ' . $item['name'], $items)),
+                    ':hours'    => $paymentMethod === 'pickup' ? OrderController::PICKUP_HOLD_HOURS : null, // null : n'expire pas
+                    ':paid'     => (int) ($paymentMethod === 'card'),
+                ]);
+                $orderId = (int) $this->db->lastInsertId();
+
+                $line = $this->db->prepare(
+                    'INSERT INTO order_items (order_id, product_id, product_name, unit_price, quantity)
+                     VALUES (:order_id, :product_id, :name, :price, :qty)'
+                );
+                $take = $this->db->prepare('UPDATE products SET stock = stock - :qty WHERE id = :id');
+                foreach ($items as $item) {
+                    $line->execute([
+                        ':order_id'   => $orderId,
+                        ':product_id' => $item['id'],
+                        ':name'       => $item['name'],
+                        ':price'      => $item['price_tnd'],
+                        ':qty'        => $item['qty'],
+                    ]);
+                    $take->execute([':qty' => $item['qty'], ':id' => $item['id']]);
+                }
+                return ['success' => true, 'order_id' => $orderId];
+            });
         } catch (Throwable $e) {
-            $this->db->rollBack();
             error_log('Commande refusée : ' . $e->getMessage());
-            return ['success' => false, 'errors' => ['Erreur lors de la validation de la commande.']];
+            return ['success' => false, 'errors' => ['La commande n\'a pas pu être enregistrée. Rien n\'a été débité et votre panier est intact : réessayez dans un instant.']];
+        }
+        if (!empty($result['changed'])) {
+            // Un autre client ou l'admin est passé juste avant
+            return ['success' => false, 'errors' => [...$this->refreshCart(), 'Vérifiez votre panier, puis validez de nouveau.']];
+        }
+        if (!$result['success']) {
+            return $result;
         }
 
+        $orderId = $result['order_id'];
+        $_SESSION['cart_seen'] = [];
+        if (preg_match('/\A[a-f0-9]{16}\z/', $token) === 1) {
+            $_SESSION['placed_orders'] = array_slice([$token => $orderId] + ($_SESSION['placed_orders'] ?? []), 0, 5, true);
+        }
         $_SESSION['cart'] = [];
         $reference = OrderModel::formatReference($orderId);
         $this->auth->logHistory($userId, 'ORDER_PLACED', 'Commande ' . $reference . ' validée (' . self::formatTnd($total) . ')');

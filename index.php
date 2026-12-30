@@ -703,6 +703,7 @@ switch ($action) {
             'selectedCategory' => $catId,
             'search'           => $storeSearch,
             'sort'             => $storeSort,
+            'cartNotices'      => $front->refreshCart(),
             'cart'             => $front->getCartSummary(),
             'orders'           => $front->getUserOrders((int) $_SESSION['user_id']),
             'pharmacies'       => $facilities->searchFacilities('pharmacy', '', '', []),

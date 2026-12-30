@@ -19,6 +19,7 @@ $categoryUrl = static fn (int $id): string => $e('index.php?' . http_build_query
     ['action' => 'store'] + array_filter(['category' => $id, 'q' => $search, 'sort' => $sort])
 ));
 $cart = $cart ?? ['items' => [], 'total' => 0.0, 'count' => 0];
+$cartNotices = $cartNotices ?? [];
 $cartQty = array_column($cart['items'], 'qty', 'id'); // produit => quantité déjà dans le panier
 $orders = $orders ?? [];
 $pharmacies = $pharmacies ?? [];
@@ -154,6 +155,13 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
             <li><span>3</span> Reçu</li>
         </ol>
 
+        <?php if ($cartNotices !== []): ?>
+            <div class="alert alert-warning" role="status">
+                <strong>Votre panier a changé</strong>
+                <?php foreach ($cartNotices as $notice): ?><div><?= $e($notice) ?></div><?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
         <?php if (empty($cart['items'])): ?>
             <div class="empty-state">
                 <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
@@ -207,6 +215,7 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
             <!-- ETAPE 2 : LIVRAISON & PAIEMENT -->
             <form method="POST" action="index.php?action=checkout" id="checkout-form" class="form-stack" data-step="2" data-validate="true" novalidate>
                 <h2 class="co-title" tabindex="-1">Livraison et paiement</h2>
+                <input type="hidden" name="checkout_token" value="<?= bin2hex(random_bytes(8)) ?>">
                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
 
                 <fieldset class="co-pay">
@@ -267,6 +276,7 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
                             </select>
                             <small class="field-error" aria-live="polite"><?= $e($errors['pickup_pharmacy_id'] ?? '') ?></small>
                         </div>
+                        <p class="muted">Vous recevez un code à 6 chiffres à donner en réglant. Les articles vous attendent <?= OrderController::PICKUP_HOLD_HOURS ?> h, puis la commande est annulée. <?= OrderController::MAX_WAITING_PICKUPS ?> retraits en attente au maximum.</p>
                     </fieldset>
                 <?php endif; ?>
 
