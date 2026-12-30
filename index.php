@@ -864,6 +864,24 @@ switch ($action) {
         header('Location: index.php?action=admin_space&tab=users');
         break;
 
+    case 'admin_rdv_create':
+        $auth->requireRole('admin');
+        if ($method === 'POST') {
+            $res = $front->bookAppointmentByAdmin((int) $_SESSION['user_id'], $_POST);
+            $redirectWithFlash('index.php?action=admin_space&tab=rdv', $res);
+        }
+        header('Location: index.php?action=admin_space&tab=rdv');
+        break;
+
+    case 'admin_rdv_update':
+        $auth->requireRole('admin');
+        if ($method === 'POST') {
+            $res = $front->updateAppointmentByAdmin((int) ($_POST['appointment_id'] ?? 0), $currentUserId, $_POST);
+            $redirectWithFlash($res['success'] ? 'index.php?action=admin_space&tab=rdv' : 'index.php?action=admin_space&tab=rdv&edit_rdv=' . (int) ($_POST['appointment_id'] ?? 0), $res);
+        }
+        header('Location: index.php?action=admin_space&tab=rdv');
+        break;
+
     case 'admin_rdv_delete':
         $auth->requireRole('admin');
         if ($method === 'POST') {
@@ -894,7 +912,7 @@ switch ($action) {
     case 'admin_rdv_status':
         $auth->requireRole('admin');
         if ($method === 'POST') {
-            $res = $admin->updateAppointmentStatus((int) ($_POST['appointment_id'] ?? 0), (string) ($_POST['status'] ?? ''));
+            $res = $front->updateAppointmentStatus((int) ($_POST['appointment_id'] ?? 0), (string) ($_POST['status'] ?? ''));
             $redirectWithFlash('index.php?action=admin_space&tab=rdv', $res);
         }
         header('Location: index.php?action=admin_space&tab=rdv');

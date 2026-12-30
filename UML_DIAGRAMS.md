@@ -187,6 +187,8 @@ classDiagram
         +findManageableOffer(int $offerId, UserModel $actor) ?ClinicOfferModel
         +updateOffer(int $offerId, UserModel $actor, array $post) array
         +deleteOffer(int $offerId, UserModel $actor) array
+        +bookAppointmentByAdmin(int $adminId, array $post) array
+        +updateAppointmentByAdmin(int $appointmentId, int $adminId, array $post) array
         +getProducts(int $categoryId) ProductModel[]
         +addToCart(int $productId, int $qty) array
         +updateCartQty(int $productId, int $qty) array
@@ -198,13 +200,13 @@ classDiagram
         +buildSecretaryBriefing(array $appointments, ?string $today)$ array
         +buildReminderMessages(AppointmentModel $rdv, ?UserModel $doctor, ?string $today)$ array
         +askSecretaryAi(UserModel $actor, string $question) array
+        +updateAppointmentStatus(int $appointmentId, string $status, ?int $doctorId) array
     }
 
     class AdminController {
         -PDO $db
         -AuthController $auth
         +getDashboardData(string $search, string $roleFilter) array
-        +updateAppointmentStatus(int $id, string $status) array
         +createClinicOffer(array $post) array
         +updateCandidatureStatus(int $id, string $status) array
         +createProduct(array $post) array

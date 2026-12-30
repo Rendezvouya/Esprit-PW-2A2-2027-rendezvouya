@@ -5,7 +5,7 @@
 <script src="https://unpkg.com/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script src="<?= $basePath ?>/assets/js/validation.js?v=8"></script>
 <script src="<?= $basePath ?>/assets/js/map.js?v=3"></script>
-<script src="<?= $basePath ?>/assets/js/slots.js?v=3"></script>
+<script src="<?= $basePath ?>/assets/js/slots.js?v=5"></script>
 <script src="<?= $basePath ?>/assets/js/app.js?v=3"></script>
 <script src="<?= $basePath ?>/assets/js/accessibility.js?v=1" defer></script>
 </body>

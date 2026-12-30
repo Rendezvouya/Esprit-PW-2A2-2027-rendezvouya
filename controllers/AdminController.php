@@ -70,7 +70,7 @@ class AdminController extends Controller
              FROM appointments a
              JOIN users p ON a.patient_id = p.id
              JOIN users d ON a.doctor_id = d.id
-             ORDER BY a.id DESC LIMIT 20"
+             ORDER BY a.id DESC"
         )->fetchAll();
         $appointments = array_map(static fn (array $r): AppointmentModel => AppointmentModel::fromArray($r), $rdvRows);
 
@@ -115,7 +115,7 @@ class AdminController extends Controller
                 'doctors'       => $this->auth->countByRole('doctor'),
                 'patients'      => $this->auth->countByRole('user'),
                 'clinics'       => $this->auth->countByRole('clinic'),
-                'appointments'  => array_sum($analytics['statuses']), // le tableau est limité à 20 lignes, pas le total
+                'appointments'  => array_sum($analytics['statuses']),
                 'orders'        => count($orders),
             ],
             'users'        => $users,
@@ -236,17 +236,6 @@ class AdminController extends Controller
         $stmt = $this->db->prepare('UPDATE products SET price_tnd = :price, stock = :stock WHERE id = :id');
         $stmt->execute([':price' => $price, ':stock' => $stock, ':id' => $id]);
         return ['success' => true, 'message' => "Produit #{$id} mis à jour ({$price} TND, stock : {$stock})."];
-    }
-
-    public function updateAppointmentStatus(int $id, string $status): array
-    {
-        $this->auth->requireRole('admin');
-        if (!in_array($status, ['confirmed', 'pending', 'cancelled', 'completed'], true)) {
-            return ['success' => false, 'errors' => ['Statut RDV invalide.']];
-        }
-        $stmt = $this->db->prepare('UPDATE appointments SET status = :st WHERE id = :id');
-        $stmt->execute([':st' => $status, ':id' => $id]);
-        return ['success' => true, 'message' => "Statut du rendez-vous #{$id} mis à jour ({$status})."];
     }
 
     public function createClinicOffer(array $post): array

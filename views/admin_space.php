@@ -333,9 +333,90 @@ $flashSuccess = $flashSuccess ?? '';
     <?php require __DIR__ . '/partials/admin_certificates.php'; ?>
 
 <?php elseif ($activeTab === 'rdv'): ?>
+    <?php
+    $editRdv = $findEdited($appointments, 'edit_rdv');
+    $oldRdv = ($old['form'] ?? '') === 'admin_rdv' ? $old : ($editRdv === null ? [] : [
+        'doctor_id'        => $editRdv->getDoctorId(),
+        'appointment_date' => $editRdv->getAppointmentDate(),
+        'appointment_time' => $editRdv->getAppointmentTime(),
+        'cnam_card_type'   => $editRdv->getCnamCardType(),
+        'visit_reason'     => $editRdv->getVisitReason(),
+    ]);
+    $rdvPatients = array_filter($users, static fn (UserModel $u): bool => $u->getRole() === 'user');
+    $rdvDoctors = array_filter($users, static fn (UserModel $u): bool => $u->getRole() === 'doctor');
+    usort($rdvDoctors, static fn (UserModel $a, UserModel $b): int => [$a->getSpecialty(), $a->getFullName()] <=> [$b->getSpecialty(), $b->getFullName()]);
+    ?>
+    <section class="admin-card mb-20" id="edit">
+        <div class="admin-card-header">
+            <h2><?= $editRdv === null ? 'Créer un rendez-vous' : 'Modifier le rendez-vous ' . $editRdv->getReference() ?></h2>
+        </div>
+        <form method="POST" action="index.php?action=<?= $editRdv === null ? 'admin_rdv_create' : 'admin_rdv_update' ?>" class="admin-form-grid" data-validate="true" novalidate>
+            <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+            <input type="hidden" name="form" value="admin_rdv">
+            <div class="form-group">
+                <label for="ar_patient">Patient *</label>
+                <?php if ($editRdv !== null): ?>
+                <input type="hidden" name="appointment_id" value="<?= $editRdv->getId() ?>">
+                <input type="text" id="ar_patient" value="<?= $e($editRdv->getPatientName()) ?>" disabled>
+                <?php else: ?>
+                <select id="ar_patient" name="patient_id" required>
+                    <option value="">— Choisir un patient —</option>
+                    <?php foreach ($rdvPatients as $u): ?>
+                        <option value="<?= $u->getId() ?>" <?= (int) ($oldRdv['patient_id'] ?? 0) === $u->getId() ? 'selected' : '' ?>><?= $e($u->getDisplayName()) ?> (<?= $e($u->getEmail()) ?>)</option>
+                    <?php endforeach; ?>
+                </select>
+                <?php endif; ?>
+                <small class="field-error"></small>
+            </div>
+            <div class="form-group">
+                <label for="ar_doctor">Médecin *</label>
+                <select id="ar_doctor" name="doctor_id" required>
+                    <option value="">— Choisir un médecin —</option>
+                    <?php foreach ($rdvDoctors as $u): ?>
+                        <option value="<?= $u->getId() ?>" <?= (int) ($oldRdv['doctor_id'] ?? 0) === $u->getId() ? 'selected' : '' ?>><?= $e($u->getSpecialty()) ?> : <?= $e($u->getDisplayName()) ?>, <?= $e($u->getGovernorate()) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <small class="field-error"></small>
+            </div>
+            <div class="form-group">
+                <label for="ar_date">Date *</label>
+                <input type="date" id="ar_date" name="appointment_date" <?= $editRdv === null ? 'min="' . date('Y-m-d') . '" data-validate-type="future_date"' : '' ?> value="<?= $e($oldRdv['appointment_date'] ?? date('Y-m-d', strtotime('+1 day'))) ?>" required>
+                <small class="field-error"></small>
+            </div>
+            <div class="form-group">
+                <label for="ar_card">Carte CNAM</label>
+                <select id="ar_card" name="cnam_card_type">
+                    <?php foreach (['jaune' => 'Carnet jaune', 'rouge' => 'Carnet rouge', 'apci' => 'APCI', 'none' => 'Sans CNAM'] as $key => $label): ?>
+                        <option value="<?= $key ?>" <?= ($oldRdv['cnam_card_type'] ?? 'jaune') === $key ? 'selected' : '' ?>><?= $label ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <!-- Créneaux libres du médecin choisi (slots.js) -->
+            <div class="form-group js-slot-picker" style="grid-column: 1 / -1;" data-doctor-id="<?= (int) ($oldRdv['doctor_id'] ?? 0) ?: '' ?>" data-selected-time="<?= $e($oldRdv['appointment_time'] ?? '') ?>"<?php if ($editRdv !== null): ?> data-keep="<?= $editRdv->getDoctorId() ?>|<?= $e($editRdv->getAppointmentDate()) ?>|<?= $e($editRdv->getAppointmentTime()) ?>"<?php endif; ?>>
+                <span>Créneau * <span class="badge badge-info js-slot-duration"></span></span>
+                <input type="hidden" name="appointment_time" value="" required>
+                <div class="slot-grid js-slot-grid" role="group" aria-label="Créneaux horaires"><span class="muted">Choisissez d'abord un médecin.</span></div>
+                <small class="field-error"></small>
+            </div>
+            <div class="form-group" style="grid-column: 1 / -1;">
+                <label for="ar_reason">Motif *</label>
+                <input type="text" id="ar_reason" name="visit_reason" value="<?= $e($oldRdv['visit_reason'] ?? '') ?>" placeholder="Ex: Consultation, bilan, suivi..." required data-validate-minlen="3" data-validate-maxlen="150">
+                <small class="field-error"></small>
+            </div>
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary"><?= $editRdv === null ? 'Créer le rendez-vous' : 'Enregistrer' ?></button>
+                <?php if ($editRdv !== null): ?><a href="index.php?action=admin_space&tab=rdv" class="btn btn-outline">Annuler</a><?php endif; ?>
+            </div>
+        </form>
+    </section>
+
     <section class="admin-card">
         <div class="admin-card-header">
-            <h2>Gestion des Rendez-vous (20 derniers)</h2>
+            <h2>Tous les rendez-vous (<?= count($appointments) ?>)</h2>
+            <div style="max-width:260px;width:100%;">
+                <label for="f-rdv" class="visually-hidden">Filtrer le tableau</label>
+                <input type="search" id="f-rdv" data-live-filter="#f-rdv-rows" placeholder="Patient, médecin, date...">
+            </div>
         </div>
         <div tabindex="0" role="region" aria-label="Tableau des rendez-vous" class="table-wrapper">
             <table>
@@ -349,9 +430,9 @@ $flashSuccess = $flashSuccess ?? '';
                         <th scope="col">Actions</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="f-rdv-rows">
                     <?php foreach ($appointments as $rdv): ?>
-                        <tr>
+                        <tr data-search="<?= $e($rdv->getReference() . ' ' . $rdv->getPatientName() . ' ' . $rdv->getDoctorName() . ' ' . $rdv->getAppointmentDate() . ' ' . $rdv->getVisitReason() . ' ' . $rdv->getStatus()) ?>">
                             <th scope="row"><?= $e($rdv->getPatientName()) ?></th>
                             <td data-label="Médecin"><?= $e($rdv->getDoctorName()) ?><br><small class="muted"><?= $e($rdv->getDoctorSpecialty()) ?></small></td>
                             <td data-label="Date"><?= $e($rdv->getAppointmentDate()) ?> à <?= $e($rdv->getAppointmentTime()) ?></td>
@@ -370,6 +451,7 @@ $flashSuccess = $flashSuccess ?? '';
                                         </select>
                                         <button type="submit" class="btn btn-outline btn-sm">OK</button>
                                     </form>
+                                    <a href="index.php?action=admin_space&tab=rdv&edit_rdv=<?= $rdv->getId() ?>#edit" class="btn btn-outline btn-sm">Modifier</a>
                                     <form method="POST" action="index.php?action=admin_rdv_delete" class="inline-form" data-confirm="Supprimer ce rendez-vous ?" data-validate="true" novalidate>
                                         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                         <input type="hidden" name="appointment_id" value="<?= $rdv->getId() ?>">

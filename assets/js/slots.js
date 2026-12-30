@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const durationLabel = form.querySelector('.js-slot-duration');
         const grid = picker.querySelector('.js-slot-grid');
         const dateVal = form.elements.appointment_date.value;
-        if (!grid || !dateVal) return;
+        if (!grid || !dateVal || !picker.dataset.doctorId) return;
 
         const selectSlot = (button, time) => {
             grid.querySelectorAll('.slot-chip').forEach((chip) => {
@@ -61,6 +61,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const slots = Array.isArray(data.slots) ? data.slots : [];
+            // Back Office, modification : le créneau actuel du rendez-vous reste disponible pour lui-même
+            const [ownDoctor, ownDate, ownTime] = (picker.dataset.keep || '').split('|');
+            if (ownTime && ownDoctor === picker.dataset.doctorId && ownDate === dateVal) {
+                const own = slots.find((slot) => slot.time === ownTime);
+                if (own) own.available = true;
+                else slots.push({ time: ownTime, available: true });
+            }
             const freeSlots = slots.filter((slot) => slot.available);
             if (!freeSlots.length) {
                 showMessage(grid, 'Aucun créneau libre à cette date. Choisissez un autre jour.');
@@ -96,6 +103,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!form) return;
 
         form.addEventListener('change', (event) => {
+            // Back Office : le médecin se choisit dans une liste
+            if (event.target.name === 'doctor_id') {
+                picker.dataset.doctorId = event.target.value;
+                loadSlots(picker, form);
+            }
             if (event.target.name === 'appointment_date') loadSlots(picker, form);
             if (event.target.name === 'visit_type') updateSummary(form);
         });

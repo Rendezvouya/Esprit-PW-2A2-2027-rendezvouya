@@ -551,6 +551,9 @@ class FrontController extends Controller
         if (mb_strlen($reason) < 3 || mb_strlen($reason) > 150) {
             $errors[] = 'Veuillez préciser le motif de la consultation (3 à 150 caractères).';
         }
+        array_push($errors, ...self::checkFormat([
+            'Motif' => ['text', $reason],
+        ]));
         if (mb_strlen($notes) > 500) {
             $errors[] = 'Les notes ne doivent pas dépasser 500 caractères.';
         }
@@ -664,6 +667,99 @@ class FrontController extends Controller
         return 'uploads/triage/' . $filename;
     }
 
+    /** Rendez-vous pris par l'admin pour un patient : mêmes règles que la réservation en ligne. */
+    public function bookAppointmentByAdmin(int $adminId, array $post): array
+    {
+        $patient = $this->auth->findById((int) ($post['patient_id'] ?? 0));
+        if ($patient === null || $patient->getRole() !== 'user') {
+            return ['success' => false, 'errors' => ['Choisissez un patient de la liste.']];
+        }
+
+        $result = $this->bookAppointment($patient->getId(), $post);
+        if ($result['success']) {
+            $this->auth->logHistory($adminId, 'ADMIN_RDV_CREATE', 'Rendez-vous créé pour ' . $patient->getDisplayName());
+            $result['message'] = 'Patient : ' . $patient->getDisplayName() . '. ' . str_replace('Votre référence', 'Référence', $result['message']);
+        }
+        return $result;
+    }
+
+    /**
+     * Modification complète par l'admin : médecin, date, créneau, motif et carte CNAM.
+     * Règle métier : un rendez-vous terminé ne change plus de médecin ni de date (un avis peut y être rattaché).
+     */
+    public function updateAppointmentByAdmin(int $appointmentId, int $adminId, array $post): array
+    {
+        $find = $this->db->prepare('SELECT * FROM appointments WHERE id = :id');
+        $find->execute([':id' => $appointmentId]);
+        $row = $find->fetch();
+        if (!$row) {
+            return ['success' => false, 'errors' => ['Rendez-vous introuvable.']];
+        }
+        $rdv = AppointmentModel::fromArray($row);
+
+        $doctorId = (int) ($post['doctor_id'] ?? 0);
+        $date = trim((string) ($post['appointment_date'] ?? ''));
+        $time = trim((string) ($post['appointment_time'] ?? ''));
+        $reason = trim((string) ($post['visit_reason'] ?? ''));
+        $card = (string) ($post['cnam_card_type'] ?? '');
+        $isMoved = $doctorId !== $rdv->getDoctorId() || $date !== $rdv->getAppointmentDate() || $time !== $rdv->getAppointmentTime();
+
+        $errors = [];
+        $doctor = $this->getDoctorById($doctorId);
+        if ($doctor === null) {
+            $errors[] = 'Médecin sélectionné introuvable.';
+        } elseif ($isMoved && $rdv->getStatus() === 'completed') {
+            $errors[] = 'Un rendez-vous terminé ne peut plus changer de médecin, de date ou d\'heure.';
+        } elseif ($isMoved) {
+            if (!in_array(self::getVisitTypeLabel($rdv), self::getSupportedVisitTypes($doctor), true)) {
+                $errors[] = 'Ce médecin ne propose pas ce type de visite.';
+            }
+            $slots = $this->isBookableDate($date) ? $this->getDoctorScheduleSlots($doctorId, $doctor->getSpecialty(), $date)['slots'] : [];
+            if (!in_array($time, array_column($slots, 'time'), true)) {
+                $errors[] = 'Date ou créneau horaire invalide, ou déjà passé.';
+            }
+        }
+        if (mb_strlen($reason) < 3 || mb_strlen($reason) > 150) {
+            $errors[] = 'Veuillez préciser le motif de la consultation (3 à 150 caractères).';
+        }
+        array_push($errors, ...self::checkFormat([
+            'Motif' => ['text', $reason],
+        ]));
+        if (!in_array($card, ['jaune', 'rouge', 'apci', 'none'], true)) {
+            $errors[] = 'Carte CNAM invalide.';
+        }
+        if (!empty($errors)) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        $sim = $this->simulateCnam($doctor->getConsultationFee(), $card);
+        $this->db->beginTransaction();
+        $this->lockDoctorAgenda($doctorId);
+        if ($isMoved && $rdv->getStatus() !== 'cancelled' && $this->isSlotTaken($doctorId, $date, $time, $appointmentId)) {
+            $this->db->rollBack();
+            return ['success' => false, 'errors' => ['Ce créneau est déjà occupé chez ce médecin.']];
+        }
+        $this->db->prepare(
+            'UPDATE appointments
+             SET doctor_id = :did, appointment_date = :dt, appointment_time = :tm, visit_reason = :reason,
+                 cnam_card_type = :card, estimated_reimbursement = :reimb, patient_pay_rest = :rest
+             WHERE id = :id'
+        )->execute([
+            ':did'    => $doctorId,
+            ':dt'     => $date,
+            ':tm'     => $time,
+            ':reason' => $reason,
+            ':card'   => $card,
+            ':reimb'  => $sim['reimbursement'],
+            ':rest'   => $sim['patient_pay'],
+            ':id'     => $appointmentId,
+        ]);
+        $this->db->commit();
+
+        $this->auth->logHistory($adminId, 'ADMIN_RDV_UPDATE', 'Rendez-vous ' . $rdv->getReference() . ' modifié');
+        return ['success' => true, 'message' => 'Rendez-vous ' . $rdv->getReference() . ' modifié.'];
+    }
+
     public function rescheduleAppointment(int $appointmentId, int $userId, array $post): array
     {
         $date = trim((string) ($post['appointment_date'] ?? ''));
@@ -675,6 +771,9 @@ class FrontController extends Controller
         }
         if (mb_strlen($reason) < 3 || mb_strlen($reason) > 150) {
             return ['success' => false, 'errors' => ['Motif invalide (3 à 150 caractères).']];
+        }
+        if ($errors = self::checkFormat(['Motif' => ['text', $reason]])) {
+            return ['success' => false, 'errors' => $errors];
         }
 
         // Un rendez-vous annulé ou terminé ne se déplace plus
@@ -1722,29 +1821,57 @@ class FrontController extends Controller
 
     public function updateDoctorAppointmentStatus(int $appointmentId, int $doctorId, string $status): array
     {
-        $allowed = ['confirmed', 'pending', 'completed', 'cancelled'];
-        if ($appointmentId <= 0 || !in_array($status, $allowed, true)) {
+        $result = $this->updateAppointmentStatus($appointmentId, $status, $doctorId);
+        if (!empty($result['changed'])) {
+            $this->auth->logHistory($doctorId, 'RDV_STATUS', "Mise à jour du RDV #{$appointmentId} en {$status}");
+        }
+        return $result;
+    }
+
+    /**
+     * Change le statut d'un rendez-vous (médecin, secrétaire ou admin).
+     * Règle métier : un rendez-vous annulé ne redevient actif que si son créneau est encore libre.
+     * @param int|null $doctorId limite au médecin indiqué ; null pour l'administrateur
+     */
+    public function updateAppointmentStatus(int $appointmentId, string $status, ?int $doctorId = null): array
+    {
+        if ($appointmentId <= 0 || !isset(self::APPOINTMENT_STATUSES[$status])) {
             return ['success' => false, 'errors' => ['Statut ou rendez-vous invalide.']];
         }
 
-        // Lire le statut d'abord : MySQL compte 0 ligne modifiée quand la valeur ne change pas
-        $find = $this->db->prepare('SELECT status FROM appointments WHERE id = :id AND doctor_id = :did');
-        $find->execute([':id' => $appointmentId, ':did' => $doctorId]);
-        $current = $find->fetchColumn();
-        if ($current === false) {
+        $find = $this->db->prepare('SELECT doctor_id, appointment_date, appointment_time, status FROM appointments WHERE id = :id');
+        $find->execute([':id' => $appointmentId]);
+        $row = $find->fetch();
+        if (!$row || ($doctorId !== null && (int) $row['doctor_id'] !== $doctorId)) {
             return ['success' => false, 'errors' => ['Rendez-vous introuvable ou non autorisé.']];
         }
-        if ($current === $status) {
-            return ['success' => true, 'message' => 'Aucun changement : ce rendez-vous a déjà le statut « ' . self::APPOINTMENT_STATUSES[$status][0] . ' ».'];
+
+        $this->db->beginTransaction();
+        try {
+            // Même verrou que la réservation, puis relecture : le rendez-vous a pu changer entre-temps
+            $this->lockDoctorAgenda((int) $row['doctor_id']);
+            $find->execute([':id' => $appointmentId]);
+            $row = $find->fetch() ?: $row;
+
+            if ($row['status'] === $status) {
+                $this->db->rollBack();
+                return ['success' => true, 'message' => 'Aucun changement : ce rendez-vous a déjà le statut « ' . self::APPOINTMENT_STATUSES[$status][0] . ' ».'];
+            }
+            if ($row['status'] === 'cancelled'
+                && $this->isSlotTaken((int) $row['doctor_id'], (string) $row['appointment_date'], (string) $row['appointment_time'], $appointmentId)) {
+                $this->db->rollBack();
+                return ['success' => false, 'errors' => ['Impossible de réactiver ce rendez-vous : son créneau est déjà réservé par un autre patient.']];
+            }
+
+            $this->db->prepare('UPDATE appointments SET status = :status WHERE id = :id')
+                ->execute([':status' => $status, ':id' => $appointmentId]);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
         }
 
-        $stmt = $this->db->prepare(
-            'UPDATE appointments SET status = :status WHERE id = :id AND doctor_id = :did'
-        );
-        $stmt->execute([':status' => $status, ':id' => $appointmentId, ':did' => $doctorId]);
-
-        $this->auth->logHistory($doctorId, 'RDV_STATUS', "Mise à jour du RDV #{$appointmentId} en {$status}");
-        return ['success' => true, 'message' => 'Statut du rendez-vous mis à jour.'];
+        return ['success' => true, 'changed' => true, 'message' => 'Statut du rendez-vous mis à jour.'];
     }
 
     // ------------------------------------------------------------------------
