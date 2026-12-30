@@ -597,12 +597,14 @@ class AdminController extends Controller
     /** Contrôles communs à la création et à la modification : [valeurs SQL, erreurs]. */
     private function readProduct(array $post): array
     {
+        $price = str_replace(',', '.', trim((string) ($post['price_tnd'] ?? '')));
+        $stock = trim((string) ($post['stock'] ?? ''));
         $values = [
             ':cat'   => (int) ($post['category_id'] ?? 0),
             ':name'  => trim((string) ($post['name'] ?? '')),
             ':sku'   => strtoupper(trim((string) ($post['sku'] ?? ''))),
-            ':price' => (float) ($post['price_tnd'] ?? 0),
-            ':stock' => (int) ($post['stock'] ?? 0),
+            ':price' => is_numeric($price) ? round((float) $price, 2) : 0.0, // arrondi avant le contrôle : 0,001 devient 0
+            ':stock' => (int) $stock,
             ':cnam'  => isset($post['cnam_reimbursable']) ? 1 : 0,
             ':desc'  => trim((string) ($post['description'] ?? '')),
         ];
@@ -615,10 +617,10 @@ class AdminController extends Controller
             $errors['sku'] = 'Référence SKU invalide (lettres majuscules, chiffres, tirets).';
         }
         if ($values[':price'] <= 0 || $values[':price'] > 99999) {
-            $errors['price_tnd'] = 'Le prix doit être compris entre 0 et 99 999 TND.';
+            $errors['price_tnd'] = 'Le prix doit être compris entre 0,01 et 99 999 TND.';
         }
-        if ($values[':stock'] < 0 || $values[':stock'] > 100000) {
-            $errors['stock'] = 'Le stock doit être compris entre 0 et 100 000.';
+        if (!ctype_digit($stock) || $values[':stock'] > 100000) {
+            $errors['stock'] = 'Le stock doit être un nombre entier compris entre 0 et 100 000.';
         }
         if (mb_strlen($values[':desc']) < 5) {
             $errors['description'] = 'La description doit contenir au moins 5 caractères.';
@@ -687,14 +689,29 @@ class AdminController extends Controller
 
         // Nouvelle photo, sinon retrait demandé, sinon photo actuelle
         $image = $newImage ?? (isset($post['remove_image']) ? '' : (string) $oldImage);
+        $seen = (int) ($post['stock_seen'] ?? -1); // stock affiché à l'ouverture du formulaire
+        $this->db->beginTransaction();
         try {
+            // Ligne verrouillée : une vente faite pendant la saisie ne doit pas être effacée
+            $lock = $this->db->prepare('SELECT stock FROM products WHERE id = :id FOR UPDATE');
+            $lock->execute([':id' => $id]);
+            $current = (int) $lock->fetchColumn();
+            if ($values[':stock'] === $seen) {
+                $values[':stock'] = $current;
+            } elseif ($current !== $seen) {
+                $this->db->rollBack();
+                $this->deleteProductImage((string) $newImage);
+                return ['success' => false, 'errors' => ['stock_changed' => "Rien n'est enregistré : le stock a changé pendant votre saisie, il est maintenant de {$current}. Vérifiez le stock, puis enregistrez."]];
+            }
             $this->db->prepare(
                 'UPDATE products
                  SET category_id = :cat, name = :name, sku = :sku, price_tnd = :price, stock = :stock,
                      cnam_reimbursable = :cnam, description = :desc, image = :image
                  WHERE id = :id'
             )->execute($values + [':id' => $id, ':image' => $image]);
+            $this->db->commit();
         } catch (PDOException $e) {
+            $this->db->rollBack();
             $this->deleteProductImage((string) $newImage);
             return ['success' => false, 'errors' => ['sku' => 'Ce SKU existe déjà ou la catégorie est invalide.']];
         }

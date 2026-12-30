@@ -7,16 +7,20 @@ $pv = ($old['form'] ?? '') === 'admin_product' ? $old + ['cnam_reimbursable' => 
     'sku'               => $editProduct?->getSku() ?? '',
     'price_tnd'         => $editProduct?->getPriceTnd() ?? '',
     'stock'             => $editProduct?->getStock() ?? 10,
+    'stock_seen'        => $editProduct?->getStock() ?? 0,
     'description'       => $editProduct?->getDescription() ?? '',
     'cnam_reimbursable' => $editProduct?->isCnamReimbursable() ? '1' : '',
 ];
+if ($editProduct !== null && isset($errors['stock_changed'])) {
+    $pv['stock'] = $pv['stock_seen'] = $editProduct->getStock(); // vendu entre-temps : on repart du stock réel
+}
 ?>
 <section class="admin-card"<?= $editProduct !== null ? ' id="edit"' : '' ?>>
     <div class="admin-card-header"><h2><?= $editProduct === null ? 'Nouveau produit' : 'Modifier le produit #' . $editProduct->getId() ?></h2></div>
     <form method="POST" action="index.php?action=<?= $editProduct === null ? 'admin_product_create' : 'admin_product_update' ?>" class="form-stack" enctype="multipart/form-data" data-validate="true" novalidate>
         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
         <input type="hidden" name="form" value="admin_product">
-        <?php if ($editProduct !== null): ?><input type="hidden" name="product_id" value="<?= $editProduct->getId() ?>"><?php endif; ?>
+        <?php if ($editProduct !== null): ?><input type="hidden" name="product_id" value="<?= $editProduct->getId() ?>"><input type="hidden" name="stock_seen" value="<?= (int) ($pv['stock_seen'] ?? -1) ?>"><?php endif; ?>
         <div class="form-row-2">
         <div class="form-group">
             <label for="ap_name">Nom *</label>
@@ -40,14 +44,14 @@ $pv = ($old['form'] ?? '') === 'admin_product' ? $old + ['cnam_reimbursable' => 
         </div>
         <div class="form-group">
             <label for="ap_price">Prix (TND) *</label>
-            <input type="number" id="ap_price" name="price_tnd" value="<?= $e((string) $pv['price_tnd']) ?>" step="0.01" min="0.01" required>
+            <input type="number" id="ap_price" name="price_tnd" value="<?= $e((string) $pv['price_tnd']) ?>" step="0.01" min="0.01" required data-validate-range="0.01,99999">
             <small class="field-error"></small>
         </div>
         </div>
         <div class="form-row-2">
         <div class="form-group">
             <label for="ap_stock">Stock *</label>
-            <input type="number" id="ap_stock" name="stock" value="<?= $e((string) $pv['stock']) ?>" min="0" required>
+            <input type="number" id="ap_stock" name="stock" value="<?= $e((string) $pv['stock']) ?>" min="0" step="1" required data-validate-range="0,100000">
             <small class="field-error"></small>
         </div>
         <div class="form-group">
