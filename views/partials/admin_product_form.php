@@ -13,7 +13,7 @@ $pv = ($old['form'] ?? '') === 'admin_product' ? $old + ['cnam_reimbursable' => 
 ?>
 <section class="admin-card"<?= $editProduct !== null ? ' id="edit"' : '' ?>>
     <div class="admin-card-header"><h2><?= $editProduct === null ? 'Nouveau produit' : 'Modifier le produit #' . $editProduct->getId() ?></h2></div>
-    <form method="POST" action="index.php?action=<?= $editProduct === null ? 'admin_product_create' : 'admin_product_update' ?>" class="form-stack" data-validate="true" novalidate>
+    <form method="POST" action="index.php?action=<?= $editProduct === null ? 'admin_product_create' : 'admin_product_update' ?>" class="form-stack" enctype="multipart/form-data" data-validate="true" novalidate>
         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
         <input type="hidden" name="form" value="admin_product">
         <?php if ($editProduct !== null): ?><input type="hidden" name="product_id" value="<?= $editProduct->getId() ?>"><?php endif; ?>
@@ -55,6 +55,15 @@ $pv = ($old['form'] ?? '') === 'admin_product' ? $old + ['cnam_reimbursable' => 
             <input type="text" id="ap_desc" name="description" data-validate-type="text" value="<?= $e((string) $pv['description']) ?>" required data-validate-minlen="5">
             <small class="field-error"></small>
         </div>
+        </div>
+        <div class="form-group">
+            <label for="ap_image">Photo (facultative)</label>
+            <?php if ($editProduct !== null && $editProduct->getImage() !== ''): ?>
+                <img src="<?= $e($editProduct->getImage()) ?>" alt="Photo actuelle" width="96" height="96" style="object-fit:contain;background:#fff;">
+                <label><input type="checkbox" name="remove_image" value="1"> Retirer la photo actuelle</label>
+            <?php endif; ?>
+            <input type="file" id="ap_image" name="image" accept="image/jpeg,image/png,image/webp">
+            <small class="form-hint">JPG, PNG ou WEBP, 2 Mo maximum.<?= $editProduct !== null ? ' Laissez vide pour garder la photo actuelle.' : '' ?></small>
         </div>
         <label><input type="checkbox" name="cnam_reimbursable" value="1" <?= $pv['cnam_reimbursable'] !== '' ? 'checked' : '' ?>> Remboursable par la CNAM</label>
         <button type="submit" class="btn btn-primary"><?= $editProduct === null ? 'Ajouter le produit' : 'Enregistrer' ?></button>

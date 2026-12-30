@@ -6,7 +6,7 @@ RUN docker-php-ext-install pdo pdo_mysql \
 WORKDIR /var/www/html
 COPY . /var/www/html/
 
-RUN mkdir -p /var/www/html/uploads/avatars /var/www/html/uploads/certificates /var/www/html/uploads/triage \
+RUN mkdir -p /var/www/html/uploads/avatars /var/www/html/uploads/certificates /var/www/html/uploads/triage /var/www/html/uploads/products \
     && chown -R www-data:www-data /var/www/html/uploads \
     && chmod +x /var/www/html/docker-entrypoint.sh
 

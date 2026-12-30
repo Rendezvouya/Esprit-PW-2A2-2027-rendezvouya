@@ -16,6 +16,7 @@ class ProductModel
     private int $stock = 0;
     private bool $cnamReimbursable = false;
     private string $description = '';
+    private string $image = '';
     private string $createdAt = '';
 
     public function getId(): int { return $this->id; }
@@ -45,6 +46,10 @@ class ProductModel
     public function getDescription(): string { return $this->description; }
     public function setDescription(string $description): void { $this->description = $description; }
 
+    /** Chemin relatif de la photo, vide si le produit n'en a pas. */
+    public function getImage(): string { return $this->image; }
+    public function setImage(string $image): void { $this->image = $image; }
+
     public function getCreatedAt(): string { return $this->createdAt; }
     public function setCreatedAt(string $createdAt): void { $this->createdAt = $createdAt; }
 
@@ -60,6 +65,7 @@ class ProductModel
         $product->setStock((int) ($row['stock'] ?? 0));
         $product->setCnamReimbursable((bool) ($row['cnam_reimbursable'] ?? false));
         $product->setDescription((string) ($row['description'] ?? ''));
+        $product->setImage((string) ($row['image'] ?? ''));
         $product->setCreatedAt((string) ($row['created_at'] ?? ''));
         return $product;
     }

@@ -7,6 +7,12 @@ $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUO
 $categories = $categories ?? [];
 $products = $products ?? [];
 $selectedCategory = (int) ($selectedCategory ?? 0);
+$search = $search ?? '';
+$sort = $sort ?? '';
+// Changer de catégorie garde la recherche et le tri
+$categoryUrl = static fn (int $id): string => $e('index.php?' . http_build_query(
+    ['action' => 'store'] + array_filter(['category' => $id, 'q' => $search, 'sort' => $sort])
+));
 $cart = $cart ?? ['items' => [], 'total' => 0.0, 'count' => 0];
 $orders = $orders ?? [];
 $pharmacies = $pharmacies ?? [];
@@ -26,7 +32,7 @@ $missing = FrontController::FREE_DELIVERY_FROM_TND - $subtotal;
 // Une erreur de formulaire a un nom de champ : on rouvre l'étape 2
 $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
 ?>
-<link rel="stylesheet" href="assets/css/checkout.css?v=1">
+<link rel="stylesheet" href="assets/css/checkout.css?v=2">
 
 <div class="page-header">
     <div>
@@ -41,25 +47,59 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
 <?php require __DIR__ . '/includes/flash.php'; ?>
 
 <nav class="badge-row mb-24" aria-label="Catégories">
-    <a href="index.php?action=store" class="chip <?= $selectedCategory === 0 ? 'chip--active' : '' ?>">Toutes les catégories</a>
+    <a href="<?= $categoryUrl(0) ?>" class="chip <?= $selectedCategory === 0 ? 'chip--active' : '' ?>">Toutes les catégories</a>
     <?php foreach ($categories as $cat): ?>
-        <a href="index.php?action=store&category=<?= (int) $cat['id'] ?>" class="chip <?= $selectedCategory === (int) $cat['id'] ? 'chip--active' : '' ?>">
+        <a href="<?= $categoryUrl((int) $cat['id']) ?>" class="chip <?= $selectedCategory === (int) $cat['id'] ? 'chip--active' : '' ?>">
             <?= $e($cat['name']) ?>
         </a>
     <?php endforeach; ?>
 </nav>
 
+<form method="GET" action="index.php" class="filter-bar" role="search" aria-label="Rechercher un produit">
+    <input type="hidden" name="action" value="store">
+    <?php if ($selectedCategory > 0): ?><input type="hidden" name="category" value="<?= $selectedCategory ?>"><?php endif; ?>
+    <div class="search-row">
+        <div class="form-group">
+            <label for="st_q">Rechercher un produit</label>
+            <input type="search" id="st_q" name="q" value="<?= $e($search) ?>" maxlength="100" placeholder="Nom, description ou référence">
+        </div>
+        <div class="form-group">
+            <label for="st_sort">Trier par</label>
+            <select id="st_sort" name="sort">
+                <?php foreach (FrontController::PRODUCT_SORTS as $key => [$label]): ?>
+                    <option value="<?= $e($key) ?>" <?= $sort === $key ? 'selected' : '' ?>><?= $e($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="form-group">
+            <button type="submit" class="btn btn-primary">Rechercher</button>
+        </div>
+        <?php if ($search !== '' || $sort !== ''): ?>
+            <div class="form-group">
+                <a href="index.php?action=store<?= $selectedCategory > 0 ? '&amp;category=' . $selectedCategory : '' ?>" class="btn btn-outline">Effacer</a>
+            </div>
+        <?php endif; ?>
+    </div>
+</form>
+
 <div class="grid-2 mb-24">
     <section aria-labelledby="catalog-title">
         <h2 id="catalog-title" class="co-title">Catalogue</h2>
         <?php if (empty($products)): ?>
-            <div class="card"><p class="muted">Aucun produit dans cette catégorie.</p></div>
+            <div class="card"><p class="muted"><?= $search !== '' ? 'Aucun produit ne correspond à « ' . $e($search) . ' ».' : 'Aucun produit dans cette catégorie.' ?></p></div>
         <?php else: ?>
             <div class="form-stack">
                 <?php foreach ($products as $prod): ?>
                     <article class="card">
                         <div class="co-product">
-                            <div>
+                            <div class="co-photo">
+                                <?php if ($prod->getImage() !== ''): ?>
+                                    <img src="<?= $e($prod->getImage()) ?>" alt="" loading="lazy">
+                                <?php else: ?>
+                                    <i class="fa-solid fa-box-open" aria-hidden="true"></i>
+                                <?php endif; ?>
+                            </div>
+                            <div class="co-product-text">
                                 <h3><?= $e($prod->getName()) ?></h3>
                                 <div class="badge-row">
                                     <span class="badge"><?= $e($prod->getCategoryName()) ?></span>

@@ -14,7 +14,7 @@ foreach ($lines as $line) {
 $delivery = round($order->getTotalTnd() - $subtotal, 2); // Montant figé à la commande, pas recalculé avec le tarif actuel
 ?>
 <link rel="stylesheet" href="assets/css/consultation.css?v=2">
-<link rel="stylesheet" href="assets/css/checkout.css?v=1">
+<link rel="stylesheet" href="assets/css/checkout.css?v=2">
 
 <div class="page-header">
     <div>
