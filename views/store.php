@@ -36,7 +36,8 @@ foreach (array_filter(['category' => $selectedCategory, 'q' => $search, 'sort' =
 
 // Après une erreur : la saisie revient. Sinon : coordonnées du compte.
 $field = static fn (string $key, ?string $default): string => $e($old[$key] ?? $default);
-$payMethod = isset(FrontController::PAYMENT_METHODS[$old['payment_method'] ?? '']) ? $old['payment_method'] : 'cash_on_delivery';
+$payMethods = FrontController::availablePaymentMethods();
+$payMethod = isset($payMethods[$old['payment_method'] ?? '']) ? $old['payment_method'] : 'cash_on_delivery';
 $subtotal = (float) $cart['total'];
 $deliveryFee = FrontController::getDeliveryFee($subtotal, 'cash_on_delivery');
 $currentFee = FrontController::getDeliveryFee($subtotal, $payMethod);
@@ -220,7 +221,7 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
 
                 <fieldset class="co-pay">
                     <legend>Mode de paiement</legend>
-                    <?php foreach (FrontController::PAYMENT_METHODS as $value => [$label, $icon, $hint]): ?>
+                    <?php foreach ($payMethods as $value => [$label, $icon, $hint]): ?>
                         <?php if ($value === 'pickup' && empty($pharmacies)) { continue; } ?>
                         <label class="co-pay-card">
                             <input type="radio" name="payment_method" value="<?= $value ?>" <?= $payMethod === $value ? 'checked' : '' ?>>
@@ -244,7 +245,7 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
                     </div>
                 </div>
 
-                <fieldset class="co-fields" data-pay-for="cash_on_delivery card">
+                <fieldset class="co-fields" data-pay-for="cash_on_delivery card flouci">
                     <legend>Adresse de livraison</legend>
                     <div class="form-group">
                         <label for="chk_addr">Adresse *</label>
@@ -280,6 +281,10 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
                     </fieldset>
                 <?php endif; ?>
 
+                <?php if (isset($payMethods['flouci'])): ?>
+                    <p class="muted" data-pay-for="flouci">Après « Valider », vous payez sur la page sécurisée de Flouci. Votre carte n'est jamais saisie sur ce site.</p>
+                <?php endif; ?>
+                <?php if (isset($payMethods['card'])): ?>
                 <fieldset class="co-fields" data-pay-for="card">
                     <legend>Carte de test</legend>
                     <p class="co-warning"><strong>Simulation : ne saisissez pas une vraie carte.</strong> Utilisez 4242 4242 4242 4242, une date future et 123. Rien n'est enregistré.</p>
@@ -307,6 +312,8 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
                     </div>
                 </fieldset>
 
+                <?php endif; ?>
+
                 <dl class="co-sums" id="co-sums" data-subtotal="<?= $subtotal ?>" data-fee="<?= $deliveryFee ?>" aria-live="polite">
                     <dt>Sous-total</dt>
                     <dd><?= $tnd($subtotal) ?></dd>
@@ -329,4 +336,4 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
     <h2>Mes commandes</h2>
     <?php require __DIR__ . '/includes/orders_table.php'; ?>
 </section>
-<script src="assets/js/store-checkout.js?v=1" defer></script>
+<script src="assets/js/store-checkout.js?v=2" defer></script>

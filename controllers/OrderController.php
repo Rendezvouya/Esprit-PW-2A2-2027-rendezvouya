@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/flouci.php';
 require_once __DIR__ . '/../models/OrderModel.php';
 require_once __DIR__ . '/../models/OrderLineModel.php';
 require_once __DIR__ . '/Controller.php';
@@ -11,7 +12,7 @@ require_once __DIR__ . '/FrontController.php';
 
 /**
  * OrderController — Vie d'une commande après sa création (Module 5) :
- * changement de statut, annulation, expiration et code de retrait en pharmacie.
+ * changement de statut, annulation, expiration, code de retrait en pharmacie et paiement Flouci.
  * La création reste dans FrontController::checkoutOrder() (client) et AdminController::createOrder() (admin).
  */
 class OrderController extends Controller
@@ -20,6 +21,8 @@ class OrderController extends Controller
     public const PICKUP_HOLD_HOURS = 48;
     /** Retraits en attente au même moment pour un client. */
     public const MAX_WAITING_PICKUPS = 2;
+    /** La page Flouci reste ouverte 20 minutes : on attend un peu plus avant de vérifier et d'annuler. */
+    public const FLOUCI_HOLD_MINUTES = 25;
 
     private PDO $db;
     private AuthController $auth;
@@ -66,6 +69,9 @@ class OrderController extends Controller
     public function updateOrderStatus(int $id, string $status): array
     {
         $this->auth->requireRole('admin');
+        if ($status === 'cancelled' && ($error = $this->paymentBlocksCancel($id)) !== null) {
+            return ['success' => false, 'errors' => [$error]];
+        }
         return $this->changeStatus($id, $status, static function (OrderModel $order) use ($status): ?string {
             if (in_array($status, $order->nextStatuses(), true)) {
                 return null;
@@ -78,6 +84,10 @@ class OrderController extends Controller
     /** Client : annule sa propre commande avant l'expédition. */
     public function cancelOwnOrder(int $id, int $userId): array
     {
+        $order = $this->findOrder($id);
+        if ($order?->getUserId() === $userId && ($error = $this->paymentBlocksCancel($id)) !== null) {
+            return ['success' => false, 'errors' => [$error]];
+        }
         return $this->changeStatus($id, 'cancelled', static fn (OrderModel $order): ?string => match (true) {
             $order->getUserId() !== $userId => 'Commande introuvable.',
             !$order->canCustomerCancel()    => 'Cette commande ne peut plus être annulée en ligne.',
@@ -106,10 +116,28 @@ class OrderController extends Controller
     public function expireOrders(): void
     {
         $rows = $this->db->query(
-            "SELECT id FROM orders WHERE status = 'pending' AND expires_at <= NOW() ORDER BY id LIMIT 50"
-        )->fetchAll(PDO::FETCH_COLUMN);
-        foreach ($rows as $id) {
-            $this->expireOrder((int) $id);
+            "SELECT id, payment_id, created_at < NOW() - INTERVAL 1 DAY AS is_old
+             FROM orders WHERE status = 'pending' AND expires_at <= NOW() ORDER BY payment_id, id LIMIT 50"
+        )->fetchAll();
+        foreach ($rows as $row) {
+            $id = (int) $row['id'];
+            if ($row['payment_id'] === '') {
+                $this->expireOrder($id);
+                continue;
+            }
+            // Le client a pu payer sans revenir sur le site : on demande à Flouci avant d'annuler.
+            // Le délai repoussé réserve la vérification à ce visiteur.
+            $claim = $this->db->prepare("UPDATE orders SET expires_at = NOW() + INTERVAL 5 MINUTE WHERE id = :id AND status = 'pending' AND expires_at <= NOW()");
+            $claim->execute([':id' => $id]);
+            if ($claim->rowCount() === 0) {
+                continue;
+            }
+            $state = $this->checkPayment($id);
+            if ($state === 'pending' || ($state === 'unknown' && $row['is_old'])) {
+                $this->expireOrder($id);
+            } elseif ($state === 'unknown') {
+                break; // Flouci ne répond pas : nouvel essai dans 5 minutes
+            }
         }
     }
 
@@ -118,6 +146,125 @@ class OrderController extends Controller
         // Le statut est relu une fois la ligne verrouillée : un autre visiteur a pu la traiter
         $this->changeStatus($id, 'cancelled', static fn (OrderModel $order): ?string
             => $order->getStatus() === 'pending' ? null : 'Déjà traitée.', true);
+    }
+
+    // ------------------------------------------------------------------------
+    // PAIEMENT FLOUCI
+    // ------------------------------------------------------------------------
+    /** Ouvre le paiement d'une commande qui vient d'être créée. Renvoie 'redirect' : la page de paiement Flouci. */
+    public function startPayment(int $id): array
+    {
+        $order = $this->findOrder($id);
+        if ($order === null || $order->getPaymentMethod() !== 'flouci' || $order->getStatus() !== 'pending') {
+            return ['success' => false, 'errors' => ['Cette commande n\'attend pas de paiement en ligne.']];
+        }
+        if ($order->getPaymentUrl() !== '') {
+            return ['success' => true, 'redirect' => $order->getPaymentUrl()]; // double clic : même page de paiement
+        }
+
+        $site = app_base_url() . '/index.php?action=';
+        // Flouci ne peut pas joindre un PC local : le webhook sert seulement au site en ligne
+        $webhook = str_starts_with($site, 'https://') ? $site . 'flouci_webhook' : '';
+        $payment = Flouci::createPayment($order->getReference(), $order->getTotalTnd(), $site . 'flouci_return&id=' . $id, $webhook);
+        if ($payment === null) {
+            $this->changeStatus($id, 'cancelled', static fn (): ?string => null);
+            $this->refillCart($id);
+            return ['success' => false, 'errors' => ['payment_method' => 'Flouci ne répond pas. Rien n\'a été débité et votre panier est intact : réessayez ou choisissez un autre mode de paiement.']];
+        }
+        $this->db->prepare('UPDATE orders SET payment_id = :pid, payment_url = :url WHERE id = :id')
+            ->execute([':pid' => $payment['payment_id'], ':url' => $payment['url'], ':id' => $id]);
+        return ['success' => true, 'redirect' => $payment['url']];
+    }
+
+    /** Le client revient de Flouci. */
+    public function finishPayment(OrderModel $order): array
+    {
+        $wasPending = $order->getStatus() === 'pending';
+        $state = '';
+        if ($order->awaitsPaymentCheck()) {
+            // Flouci bloque les appels répétés : 10 secondes entre deux vérifications
+            if (time() - (int) ($_SESSION['payment_checked_at'] ?? 0) < 10) {
+                return ['success' => false, 'errors' => ['Paiement vérifié à l\'instant. Attendez quelques secondes avant de réessayer.']];
+            }
+            $_SESSION['payment_checked_at'] = time();
+            $state = $this->checkPayment($order->getId());
+        }
+        $order = $this->findOrder($order->getId()) ?? $order;
+        if ($order->needsRefund()) {
+            return ['success' => false, 'errors' => ['Paiement reçu, mais la commande était déjà annulée. Nous vous remboursons : gardez ce reçu.']];
+        }
+        if ($order->getPaidAt() !== '') {
+            return ['success' => true, 'message' => "Paiement reçu. Commande {$order->getReference()} confirmée, voici votre reçu."];
+        }
+        if ($order->getStatus() === 'cancelled') {
+            if (!$wasPending) {
+                return ['success' => false, 'errors' => ['Cette commande est annulée.']];
+            }
+            $this->refillCart($order->getId());
+            return ['success' => false, 'errors' => ['Le paiement n\'a pas abouti et la commande est annulée. Vos articles sont de nouveau dans le panier.']];
+        }
+        return ['success' => false, 'errors' => [$state === 'unknown'
+            ? 'Flouci n\'a pas encore confirmé le paiement. Cliquez sur « J\'ai déjà payé » dans quelques minutes.'
+            : 'Le paiement n\'est pas terminé. Vous pouvez le reprendre depuis ce reçu.']];
+    }
+
+    /** Appel de Flouci (webhook). Il signale seulement un changement : la réponse est toujours vérifiée auprès de Flouci. */
+    public function receiveWebhook(string $paymentId): void
+    {
+        $find = $this->db->prepare("SELECT * FROM orders WHERE payment_id = :pid AND payment_id <> ''");
+        $find->execute([':pid' => $paymentId]);
+        $row = $find->fetch();
+        if ($row && OrderModel::fromArray($row)->awaitsPaymentCheck()) {
+            $this->checkPayment((int) $row['id']);
+        }
+    }
+
+    /** Vérifie le paiement auprès de Flouci et met la commande à jour. Renvoie paid, failed, pending ou unknown. */
+    private function checkPayment(int $id): string
+    {
+        $order = $this->findOrder($id);
+        if ($order === null || $order->getPaymentId() === '') {
+            return 'unknown';
+        }
+        $state = Flouci::readState(Flouci::verifyPayment($order->getPaymentId()), $order->getReference(), $order->getTotalTnd());
+        $isPending = static fn (OrderModel $order): ?string => $order->getStatus() === 'pending' ? null : 'Déjà traitée.';
+        if ($state === 'failed') {
+            $this->changeStatus($id, 'cancelled', $isPending);
+        } elseif ($state === 'paid' && !$this->changeStatus($id, 'paid', $isPending)['success']) {
+            // Payée après une annulation : la date de paiement signale à l'admin un remboursement à faire
+            $this->db->prepare("UPDATE orders SET paid_at = NOW() WHERE id = :id AND status = 'cancelled' AND paid_at IS NULL")->execute([':id' => $id]);
+        }
+        return $state;
+    }
+
+    /** Un paiement Flouci en cours est vérifié avant d'annuler, pour ne pas annuler une commande déjà payée. */
+    private function paymentBlocksCancel(int $id): ?string
+    {
+        $order = $this->findOrder($id);
+        if ($order === null || $order->getStatus() !== 'pending' || $order->getPaymentId() === '') {
+            return null;
+        }
+        return match ($this->checkPayment($id)) {
+            'paid'    => 'Le paiement vient d\'être reçu : la commande est maintenant « Payée ». L\'annuler demande un remboursement.',
+            'unknown' => 'Flouci ne répond pas : impossible de savoir si le paiement est fait. Réessayez dans quelques minutes.',
+            'failed'  => 'Le paiement a échoué : la commande est déjà annulée.',
+            default   => null,
+        };
+    }
+
+    /** Après un paiement refusé, le client retrouve ses articles, sauf s'il a déjà rempli un autre panier. */
+    private function refillCart(int $orderId): void
+    {
+        if (!empty($_SESSION['cart'])) {
+            return;
+        }
+        $lines = $this->db->prepare('SELECT * FROM order_items WHERE order_id = :id AND product_id IS NOT NULL ORDER BY id');
+        $lines->execute([':id' => $orderId]);
+        foreach ($lines->fetchAll() as $row) {
+            $line = OrderLineModel::fromArray($row);
+            $_SESSION['cart'][$line->getProductId()] = $line->getQuantity();
+            $_SESSION['cart_seen'][$line->getProductId()] = ['name' => $line->getProductName(), 'price' => $line->getUnitPrice()];
+        }
     }
 
     /**

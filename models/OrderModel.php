@@ -106,6 +106,12 @@ class OrderModel
         };
     }
 
+    /** Paiement Flouci dont la réponse finale n'est pas encore connue. Une commande annulée a pu être payée juste après. */
+    public function awaitsPaymentCheck(): bool
+    {
+        return $this->paymentId !== '' && $this->paidAt === '' && in_array($this->status, ['pending', 'cancelled'], true);
+    }
+
     /** Nom, téléphone et adresse modifiables par l'admin avant l'expédition. */
     public function isRecipientEditable(): bool { return in_array($this->status, ['pending', 'paid'], true); }
 

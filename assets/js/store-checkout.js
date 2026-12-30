@@ -60,6 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (event.inputType?.startsWith('delete') || input.selectionStart !== input.value.length) return;
         input.value = format(input.value.replace(/\D/g, ''));
     });
+    if (!form.elements.card_number) return; // paiement Flouci : pas de carte sur ce site
     formatWhileTyping(form.elements.card_number, (digits) => digits.slice(0, 19).replace(/(.{4})(?=.)/g, '$1 '));
     formatWhileTyping(form.elements.card_expiry, (digits) => (digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2, 4)}` : digits));
 });

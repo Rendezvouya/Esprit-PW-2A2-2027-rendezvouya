@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/flouci.php';
 require_once __DIR__ . '/../models/UserModel.php';
 require_once __DIR__ . '/../models/AppointmentModel.php';
 require_once __DIR__ . '/../models/ClinicOfferModel.php';
@@ -74,6 +75,7 @@ class FrontController extends Controller
     public const PAYMENT_METHODS = [
         'cash_on_delivery' => ['Paiement à la livraison', 'fa-money-bill-wave', 'En espèces, à la réception du colis'],
         'card'             => ['Carte e-Dinar / Bancaire — Simulation', 'fa-credit-card', 'Projet étudiant : aucun débit réel'],
+        'flouci'           => ['Paiement en ligne Flouci', 'fa-credit-card', 'Carte bancaire ou application Flouci'],
         'pickup'           => ['Retrait en pharmacie', 'fa-store', 'Sans frais, vous réglez sur place avec votre code'],
     ];
 
@@ -1286,6 +1288,12 @@ class FrontController extends Controller
         return $paymentMethod === 'pickup' || $subtotal >= self::FREE_DELIVERY_FROM_TND ? 0.0 : self::DELIVERY_FEE_TND;
     }
 
+    /** Modes proposés maintenant : Flouci remplace la carte simulée dès que ses clés sont renseignées. */
+    public static function availablePaymentMethods(): array
+    {
+        return array_diff_key(self::PAYMENT_METHODS, [Flouci::isConfigured() ? 'card' : 'flouci' => true]);
+    }
+
     /** « 12/28 » : format MM/AA et mois non dépassé (une carte reste valable jusqu'à la fin du mois). */
     public static function isCardExpiryValid(string $expiry, ?string $currentMonth = null): bool
     {
@@ -1363,7 +1371,7 @@ class FrontController extends Controller
         if (!preg_match('/\A[2-9][0-9]{7}\z/', $phone)) {
             $errors['customer_phone'] = 'Téléphone invalide (8 chiffres, commençant par 2 à 9).';
         }
-        if (!isset(self::PAYMENT_METHODS[$paymentMethod])) {
+        if (!isset(self::availablePaymentMethods()[$paymentMethod])) {
             $errors['payment_method'] = 'Mode de paiement invalide.';
         } elseif ($paymentMethod === 'pickup') {
             // Le lieu de retrait vient de la base, jamais du formulaire
@@ -1438,7 +1446,7 @@ class FrontController extends Controller
                     'INSERT INTO orders (user_id, customer_name, customer_phone, governorate, delivery_address, pickup_facility_id, pickup_code,
                                          payment_method, total_tnd, status, items_summary, expires_at, paid_at)
                      VALUES (:uid, :name, :phone, :gov, :addr, :pharmacy, :code, :pm, :total, :status, :summary,
-                             NOW() + INTERVAL :hours HOUR, IF(:paid = 1, NOW(), NULL))'
+                             NOW() + INTERVAL :minutes MINUTE, IF(:paid = 1, NOW(), NULL))'
                 )->execute([
                     ':uid'      => $userId,
                     ':name'     => $name,
@@ -1451,7 +1459,11 @@ class FrontController extends Controller
                     ':total'    => $total,
                     ':status'   => $paymentMethod === 'card' ? 'paid' : 'pending',
                     ':summary'  => implode(' | ', array_map(static fn (array $item): string => $item['qty'] . 'x ' . $item['name'], $items)),
-                    ':hours'    => $paymentMethod === 'pickup' ? OrderController::PICKUP_HOLD_HOURS : null, // null : n'expire pas
+                    ':minutes'  => match ($paymentMethod) {
+                        'pickup' => OrderController::PICKUP_HOLD_HOURS * 60,
+                        'flouci' => OrderController::FLOUCI_HOLD_MINUTES,
+                        default  => null, // n'expire pas
+                    },
                     ':paid'     => (int) ($paymentMethod === 'card'),
                 ]);
                 $orderId = (int) $this->db->lastInsertId();

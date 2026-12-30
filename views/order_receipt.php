@@ -23,6 +23,10 @@ $delivery = round($order->getTotalTnd() - $subtotal, 2); // Montant figé à la 
     </div>
     <div class="action-row">
         <a href="index.php?action=store" class="btn btn-outline">&larr; Retour à la parapharmacie</a>
+        <?php if ($isOwner && $order->getStatus() === 'pending' && $order->getPaymentUrl() !== ''): ?>
+            <a href="<?= $e($order->getPaymentUrl()) ?>" class="btn btn-primary">Payer avec Flouci</a>
+            <a href="index.php?action=flouci_return&id=<?= $order->getId() ?>" class="btn btn-outline">J'ai déjà payé</a>
+        <?php endif; ?>
         <?php if ($isOwner && $order->canCustomerCancel()): ?>
             <form method="POST" action="index.php?action=order_cancel" class="inline-form" data-confirm="Annuler cette commande ?">
                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
@@ -78,6 +82,10 @@ $delivery = round($order->getTotalTnd() - $subtotal, 2); // Montant figé à la 
                 <p>Le code est visible par le client seulement. Demandez-le-lui au moment du retrait.</p>
             <?php endif; ?>
             <p>À récupérer avant le <strong><?= date('d/m/Y à H:i', strtotime($order->getExpiresAt())) ?></strong>. Ensuite, la commande est annulée.</p>
+        </section>
+    <?php elseif ($order->getStatus() === 'pending' && $order->getPaymentUrl() !== ''): ?>
+        <section class="cs-block">
+            <p><strong>Paiement en attente.</strong> Sans paiement, la commande est annulée automatiquement.</p>
         </section>
     <?php elseif ($order->isExpired()): ?>
         <section class="cs-block">
@@ -142,7 +150,7 @@ $delivery = round($order->getTotalTnd() - $subtotal, 2); // Montant figé à la 
     </section>
 
     <footer class="cs-foot">
-        <p>Document de démonstration, projet étudiant ESPRIT, sans valeur fiscale. Le numéro de carte n'est jamais enregistré.</p>
+        <p>Document de démonstration, projet étudiant ESPRIT, sans valeur fiscale. Aucun numéro de carte n'est enregistré.</p>
         <p>Édité le <span class="mono"><?= date('d/m/Y à H:i') ?></span></p>
     </footer>
 </article>

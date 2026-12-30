@@ -34,7 +34,7 @@ header('Content-Security-Policy: ' . implode('; ', [
     'frame-src https://challenges.cloudflare.com https://maps.google.com https://www.google.com',
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    "form-action 'self' https://checkout.flouci.com", // redirection vers le paiement Flouci
     "frame-ancestors 'none'",
 ]));
 
@@ -743,7 +743,33 @@ switch ($action) {
         $auth->requireAuth();
         $requirePost('index.php?action=store');
         $res = $front->checkoutOrder((int) $_SESSION['user_id'], $_POST);
+        $placed = !empty($res['success']) ? $orderDesk->findOrder($res['order_id']) : null;
+        if ($placed?->getPaymentMethod() === 'flouci' && $placed->getStatus() === 'pending') {
+            $payment = $orderDesk->startPayment($placed->getId());
+            if ($payment['success']) {
+                header('Location: ' . $payment['redirect']);
+                exit;
+            }
+            $res = $payment;
+        }
         $redirectWithFlash(!empty($res['success']) ? 'index.php?action=order_receipt&id=' . $res['order_id'] : 'index.php?action=store#panier', $res);
+        break;
+
+    // Retour de la page Flouci (paiement réussi ou non) : le résultat est demandé à Flouci, jamais lu dans l'adresse
+    case 'flouci_return':
+        $auth->requireAuth();
+        $order = $front->findOrderForUser((int) $getText('id'), $currentUserId, false);
+        if ($order === null) {
+            http_response_code(403);
+            exit('Accès refusé (403) : cette commande n\'est pas la vôtre.');
+        }
+        $redirectWithFlash('index.php?action=order_receipt&id=' . $order->getId(), $orderDesk->finishPayment($order));
+        break;
+
+    // Appelé par le serveur de Flouci, sans connexion : voir OrderController::receiveWebhook()
+    case 'flouci_webhook':
+        $orderDesk->receiveWebhook($getText('payment_id'));
+        http_response_code(204);
         break;
 
     case 'order_cancel':
