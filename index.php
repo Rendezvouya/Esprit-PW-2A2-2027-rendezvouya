@@ -27,7 +27,7 @@ header('Content-Security-Policy: ' . implode('; ', [
     "default-src 'self'",
     "script-src 'self' 'wasm-unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net https://challenges.cloudflare.com",
     "worker-src 'self' blob:",
-    "connect-src 'self' https://cdn.jsdelivr.net",
+    "connect-src 'self' https://cdn.jsdelivr.net http://127.0.0.1:8088 http://localhost:8088",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com",
     "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com",
     "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com",
@@ -48,6 +48,7 @@ require_once __DIR__ . '/controllers/MedicationController.php';
 require_once __DIR__ . '/controllers/ReviewController.php';
 require_once __DIR__ . '/controllers/PassportController.php';
 require_once __DIR__ . '/controllers/BloodDriveController.php';
+require_once __DIR__ . '/controllers/AiAssistantController.php';
 
 $auth = new AuthController();
 $front = new FrontController($auth);
@@ -58,6 +59,7 @@ $facilities = new FacilityController($auth);
 $medications = new MedicationController($auth);
 $reviews = new ReviewController($auth);
 $passports = new PassportController($auth);
+$aiAssistant = new AiAssistantController($auth);
 $bloodDrives = new BloodDriveController();
 
 // 3. EXPIRATION AUTOMATIQUE APRES 30 MINUTES D'INACTIVITE (1800 secondes)
@@ -1983,6 +1985,39 @@ switch ($action) {
         }
         $result = $front->analyzeAnatomyTriage($payload);
         echo json_encode($result, JSON_UNESCAPED_UNICODE);
+        exit;
+
+    case 'api_ai_context':
+        header('Content-Type: application/json; charset=utf-8');
+        if (!$auth->isAuthenticated()) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Authentification requise.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        $currentUser = $auth->findById((int) $_SESSION['user_id']);
+        if ($currentUser === null) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Utilisateur introuvable.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        echo json_encode($aiAssistant->getRoleContext($currentUser, $front), JSON_UNESCAPED_UNICODE);
+        exit;
+
+    case 'api_ai_execute':
+        header('Content-Type: application/json; charset=utf-8');
+        if ($method !== 'POST' || !$auth->isAuthenticated()) {
+            http_response_code(401);
+            echo json_encode(['success' => false, 'errors' => ['Authentification POST requise.']], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        $currentUser = $auth->findById((int) $_SESSION['user_id']);
+        if ($currentUser === null) {
+            http_response_code(401);
+            echo json_encode(['success' => false, 'errors' => ['Utilisateur introuvable.']], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        $payload = is_array($jsonBody) ? $jsonBody : $_POST;
+        echo json_encode($aiAssistant->executeApprovedAction($currentUser, $payload, $front), JSON_UNESCAPED_UNICODE);
         exit;
 
     default:
