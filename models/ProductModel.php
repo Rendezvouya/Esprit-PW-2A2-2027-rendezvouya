@@ -7,6 +7,9 @@ declare(strict_types=1);
  */
 class ProductModel
 {
+    /** À partir de ce stock, le Back Office affiche une alerte. */
+    public const LOW_STOCK = 5;
+
     private int $id = 0;
     private int $categoryId = 0;
     private string $categoryName = '';
@@ -39,6 +42,8 @@ class ProductModel
 
     public function getStock(): int { return $this->stock; }
     public function setStock(int $stock): void { $this->stock = $stock; }
+
+    public function isLowStock(): bool { return $this->stock <= self::LOW_STOCK; }
 
     public function isCnamReimbursable(): bool { return $this->cnamReimbursable; }
     public function setCnamReimbursable(bool $cnamReimbursable): void { $this->cnamReimbursable = $cnamReimbursable; }

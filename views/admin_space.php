@@ -612,6 +612,20 @@ $flashSuccess = $flashSuccess ?? '';
     </section>
 
 <?php elseif ($activeTab === 'store'): ?>
+    <?php
+    $lowStock = array_filter($products, static fn (ProductModel $p): bool => $p->isLowStock());
+    usort($lowStock, static fn (ProductModel $a, ProductModel $b): int => $a->getStock() <=> $b->getStock());
+    ?>
+    <?php if ($lowStock !== []): ?>
+        <div class="alert alert-warning" role="status">
+            <strong><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Stock faible : <?= count($lowStock) ?> produit(s) à réapprovisionner</strong>
+            <ul style="margin:0.4rem 0 0;padding-left:1.2rem;">
+                <?php foreach ($lowStock as $prod): ?>
+                    <li><a href="index.php?action=admin_space&amp;tab=store&amp;edit_product=<?= $prod->getId() ?>#edit"><?= $e($prod->getName()) ?></a> : <?= $prod->getStock() === 0 ? 'épuisé' : $prod->getStock() . ' en stock' ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
     <div class="grid-2 mb-20">
         <section class="admin-card">
             <div class="admin-card-header"><h2>Nouvelle catégorie</h2></div>
@@ -702,7 +716,7 @@ $flashSuccess = $flashSuccess ?? '';
                             <th scope="row"><?= $e($prod->getName()) ?><br><small class="muted"><?= $e($prod->getSku()) ?></small></th>
                             <td data-label="Catégorie"><?= $e($prod->getCategoryName()) ?></td>
                             <td data-label="Prix"><?= number_format($prod->getPriceTnd(), 2) ?> TND</td>
-                            <td data-label="Stock"><?= $prod->getStock() ?></td>
+                            <td data-label="Stock"><?php if ($prod->isLowStock()): ?><span class="badge <?= $prod->getStock() === 0 ? 'badge-danger' : 'badge-warning' ?>"><?= $prod->getStock() === 0 ? 'Épuisé' : $prod->getStock() . ' : faible' ?></span><?php else: ?><?= $prod->getStock() ?><?php endif; ?></td>
                             <td data-label="Action">
                                 <a href="index.php?action=admin_space&tab=store&edit_product=<?= $prod->getId() ?>#edit" class="btn btn-outline btn-sm">Modifier</a>
                                 <form method="POST" action="index.php?action=admin_product_delete" class="inline-form" data-confirm="Supprimer ce produit ?" data-validate="true" novalidate>
