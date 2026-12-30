@@ -9,7 +9,7 @@
 
 **Q : Comment est structurée votre architecture MVC ? Pourquoi un seul point d'entrée (`index.php`) ?**
 - **Front Controller (`index.php`)** : Point d'entrée unique (`?action=...`). Il centralise **avant tout routage** le durcissement des cookies de session, les en-têtes HTTP (`CSP`, `X-Frame-Options: DENY`, `nosniff`), le timeout d'inactivité (30 min = `1800s`), la vérification CSRF sur 100 % des `POST`, et le pattern **PRG (Post/Redirect/Get)** avec messages flash (`flash_success`, `flash_errors`, `flash_old`).
-- **Models (`models/*.php`)** : 14 entités POO pures (`UserModel`, `AppointmentModel`, `FacilityModel`, `PharmacyDutyModel`, `MedicationModel`, `QuestionModel`, `QuestionAnswerModel`, `ReviewModel`, etc.) avec attributs `private`, getters/setters typés et hydratation `fromArray()`. **Aucune requête SQL ni HTML dans les entités.**
+- **Models (`models/*.php`)** : 16 entités POO pures (`UserModel`, `AppointmentModel`, `FacilityModel`, `PharmacyDutyModel`, `MedicationModel`, `QuestionModel`, `QuestionAnswerModel`, `ReviewModel`, etc.) avec attributs `private`, getters/setters typés et hydratation `fromArray()`. **Aucune requête SQL ni HTML dans les entités.**
 - **Controllers (`controllers/*.php`)** : 8 contrôleurs (`AuthController`, `FrontController`, `AdminController`, `QuestionController`, `FacilityController`, `MedicationController`, `ReviewController`, `PassportController`) héritant de `Controller.php`. Ils gèrent la logique métier, la validation PHP, le RBAC et les requêtes PDO préparées.
 - **Views (`views/*.php`)** : Rendu HTML uniquement (`layout.php` pour le Front Office, `layout_admin.php` pour le Back Office). Aucune logique métier ni SQL dans les vues.
 

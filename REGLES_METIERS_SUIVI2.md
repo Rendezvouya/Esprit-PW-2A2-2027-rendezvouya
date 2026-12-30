@@ -24,6 +24,7 @@ Chaque binôme d'entités est relié par clé étrangère (`FOREIGN KEY ... ON D
 | **`facilities` ↔ `pharmacy_duties`** (`JOIN facilities f ON d.facility_id = f.id`) | **R** : gardes et annuaire (`pharmacies`, `facilities`) <br>**C / U / D** : un compte clinique gère ses établissements et ses gardes (`facility_save`, `facility_delete`, `duty_save`, `duty_delete`) | **C / R / U / D** des deux entités (`admin_facility_*`, `admin_duty_*`). |
 | **`medication_categories` ↔ `medications`** | **R** : recherche et fiche (`medications`, `medication_show`) <br>**C / U / D** : un médecin gère ses propres fiches (`medication_save`, `medication_delete`) | **C / R / U / D** des deux entités (`admin_medication_*`, `admin_medcat_*`). |
 | **`reviews` ↔ `appointments` ↔ `users`** + `favorites` | **C / U / D** : son avis (`review_save`, `review_delete`), favoris (`favorite_toggle`) <br>**R** : avis approuvés sur le profil du médecin | **C / R / U / D** (`admin_review_*`) + modération (`admin_review_status`). |
+| **`blood_drives` ↔ `blood_registrations`** (`JOIN blood_drives d ON r.drive_id = d.id`) | Sans compte. **C** : s'inscrire (`blood_register`) <br>**R** : collectes et places restantes (`blood_drives`), retrouver son inscription (`blood_find`) <br>**U** : la modifier (`blood_update`) <br>**D** : l'annuler (`blood_cancel`) | **C / R / U / D** des deux entités (`admin_blood_drive_*`, `admin_blood_registration_*`). |
 ---
 
 ## 2. Règles Métiers (Simples & Avancées)

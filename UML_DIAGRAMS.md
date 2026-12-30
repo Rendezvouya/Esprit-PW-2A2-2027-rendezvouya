@@ -367,6 +367,34 @@ classDiagram
         +fromArray(array $row)$ PharmacyDutyModel
     }
 
+    class BloodDriveModel {
+        -int $id
+        -string $title
+        -string $governorate
+        -string $address
+        -string $driveDate
+        -string $startTime
+        -string $endTime
+        -int $capacity
+        -string $description
+        -int $registeredCount
+        +getPlacesLeft() int
+        +isOver(?string $now) bool
+        +fromArray(array $row)$ BloodDriveModel
+    }
+
+    class BloodRegistrationModel {
+        -int $id
+        -int $driveId
+        -string $code
+        -string $fullName
+        -string $phone
+        -string $birthDate
+        -string $bloodGroup
+        -?BloodDriveModel $drive
+        +fromArray(array $row)$ BloodRegistrationModel
+    }
+
     class MedicationModel {
         -int $id
         -int $categoryId
@@ -447,6 +475,20 @@ classDiagram
         +deleteDuty(int $id, ?int $ownerId) array
     }
 
+    class BloodDriveController {
+        -PDO $db
+        +getDrives(string $governorate, bool $onlyUpcoming) array
+        +findDrive(int $id) ?BloodDriveModel
+        +saveDrive(array $post) array
+        +deleteDrive(int $id) array
+        +getRegistrations(int $driveId) array
+        +findRegistration(int $id) ?BloodRegistrationModel
+        +findRegistrationByCode(string $code, string $phone) ?BloodRegistrationModel
+        +saveRegistration(array $post, int $id, bool $isAdmin) array
+        +deleteRegistration(int $id, bool $isAdmin) array
+        +checkDonor(string $name, string $phone, string $birthDate, string $bloodGroup, string $driveDate)$ array
+    }
+
     class MedicationController {
         -PDO $db
         -AuthController $auth
@@ -479,6 +521,7 @@ classDiagram
     Controller <|-- AuthController
     Controller <|-- QuestionController
     Controller <|-- FacilityController
+    Controller <|-- BloodDriveController
     Controller <|-- MedicationController
     Controller <|-- ReviewController
     Controller <|-- PassportController
@@ -492,6 +535,7 @@ classDiagram
     AdminController --> AuthController : requireRole('admin')
     QuestionController --> Database : utilise
     FacilityController --> Database : utilise
+    BloodDriveController --> Database : utilise
     MedicationController --> Database : utilise
     ReviewController --> Database : utilise
     PassportController --> Database : utilise
@@ -501,6 +545,7 @@ classDiagram
     UserModel "1" -- "0..*" QuestionAnswerModel : répond (médecin)
     UserModel "0..1" -- "0..*" FacilityModel : gère (clinique)
     FacilityModel "1" -- "0..*" PharmacyDutyModel : assure
+    BloodDriveModel "1" -- "0..*" BloodRegistrationModel : accueille
     MedicationCategoryModel "1" -- "0..*" MedicationModel : classe
     AppointmentModel "1" -- "0..1" ReviewModel : autorise
     UserModel "0..*" -- "0..*" UserModel : favoris (table favorites)

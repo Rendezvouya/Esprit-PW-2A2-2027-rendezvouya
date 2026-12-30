@@ -29,6 +29,7 @@ Application web de gestion médicale en Tunisie développée en **PHP 8+**, arch
 | **10. Avis vérifiés & favoris** (`reviews` ⨝ `appointments` ⨝ `users`, `favorites`) | Avis possible seulement après un rendez-vous **terminé** ; retours confidentiels, **aucune note publique de médecin** (CNOM, décret n° 93-1155) ; favoris en un clic. | CRUD des avis et modération (approuver, refuser). |
 | **11. Passeport médical & carte ICE** (`patient_passports` 1-1 `users`) | Création, modification et suppression du passeport ; carte d'urgence mise à jour en direct, avec QR code SVG généré dans le navigateur ; impression ou PDF de la carte seule. | — (donnée privée du patient) |
 | **12. Aide à la décision** | Comparateur de médecins (3 au maximum) ; le triage 3D pré-remplit le motif du rendez-vous. | Statistiques (anneau SVG, barres CSS) et exports CSV protégés contre l'injection de formule. |
+| **13. Don du sang** (`blood_registrations` ⨝ `blood_drives`) | Collectes à venir par gouvernorat avec places restantes ; inscription, modification et annulation **sans compte**, avec un code et le téléphone. Carte des centres de transfusion réels (source : cnts.tn). | CRUD complet des collectes et des inscriptions. Collecte complète ou terminée refusée, un téléphone par collecte, donneur de 18 à 65 ans, jamais moins de places que d'inscrits. |
 
 La page d'accueil réunit ces recherches dans une barre à quatre onglets (médecin, pharmacie de garde, médicament, question). L'annuaire se consulte sans compte ; la connexion est demandée au moment de réserver.
 
@@ -56,6 +57,7 @@ Projet Web 2627/
 │   ├── FacilityModel.php / PharmacyDutyModel.php
 │   ├── MedicationModel.php / MedicationCategoryModel.php
 │   ├── ReviewModel.php
+│   ├── BloodDriveModel.php / BloodRegistrationModel.php
 │   └── MedicalPassportModel.php
 ├── controllers/                  # Logique métier, requêtes PDO préparées, validation PHP & RBAC
 │   ├── Controller.php            # Contrôleur de base (render, capture, échappement XSS)
@@ -66,7 +68,8 @@ Projet Web 2627/
 │   ├── FacilityController.php    # Module 8 : établissements & gardes
 │   ├── MedicationController.php  # Module 9 : médicaments & classes
 │   ├── ReviewController.php      # Module 10 : avis & favoris
-│   └── PassportController.php    # Module 11 : passeport médical & carte ICE
+│   ├── PassportController.php    # Module 11 : passeport médical & carte ICE
+│   └── BloodDriveController.php  # Module 13 : collectes & inscriptions des donneurs
 ├── views/
 │   ├── layout.php                # Layout Front Office + views/includes/ (head, navbar, calendar, footer, scripts)
 │   ├── layout_admin.php          # Layout Back Office + views/partials/ (barre latérale, header, footer)
@@ -86,6 +89,7 @@ Projet Web 2627/
 │   ├── questions.php, question_show.php, question_form.php, admin_questions.php
 │   ├── pharmacies.php, facilities.php, my_facilities.php, admin_facilities.php
 │   ├── medications.php, medication_show.php, medication_form.php, admin_medications.php
+│   ├── blood_drives.php, admin_blood.php
 │   ├── medical_passport.php      # Passeport médical & carte ICE imprimable
 │   └── review_form.php, admin_reviews.php
 └── assets/
