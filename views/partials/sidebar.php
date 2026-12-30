@@ -11,6 +11,7 @@ $adminLinks = [
     'questions'   => ['admin_questions', 'fa-comments', 'Questions'],
     'reviews'     => ['admin_reviews', 'fa-star', 'Avis patients'],
     'facilities'  => ['admin_facilities', 'fa-house-medical', 'Établissements & gardes'],
+    'blood'       => ['admin_blood', 'fa-droplet', 'Don du sang'],
     'medications' => ['admin_medications', 'fa-pills', 'Médicaments'],
     'clinics'     => ['admin_space&tab=clinics', 'fa-briefcase-medical', 'Offres & candidatures'],
     'store'       => ['admin_space&tab=store', 'fa-boxes-stacked', 'Produits & commandes'],

@@ -18,6 +18,7 @@ $palettePages = [
     'facilities'       => ['fa-hospital', 'Cliniques & Labos', 'laboratoire analyses etablissement hopital'],
     'medications'      => ['fa-pills', 'Médicaments & Interactions', 'ordonnance molecule alcool'],
     'cnam_simulator'   => ['fa-calculator', 'Simulateur CNAM', 'remboursement reste a charge tarif prix apci'],
+    'blood_drives'     => ['fa-droplet', 'Don du Sang', 'collecte donneur inscription groupe sanguin'],
     'questions'        => ['fa-comments', 'Questions Médicales', 'reponse avis forum'],
     'medical_passport' => ['fa-id-card', 'Ma Carte Santé ICE', 'passeport urgence allergie groupe sanguin'],
     'legal'            => ['fa-scale-balanced', 'Conformité CNOM & INPDP', 'mentions legales loi donnees deontologie'],

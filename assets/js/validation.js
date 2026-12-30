@@ -103,6 +103,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        // Donneur de sang : bornes calculées par PHP pour la date de la collecte (dates AAAA-MM-JJ)
+        if (vType === 'donor_birth' && val !== '' && (val < input.min || val > input.max)) {
+            setFieldError(input, 'Le donneur doit avoir entre 18 et 65 ans le jour de la collecte.');
+            return false;
+        }
+
         // Carte simulée : mêmes règles que FrontController::checkoutOrder()
         if (vType === 'card_number' && !/^[0-9]{12,19}$/.test(val.replace(/[\s-]+/g, ''))) {
             setFieldError(input, 'Numéro de carte invalide (12 à 19 chiffres).');

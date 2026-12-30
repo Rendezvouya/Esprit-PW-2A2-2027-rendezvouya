@@ -13,6 +13,7 @@ $publicLinks = [
     'medications' => ['fa-pills', 'Médicaments'],
     'store'       => ['fa-kit-medical', 'Parapharmacie'],
     'questions'   => ['fa-comments', 'Questions'],
+    'blood_drives' => ['fa-droplet', 'Don du sang'],
 ];
 if (!$isLogged) {
     unset($publicLinks['store']); // la parapharmacie demande un compte

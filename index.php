@@ -46,6 +46,7 @@ require_once __DIR__ . '/controllers/FacilityController.php';
 require_once __DIR__ . '/controllers/MedicationController.php';
 require_once __DIR__ . '/controllers/ReviewController.php';
 require_once __DIR__ . '/controllers/PassportController.php';
+require_once __DIR__ . '/controllers/BloodDriveController.php';
 
 $auth = new AuthController();
 $front = new FrontController($auth);
@@ -55,6 +56,7 @@ $facilities = new FacilityController($auth);
 $medications = new MedicationController($auth);
 $reviews = new ReviewController($auth);
 $passports = new PassportController($auth);
+$bloodDrives = new BloodDriveController();
 
 // 3. EXPIRATION AUTOMATIQUE APRES 30 MINUTES D'INACTIVITE (1800 secondes)
 $sessionLifetime = 1800;
@@ -1508,6 +1510,98 @@ switch ($action) {
         $auth->requireRole('admin');
         $requirePost('index.php?action=admin_facilities');
         $redirectWithFlash('index.php?action=admin_facilities', $facilities->deleteDuty((int) ($_POST['duty_id'] ?? 0), null));
+        break;
+
+    // ========================================================================
+    // MODULE 13 : DON DU SANG (blood_registrations JOIN blood_drives), sans compte
+    // ========================================================================
+    case 'blood_drives':
+        if ($getText('close') !== '') {
+            unset($_SESSION['blood_registration_id']);
+        }
+        $selectedDrive = $bloodDrives->findDrive((int) $getText('drive'));
+        $bloodDrives->render('blood_drives', [
+            'pageTitle'     => 'Don du sang — Rendezvouya',
+            'drives'        => $bloodDrives->getDrives($getText('governorate'), true),
+            'selectedDrive' => $selectedDrive !== null && !$selectedDrive->isOver() ? $selectedDrive : null,
+            'registration'  => $bloodDrives->findRegistration((int) ($_SESSION['blood_registration_id'] ?? 0)),
+            'filterGov'     => $getText('governorate'),
+        ] + $common);
+        break;
+
+    case 'blood_register':
+        $requirePost('index.php?action=blood_drives');
+        $res = $bloodDrives->saveRegistration($_POST);
+        if (!empty($res['success'])) {
+            $_SESSION['blood_registration_id'] = $res['id'];
+        }
+        $redirectWithFlash('index.php?action=blood_drives' . (empty($res['success']) ? '&drive=' . (int) ($_POST['drive_id'] ?? 0) : ''), $res);
+        break;
+
+    case 'blood_find':
+        $requirePost('index.php?action=blood_drives');
+        $found = $bloodDrives->findRegistrationByCode((string) ($_POST['code'] ?? ''), (string) ($_POST['phone'] ?? ''));
+        if ($found !== null) {
+            $_SESSION['blood_registration_id'] = $found->getId();
+        }
+        $redirectWithFlash('index.php?action=blood_drives', $found !== null
+            ? ['success' => true, 'message' => 'Inscription retrouvée.']
+            : ['success' => false, 'errors' => ['Aucune inscription ne correspond à ce code et à ce téléphone.']]);
+        break;
+
+    // L'inscription modifiée ou annulée vient de la session, jamais du formulaire
+    case 'blood_update':
+    case 'blood_cancel':
+        $requirePost('index.php?action=blood_drives');
+        $registrationId = (int) ($_SESSION['blood_registration_id'] ?? 0);
+        if ($registrationId === 0) {
+            $redirectWithFlash('index.php?action=blood_drives', ['success' => false, 'errors' => ['Retrouvez d\'abord votre inscription avec votre code.']]);
+        }
+        $redirectWithFlash('index.php?action=blood_drives', $action === 'blood_update'
+            ? $bloodDrives->saveRegistration($_POST, $registrationId)
+            : $bloodDrives->deleteRegistration($registrationId));
+        break;
+
+    case 'admin_blood':
+        $auth->requireRole('admin');
+        $bloodDrives->render('admin_blood', [
+            'pageTitle'        => 'Don du sang — Back Office',
+            'pageHeading'      => 'Don du sang : collectes & inscriptions',
+            'activeTab'        => 'blood',
+            'drives'           => $bloodDrives->getDrives(),
+            'registrations'    => $bloodDrives->getRegistrations((int) $getText('drive')),
+            'editDrive'        => $bloodDrives->findDrive((int) $getText('edit')),
+            'editRegistration' => $bloodDrives->findRegistration((int) $getText('edit_registration')),
+            'filterDrive'      => (int) $getText('drive'),
+        ] + $common, 'layout_admin');
+        break;
+
+    case 'admin_blood_drive_save':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_blood');
+        $res = $bloodDrives->saveDrive($_POST);
+        $editId = empty($res['success']) ? (int) ($_POST['drive_id'] ?? 0) : 0;
+        $redirectWithFlash('index.php?action=admin_blood' . ($editId > 0 ? '&edit=' . $editId : ''), $res);
+        break;
+
+    case 'admin_blood_drive_delete':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_blood');
+        $redirectWithFlash('index.php?action=admin_blood', $bloodDrives->deleteDrive((int) ($_POST['drive_id'] ?? 0)));
+        break;
+
+    case 'admin_blood_registration_save':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_blood');
+        $registrationId = (int) ($_POST['registration_id'] ?? 0);
+        $res = $bloodDrives->saveRegistration($_POST, $registrationId, true);
+        $redirectWithFlash('index.php?action=admin_blood' . (empty($res['success']) && $registrationId > 0 ? '&edit_registration=' . $registrationId : ''), $res);
+        break;
+
+    case 'admin_blood_registration_delete':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_blood');
+        $redirectWithFlash('index.php?action=admin_blood', $bloodDrives->deleteRegistration((int) ($_POST['registration_id'] ?? 0), true));
         break;
 
     // ========================================================================

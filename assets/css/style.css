@@ -857,20 +857,31 @@ tbody tr:last-child th {
 }
 
 /* Petits écrans de bureau : on resserre avant de passer au menu mobile */
-@media (min-width: 961px) and (max-width: 1420px) {
+@media (min-width: 961px) and (max-width: 1500px) {
     .nav-inner { gap: 0.75rem; }
     .nav-links { gap: 0.1rem; }
     .nav-link { padding-inline: 0.48rem; }
     .role-badge { display: none; }
 }
 
-@media (min-width: 961px) and (max-width: 1180px) {
+@media (min-width: 961px) and (max-width: 1260px) {
     .nav-link i { display: none; }
 }
 
 @media (min-width: 961px) and (max-width: 1040px) {
     .nav-link { padding-inline: 0.36rem; font-size: 0.84rem; }
     .nav-user-name { max-width: 80px; }
+}
+
+/* Le logo suffit ; le nom reste lu par les lecteurs d'écran */
+@media (min-width: 961px) and (max-width: 1120px) {
+    .brand-logo > span:last-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
 }
 
 @media (max-width: 960px) {
@@ -1607,7 +1618,7 @@ kbd {
     }
 }
 
-@media (min-width: 961px) and (max-width: 1420px) {
+@media (min-width: 961px) and (max-width: 1500px) {
     .palette-trigger:not(.palette-trigger--full) kbd { display: none; }
 }
 
