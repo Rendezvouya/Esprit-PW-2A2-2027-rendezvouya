@@ -13,7 +13,7 @@ Ce document présente les diagrammes UML corrigés conformément aux remarques d
 | **1. Utilisateur / Fiche** | S'inscrire, Gérer Fiche Santé, Gérer Utilisateurs | `UserModel` | `AuthController::register()`, `updatePatientFiche()`, `updateUserByAdmin()` |
 | **2. RDV** | Consulter Profils & Prendre RDV | `AppointmentModel` | `FrontController::bookAppointment()`, `cancelAppointment()` |
 | **3. Clinique / Offre** | Postuler aux Offres, Superviser Offres | `ClinicOfferModel`, `CandidatureModel` | `FrontController::submitCandidature()`, `AdminController::createClinicOffer()` |
-| **4. Produit / Catégorie** | Superviser Produits | `ProductModel` | `FrontController::getProducts()`, `AdminController::createProduct()` |
+| **4. Produit / Catégorie** | Consulter le catalogue, Gérer Produits et Catégories | `ProductModel`, `ProductCategoryModel` | `FrontController::getProductPage()`, `AdminController::createProduct()`, `createCategory()` |
 | **5. Panier / Paiement** | Commander, Payer, Imprimer le reçu | `OrderModel` (table `order_items`) | `FrontController::checkoutOrder()`, `findOrderForUser()` |
 | **6. Chat IA + Secrétaire IA** | Décrire ses symptômes, Interroger le Secrétaire IA, Préparer un rappel | `AppointmentModel` (table `ai_consultations`) | `FrontController::analyzeSymptomsAndOrient()`, `askSecretaryAi()` |
 
@@ -189,7 +189,9 @@ classDiagram
         +deleteOffer(int $offerId, UserModel $actor) array
         +bookAppointmentByAdmin(int $adminId, array $post) array
         +updateAppointmentByAdmin(int $appointmentId, int $adminId, array $post) array
-        +getProducts(int $categoryId, string $search, string $sort) ProductModel[]
+        +getCategories() ProductCategoryModel[]
+        +searchWords(string $search)$ array
+        +getProductPage(int $categoryId, string $search, string $sort, int $page) array
         +addToCart(int $productId, int $qty) array
         +updateCartQty(int $productId, int $qty) array
         +getDeliveryFee(float $subtotal, string $paymentMethod)$ float
@@ -278,6 +280,15 @@ classDiagram
         +fromArray(array $row)$ CandidatureModel
     }
 
+    class ProductCategoryModel {
+        -int $id
+        -string $name
+        -string $slug
+        -string $description
+        -int $productCount
+        +fromArray(array $row)$ ProductCategoryModel
+    }
+
     class ProductModel {
         -int $id
         -int $categoryId
@@ -287,6 +298,7 @@ classDiagram
         -int $stock
         -bool $cnamReimbursable
         -string $image
+        +isLowStock() bool
         +fromArray(array $row)$ ProductModel
     }
 
@@ -497,6 +509,7 @@ classDiagram
     UserModel "1" -- "0..*" CandidatureModel : dépose
     ClinicOfferModel "1" -- "0..*" CandidatureModel : reçoit
     UserModel "1" -- "0..*" OrderModel : passe commande
+    ProductCategoryModel "1" -- "0..*" ProductModel : classe
     OrderModel "0..*" -- "1..*" ProductModel : contient (table order_items)
     UserModel "1" -- "0..1" MedicalPassportModel : possède
     UserModel "0..1" -- "0..*" UserModel : emploie (médecin et secrétaire)

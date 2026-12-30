@@ -14,7 +14,7 @@ Chaque binôme d'entités est relié par clé étrangère (`FOREIGN KEY ... ON D
 | :--- | :--- | :--- |
 | **`users` ↔ `appointments`** (`JOIN users p ... JOIN users d ...`) | **C** : Réserver un RDV (`book_rdv`) <br>**R** : Consulter annuaire Med.tn & mes RDV (`directory`, `user_space`) <br>**U** : Modifier / reprogrammer date & heure (`reschedule_rdv`) <br>**D** : Annuler un RDV (`cancel_rdv`) | **C / R / U / D** complet sur `users` & rôles (`admin_user_create`, `admin_user_update`, `admin_user_delete`) + **R / U / D** sur `appointments` (`admin_rdv_status`, `admin_rdv_delete`). |
 | **`clinic_offers` ↔ `candidatures`** (`JOIN clinic_offers o ON c.offer_id = o.id`) | **C** : Déposer une candidature (`apply_offer`) <br>**R** : Filtrer les offres & suivre mes candidatures (`offers`) | **C** : Publier une offre clinique (`admin_offer_create`) <br>**R / U** : Superviser & accepter/refuser les candidatures (`admin_candidature_status`). |
-| **`product_categories` ↔ `products`** (`JOIN product_categories c ON p.category_id = c.id`) | **R** : Parcourir catalogue filtré par catégorie (`store`) <br>**C / U / D** : Panier & commande (`cart_add`, `cart_update`, `cart_remove`, `checkout`) | **C** : Ajouter catégorie (`admin_category_create`) & produit (`admin_product_create`) <br>**R / U / D** : Modifier prix/stock (`admin_product_update`) & supprimer produit (`admin_product_delete`). |
+| **`product_categories` ↔ `products`** (`JOIN product_categories c ON p.category_id = c.id`) | **R** : Parcourir le catalogue par catégorie, recherche, tri et pages de 12 produits (`store`) <br>**C / U / D** : Panier & commande (`cart_add`, `cart_update`, `cart_remove`, `checkout`) | **C / R / U / D** des deux entités : catégories (`admin_category_create`, `admin_category_update`, `admin_category_delete`) et produits, tous les champs et la photo (`admin_product_create`, `admin_product_update`, `admin_product_delete`). |
 
 ### Modules inspirés de Med.tn
 
@@ -42,6 +42,8 @@ Chaque binôme d'entités est relié par clé étrangère (`FOREIGN KEY ... ON D
    - **Référence** : `RDV-000042`, calculée depuis l'id (`AppointmentModel::getReference()`), sans colonne en base.
    - **Export agenda** (`appointment_ics`) : fichier `.ics` réservé au patient, au médecin du rendez-vous et à l'admin. Le motif et les notes n'y figurent pas.
 3. **Contraintes E-Commerce & Stock (`FrontController` / `AdminController`)** :
+   - Un produit d'une commande pas encore expédiée n'est pas supprimé (`AdminController::deleteProduct`), ni une catégorie qui contient des produits.
+   - Si un produit est vendu pendant que l'admin le modifie, l'ancien stock n'écrase pas le nouveau.
    - 3 unités au maximum d'un même produit par panier (`FrontController::MAX_PER_PRODUCT`), contrôlées à l'ajout, à la modification et à la commande. Le compteur du panier indique le nombre de produits différents.
    - Vérification du stock avant ajout au panier et décrémentation atomique sous transaction PDO (`beginTransaction` / `commit` / `rollBack`) lors du paiement. Si un autre client a pris les dernières unités, toute la commande est annulée.
    - Livraison offerte dès 80 TND, sinon 7 TND ; retrait en pharmacie toujours gratuit. Le total est calculé par le serveur.
