@@ -743,17 +743,40 @@ class AdminController extends Controller
         return ['success' => true, 'message' => "Produit « {$values[':name']} » modifié."];
     }
 
+    /** Règle métier : un produit d'une commande pas encore expédiée est gardé, sinon l'annuler ne remettrait plus son stock. */
     public function deleteProduct(int $id): array
     {
         $this->auth->requireRole('admin');
-        $find = $this->db->prepare('SELECT image FROM products WHERE id = :id');
-        $find->execute([':id' => $id]);
-        $image = (string) $find->fetchColumn();
+        $this->db->beginTransaction();
+        try {
+            // Produit verrouillé : une commande passée au même moment est comptée
+            $find = $this->db->prepare('SELECT name, image FROM products WHERE id = :id FOR UPDATE');
+            $find->execute([':id' => $id]);
+            $product = $find->fetch();
+            if (!$product) {
+                $this->db->rollBack();
+                return ['success' => false, 'errors' => ['Produit introuvable.']];
+            }
 
-        $stmt = $this->db->prepare('DELETE FROM products WHERE id = :id');
-        $stmt->execute([':id' => $id]);
-        $this->deleteProductImage($image);
-        return ['success' => true, 'message' => "Produit #{$id} supprimé."];
+            $orders = $this->db->prepare(
+                "SELECT COUNT(DISTINCT o.id) FROM order_items i JOIN orders o ON o.id = i.order_id
+                 WHERE i.product_id = :id AND o.status IN ('paid', 'pending')"
+            );
+            $orders->execute([':id' => $id]);
+            $count = (int) $orders->fetchColumn();
+            if ($count > 0) {
+                $this->db->rollBack();
+                return ['success' => false, 'errors' => ["« {$product['name']} » est dans {$count} commande(s) pas encore expédiée(s) : expédiez-les ou annulez-les d'abord. Pour arrêter la vente tout de suite, mettez le stock à 0."]];
+            }
+
+            $this->db->prepare('DELETE FROM products WHERE id = :id')->execute([':id' => $id]);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        $this->deleteProductImage((string) $product['image']);
+        return ['success' => true, 'message' => "Produit « {$product['name']} » supprimé."];
     }
 
     /**
