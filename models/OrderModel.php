@@ -106,6 +106,9 @@ class OrderModel
         };
     }
 
+    /** Nom, téléphone et adresse modifiables par l'admin avant l'expédition. */
+    public function isRecipientEditable(): bool { return in_array($this->status, ['pending', 'paid'], true); }
+
     /** Le client annule avant l'expédition. Un vrai paiement Flouci demande un remboursement : c'est l'admin qui annule. */
     public function canCustomerCancel(): bool
     {
@@ -113,6 +116,9 @@ class OrderModel
     }
 
     public function isSimulatedPayment(): bool { return in_array($this->paymentMethod, ['card', 'edinar'], true); }
+
+    /** Annulée parce que le délai de retrait ou de paiement est dépassé. */
+    public function isExpired(): bool { return $this->status === 'cancelled' && $this->expiresAt !== ''; }
 
     /** Argent reçu pour une commande annulée ensuite (la carte simulée n'a rien débité). */
     public function needsRefund(): bool { return $this->status === 'cancelled' && $this->paidAt !== '' && !$this->isSimulatedPayment(); }

@@ -4,6 +4,7 @@ $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUO
 /** @var OrderLineModel[] $lines Vide pour une ancienne commande */
 /** @var string $verifyUrl */
 $isPickup = $order->getPaymentMethod() === 'pickup';
+$isOwner  = $order->getUserId() === (int) ($currentUserId ?? 0);
 [$statusLabel, $statusClass] = FrontController::ORDER_STATUSES[$order->getStatus()];
 
 $subtotal = 0.0;
@@ -13,7 +14,7 @@ foreach ($lines as $line) {
 $delivery = round($order->getTotalTnd() - $subtotal, 2); // Montant figé à la commande, pas recalculé avec le tarif actuel
 ?>
 <link rel="stylesheet" href="assets/css/consultation.css?v=2">
-<link rel="stylesheet" href="assets/css/checkout.css?v=2">
+<link rel="stylesheet" href="assets/css/checkout.css?v=3">
 
 <div class="page-header">
     <div>
@@ -22,6 +23,13 @@ $delivery = round($order->getTotalTnd() - $subtotal, 2); // Montant figé à la 
     </div>
     <div class="action-row">
         <a href="index.php?action=store" class="btn btn-outline">&larr; Retour à la parapharmacie</a>
+        <?php if ($isOwner && $order->canCustomerCancel()): ?>
+            <form method="POST" action="index.php?action=order_cancel" class="inline-form" data-confirm="Annuler cette commande ?">
+                <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                <input type="hidden" name="order_id" value="<?= $order->getId() ?>">
+                <button type="submit" class="btn btn-outline-danger">Annuler la commande</button>
+            </form>
+        <?php endif; ?>
         <button type="button" id="cs-print" class="btn btn-primary">
             <i class="fa-solid fa-print" aria-hidden="true"></i> Imprimer / Enregistrer en PDF
         </button>
@@ -59,6 +67,23 @@ $delivery = round($order->getTotalTnd() - $subtotal, 2); // Montant figé à la 
             <p><?= $e($order->getGovernorate()) ?></p>
         </section>
     </div>
+
+    <?php if ($isPickup && $order->getStatus() === 'pending' && $order->getPickupCode() !== ''): ?>
+        <section class="cs-block or-code" aria-labelledby="or-code">
+            <h2 id="or-code">Code de retrait</h2>
+            <?php if ($isOwner): ?>
+                <p class="or-code-value mono"><?= $e(chunk_split($order->getPickupCode(), 3, ' ')) ?></p>
+                <p>Donnez ce code à la pharmacie en réglant. Ne le partagez avec personne d'autre.</p>
+            <?php else: ?>
+                <p>Le code est visible par le client seulement. Demandez-le-lui au moment du retrait.</p>
+            <?php endif; ?>
+            <p>À récupérer avant le <strong><?= date('d/m/Y à H:i', strtotime($order->getExpiresAt())) ?></strong>. Ensuite, la commande est annulée.</p>
+        </section>
+    <?php elseif ($order->isExpired()): ?>
+        <section class="cs-block">
+            <p>Commande annulée automatiquement : le délai était dépassé.</p>
+        </section>
+    <?php endif; ?>
 
     <section class="cs-block" aria-labelledby="or-items">
         <h2 id="or-items">Articles</h2>

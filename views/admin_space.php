@@ -781,25 +781,46 @@ $flashSuccess = $flashSuccess ?? '';
                             <th scope="row"><?= $e($ord->getCustomerName()) ?><br><small class="muted"><?= $e($ord->getGovernorate()) ?></small><br><a href="index.php?action=order_receipt&id=<?= $ord->getId() ?>" class="mono"><?= $ord->getReference() ?></a></th>
                             <td data-label="Articles"><?= $e($ord->getItemsSummary()) ?></td>
                             <td data-label="Total"><strong><?= number_format($ord->getTotalTnd(), 2) ?> TND</strong></td>
-                            <td data-label="Statut"><span class="badge"><?= $e($ord->getStatus()) ?></span></td>
+                            <td data-label="Statut">
+                                <?php [$orderLabel, $orderClass] = FrontController::ORDER_STATUSES[$ord->getStatus()]; ?>
+                                <span class="badge <?= $orderClass ?>"><?= $e($orderLabel) ?></span>
+                                <br><small class="muted"><?= $e(FrontController::getPaymentLabel($ord->getPaymentMethod())) ?></small>
+                                <?php if ($ord->needsRefund()): ?><br><small><strong>À rembourser</strong></small><?php endif; ?>
+                                <?php if ($ord->getStatus() === 'pending' && $ord->getExpiresAt() !== ''): ?><br><small class="muted">jusqu'au <?= date('d/m à H:i', strtotime($ord->getExpiresAt())) ?></small><?php endif; ?>
+                                <?php if ($ord->isExpired()): ?><br><small class="muted">délai dépassé</small><?php endif; ?>
+                            </td>
                             <td data-label="Action">
-                                <form method="POST" action="index.php?action=admin_order_status" class="inline-form" data-validate="true" novalidate>
-                                    <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
-                                    <input type="hidden" name="order_id" value="<?= $ord->getId() ?>">
-                                    <select name="status" required style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;">
-                                        <option value="paid" <?= $ord->getStatus() === 'paid' ? 'selected' : '' ?>>paid</option>
-                                        <option value="pending" <?= $ord->getStatus() === 'pending' ? 'selected' : '' ?>>pending</option>
-                                        <option value="shipped" <?= $ord->getStatus() === 'shipped' ? 'selected' : '' ?>>shipped</option>
-                                        <option value="cancelled" <?= $ord->getStatus() === 'cancelled' ? 'selected' : '' ?>>cancelled</option>
-                                    </select>
-                                    <button type="submit" class="btn btn-outline btn-sm">OK</button>
-                                </form>
-                                <a href="index.php?action=admin_space&tab=store&edit_order=<?= $ord->getId() ?>#edit" class="btn btn-outline btn-sm">Modifier</a>
-                                <form method="POST" action="index.php?action=admin_order_delete" class="inline-form" data-confirm="Supprimer définitivement cette commande ?">
-                                    <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
-                                    <input type="hidden" name="order_id" value="<?= $ord->getId() ?>">
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
-                                </form>
+                                <?php if ($ord->getPaymentMethod() === 'pickup' && $ord->getStatus() === 'pending'): ?>
+                                    <form method="POST" action="index.php?action=admin_order_pickup" class="inline-form" data-validate="true" novalidate>
+                                        <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                                        <input type="hidden" name="order_id" value="<?= $ord->getId() ?>">
+                                        <input type="text" name="pickup_code" required inputmode="numeric" autocomplete="off" maxlength="7" placeholder="Code client" aria-label="Code de retrait, <?= $ord->getReference() ?>" style="width:7.5rem;padding:0.3rem 0.5rem;font-size:0.82rem;">
+                                        <button type="submit" class="btn btn-primary btn-sm">Remis et payé</button>
+                                    </form>
+                                <?php endif; ?>
+                                <?php if ($ord->nextStatuses() !== []): ?>
+                                    <form method="POST" action="index.php?action=admin_order_status" class="inline-form" data-validate="true" novalidate>
+                                        <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                                        <input type="hidden" name="order_id" value="<?= $ord->getId() ?>">
+                                        <select name="status" required aria-label="Nouveau statut, <?= $ord->getReference() ?>" style="width:auto;padding:0.3rem 0.5rem;font-size:0.82rem;">
+                                            <option value="">Passer à…</option>
+                                            <?php foreach ($ord->nextStatuses() as $next): ?>
+                                                <option value="<?= $next ?>"><?= $e(FrontController::ORDER_STATUSES[$next][0]) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <button type="submit" class="btn btn-outline btn-sm">OK</button>
+                                    </form>
+                                <?php endif; ?>
+                                <?php if ($ord->isRecipientEditable()): ?>
+                                    <a href="index.php?action=admin_space&tab=store&edit_order=<?= $ord->getId() ?>#edit" class="btn btn-outline btn-sm">Modifier</a>
+                                <?php endif; ?>
+                                <?php if ($ord->getStatus() === 'cancelled' && !$ord->needsRefund()): ?>
+                                    <form method="POST" action="index.php?action=admin_order_delete" class="inline-form" data-confirm="Supprimer définitivement cette commande ?">
+                                        <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                                        <input type="hidden" name="order_id" value="<?= $ord->getId() ?>">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
+                                    </form>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>

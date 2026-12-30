@@ -43,7 +43,7 @@ $missing = FrontController::FREE_DELIVERY_FROM_TND - $subtotal;
 // Une erreur de formulaire a un nom de champ : on rouvre l'étape 2
 $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
 ?>
-<link rel="stylesheet" href="assets/css/checkout.css?v=2">
+<link rel="stylesheet" href="assets/css/checkout.css?v=3">
 
 <div class="page-header">
     <div>

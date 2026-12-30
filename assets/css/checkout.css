@@ -129,6 +129,7 @@
 .or-lines :is(th, td):not(:first-child) { padding-left: 1rem; text-align: right; }
 .or-lines tbody th small { display: block; }
 .or-method { font-weight: 600; }
+.or-code-value { margin: 0.25rem 0; font-size: 1.9rem; font-weight: 700; letter-spacing: 0.12em; }
 
 @media (max-width: 560px) {
     .co-steps li { flex-direction: column; font-size: 0.8rem; text-align: center; }

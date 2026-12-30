@@ -1,6 +1,7 @@
 <?php
 /** Commande : création (réglée à la livraison), ou modification du destinataire avec &edit_order=ID. */
 $editOrder = $findEdited($orders, 'edit_order');
+$isPickupEdit = $editOrder?->getPaymentMethod() === 'pickup'; // l'adresse reste celle de la pharmacie
 $ov = (($old['form'] ?? '') === 'admin_order' ? $old : []) + [
     'user_id'          => '',
     'customer_name'    => $editOrder?->getCustomerName() ?? '',
@@ -39,6 +40,7 @@ $ov = (($old['form'] ?? '') === 'admin_order' ? $old : []) + [
             <input type="tel" id="ao_phone" name="customer_phone" value="<?= $e((string) $ov['customer_phone']) ?>" required placeholder="22345678" data-validate-type="phone">
             <small class="field-error"></small>
         </div>
+        <?php if (!$isPickupEdit): ?>
         <div class="form-group">
             <label for="ao_gov">Gouvernorat *</label>
             <select id="ao_gov" name="governorate" required>
@@ -52,6 +54,7 @@ $ov = (($old['form'] ?? '') === 'admin_order' ? $old : []) + [
             <input type="text" id="ao_addr" name="delivery_address" value="<?= $e((string) $ov['delivery_address']) ?>" required data-validate-minlen="8" data-validate-maxlen="255">
             <small class="field-error"></small>
         </div>
+        <?php endif; ?>
         <?php if ($editOrder === null): ?>
             <?php for ($i = 1; $i <= 3; $i++): ?>
                 <div class="form-group">

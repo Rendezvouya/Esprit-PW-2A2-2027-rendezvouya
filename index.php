@@ -40,6 +40,7 @@ header('Content-Security-Policy: ' . implode('; ', [
 
 require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/FrontController.php';
+require_once __DIR__ . '/controllers/OrderController.php';
 require_once __DIR__ . '/controllers/AdminController.php';
 require_once __DIR__ . '/controllers/QuestionController.php';
 require_once __DIR__ . '/controllers/FacilityController.php';
@@ -51,6 +52,7 @@ require_once __DIR__ . '/controllers/BloodDriveController.php';
 $auth = new AuthController();
 $front = new FrontController($auth);
 $admin = new AdminController($auth);
+$orderDesk = new OrderController($auth);
 $questions = new QuestionController($auth);
 $facilities = new FacilityController($auth);
 $medications = new MedicationController($auth);
@@ -173,6 +175,11 @@ $common = [
     'currentUserId' => $currentUserId,
     'currentRole'   => (string) ($_SESSION['role'] ?? ''),
 ];
+
+// Avant toute page qui montre le stock ou une commande : libère les commandes dont le délai est dépassé
+if ($auth->isAuthenticated() && preg_match('/^(store|cart_|checkout|order_|user_space|admin_space|admin_order_|admin_product_|admin_user_delete)/', $action)) {
+    $orderDesk->expireOrders();
+}
 
 // 5. ROUTAGE DES ACTIONS FRONT OFFICE & BACK OFFICE
 switch ($action) {
@@ -738,6 +745,13 @@ switch ($action) {
         $redirectWithFlash(!empty($res['success']) ? 'index.php?action=order_receipt&id=' . $res['order_id'] : 'index.php?action=store#panier', $res);
         break;
 
+    case 'order_cancel':
+        $auth->requireAuth();
+        $requirePost('index.php?action=user_space&tab=commandes');
+        $res = $orderDesk->cancelOwnOrder((int) ($_POST['order_id'] ?? 0), $currentUserId);
+        $redirectWithFlash('index.php?action=user_space&tab=commandes', $res);
+        break;
+
     // Etape 3 : reçu A4 imprimable, réservé au client et à l'admin.
     // Même réponse 403 si le numéro n'existe pas : on ne révèle pas quelles commandes existent.
     case 'order_receipt':
@@ -1024,16 +1038,23 @@ switch ($action) {
     case 'admin_order_delete':
         $auth->requireRole('admin');
         if ($method === 'POST') {
-            $res = $admin->deleteOrder((int) ($_POST['order_id'] ?? 0));
+            $res = $orderDesk->deleteOrder((int) ($_POST['order_id'] ?? 0));
             $redirectWithFlash('index.php?action=admin_space&tab=store', $res);
         }
         header('Location: index.php?action=admin_space&tab=store');
         break;
 
+    case 'admin_order_pickup':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_space&tab=store');
+        $res = $orderDesk->confirmPickup((int) ($_POST['order_id'] ?? 0), is_string($_POST['pickup_code'] ?? null) ? $_POST['pickup_code'] : '');
+        $redirectWithFlash('index.php?action=admin_space&tab=store', $res);
+        break;
+
     case 'admin_order_status':
         $auth->requireRole('admin');
         if ($method === 'POST') {
-            $res = $admin->updateOrderStatus((int) ($_POST['order_id'] ?? 0), (string) ($_POST['status'] ?? ''));
+            $res = $orderDesk->updateOrderStatus((int) ($_POST['order_id'] ?? 0), (string) ($_POST['status'] ?? ''));
             $redirectWithFlash('index.php?action=admin_space&tab=store', $res);
         }
         header('Location: index.php?action=admin_space&tab=store');

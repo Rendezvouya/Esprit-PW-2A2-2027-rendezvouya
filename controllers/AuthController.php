@@ -882,6 +882,14 @@ class AuthController extends Controller
             return ['success' => false, 'errors' => ['Impossible de supprimer le dernier administrateur actif.']];
         }
 
+        // Les commandes partent avec le compte : on refuse tant qu'une commande est en cours (stock, argent, colis)
+        $open = $this->db->prepare("SELECT COUNT(*) FROM orders WHERE user_id = :id AND status IN ('pending', 'paid', 'shipped')");
+        $open->execute([':id' => $targetUserId]);
+        $openOrders = (int) $open->fetchColumn();
+        if ($openOrders > 0) {
+            return ['success' => false, 'errors' => ["« {$user->getUsername()} » a {$openOrders} commande(s) en cours : terminez-les ou annulez-les d'abord dans « Produits & Commandes »."]];
+        }
+
         $stmt = $this->db->prepare('DELETE FROM users WHERE id = :id');
         $stmt->execute([':id' => $targetUserId]);
 

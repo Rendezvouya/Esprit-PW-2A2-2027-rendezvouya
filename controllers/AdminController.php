@@ -527,12 +527,20 @@ class AdminController extends Controller
     public function updateOrder(int $id, array $post): array
     {
         $this->auth->requireRole('admin');
-        [$values, $errors] = $this->readOrderRecipient($post);
-        $find = $this->db->prepare('SELECT id FROM orders WHERE id = :id');
+        $find = $this->db->prepare('SELECT * FROM orders WHERE id = :id');
         $find->execute([':id' => $id]);
-        if ($find->fetchColumn() === false) {
-            $errors = ['Commande introuvable.'];
+        $row = $find->fetch();
+        if (!$row) {
+            return ['success' => false, 'errors' => ['Commande introuvable.']];
         }
+        $order = OrderModel::fromArray($row);
+        if (!$order->isRecipientEditable()) {
+            return ['success' => false, 'errors' => ['Une commande expédiée, terminée ou annulée ne se modifie plus.']];
+        }
+        if ($order->getPaymentMethod() === 'pickup') { // l'adresse est celle de la pharmacie choisie
+            $post = ['governorate' => $order->getGovernorate(), 'delivery_address' => $order->getDeliveryAddress()] + $post;
+        }
+        [$values, $errors] = $this->readOrderRecipient($post);
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
         }
@@ -541,37 +549,6 @@ class AdminController extends Controller
             'UPDATE orders SET customer_name = :name, customer_phone = :phone, governorate = :gov, delivery_address = :addr WHERE id = :id'
         )->execute($values + [':id' => $id]);
         return ['success' => true, 'message' => 'Commande ' . OrderModel::formatReference($id) . ' modifiée.'];
-    }
-
-    /** Règle métier : supprimer une commande pas encore expédiée remet ses articles en stock. */
-    public function deleteOrder(int $id): array
-    {
-        $this->auth->requireRole('admin');
-        $this->db->beginTransaction();
-        try {
-            $find = $this->db->prepare('SELECT status FROM orders WHERE id = :id FOR UPDATE');
-            $find->execute([':id' => $id]);
-            $status = $find->fetchColumn();
-            if ($status === false) {
-                $this->db->rollBack();
-                return ['success' => false, 'errors' => ['Commande introuvable.']];
-            }
-
-            $restock = in_array($status, ['paid', 'pending'], true);
-            if ($restock) {
-                $this->db->prepare(
-                    'UPDATE products p
-                     JOIN (SELECT product_id, SUM(quantity) AS qty FROM order_items WHERE order_id = :id GROUP BY product_id) i ON i.product_id = p.id
-                     SET p.stock = p.stock + i.qty'
-                )->execute([':id' => $id]);
-            }
-            $this->db->prepare('DELETE FROM orders WHERE id = :id')->execute([':id' => $id]);
-            $this->db->commit();
-        } catch (Throwable $e) {
-            $this->db->rollBack();
-            throw $e;
-        }
-        return ['success' => true, 'message' => 'Commande ' . OrderModel::formatReference($id) . ' supprimée.' . ($restock ? ' Ses articles sont remis en stock.' : '')];
     }
 
     public function updateCategory(int $id, array $post): array
@@ -777,56 +754,5 @@ class AdminController extends Controller
         }
         $this->deleteProductImage((string) $product['image']);
         return ['success' => true, 'message' => "Produit « {$product['name']} » supprimé."];
-    }
-
-    /**
-     * Règle métier : annuler une commande remet ses articles en stock ;
-     * la réactiver les reprend, si le stock le permet encore.
-     */
-    public function updateOrderStatus(int $id, string $status): array
-    {
-        $this->auth->requireRole('admin');
-        if (!in_array($status, ['paid', 'pending', 'shipped', 'cancelled'], true)) {
-            return ['success' => false, 'errors' => ['Statut commande invalide.']];
-        }
-
-        $this->db->beginTransaction();
-        try {
-            // Ligne verrouillée : deux clics simultanés ne rendent pas le stock deux fois
-            $find = $this->db->prepare('SELECT status FROM orders WHERE id = :id FOR UPDATE');
-            $find->execute([':id' => $id]);
-            $current = $find->fetchColumn();
-            if ($current === false) {
-                $this->db->rollBack();
-                return ['success' => false, 'errors' => ['Commande introuvable.']];
-            }
-
-            $stockNote = '';
-            if (($current === 'cancelled') !== ($status === 'cancelled')) {
-                $lines = $this->db->prepare('SELECT product_id, product_name, quantity FROM order_items WHERE order_id = :id AND product_id IS NOT NULL ORDER BY product_id');
-                $lines->execute([':id' => $id]);
-                $restock = $status === 'cancelled';
-                $move = $this->db->prepare($restock
-                    ? 'UPDATE products SET stock = stock + :qty WHERE id = :pid'
-                    : 'UPDATE products SET stock = stock - :qty WHERE id = :pid AND stock >= :min');
-                foreach ($lines->fetchAll() as $line) {
-                    $params = [':qty' => (int) $line['quantity'], ':pid' => (int) $line['product_id']];
-                    $move->execute($restock ? $params : $params + [':min' => (int) $line['quantity']]);
-                    if (!$restock && $move->rowCount() === 0) {
-                        $this->db->rollBack();
-                        return ['success' => false, 'errors' => ['Stock insuffisant pour réactiver la commande : « ' . $line['product_name'] . ' ».']];
-                    }
-                    $stockNote = $restock ? ' Les articles sont remis en stock.' : ' Les articles sont repris du stock.';
-                }
-            }
-
-            $this->db->prepare('UPDATE orders SET status = :st WHERE id = :id')->execute([':st' => $status, ':id' => $id]);
-            $this->db->commit();
-        } catch (Throwable $e) {
-            $this->db->rollBack();
-            throw $e;
-        }
-
-        return ['success' => true, 'message' => "Commande #{$id} passée en statut « {$status} »." . $stockNote];
     }
 }

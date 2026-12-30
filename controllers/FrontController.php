@@ -13,6 +13,7 @@ require_once __DIR__ . '/../models/OrderModel.php';
 require_once __DIR__ . '/../models/OrderLineModel.php';
 require_once __DIR__ . '/Controller.php';
 require_once __DIR__ . '/AuthController.php';
+require_once __DIR__ . '/OrderController.php';
 
 /**
  * FrontController — Orchestration des 6 Modules Front Office Rendezvouya :
@@ -73,7 +74,7 @@ class FrontController extends Controller
     public const PAYMENT_METHODS = [
         'cash_on_delivery' => ['Paiement à la livraison', 'fa-money-bill-wave', 'En espèces, à la réception du colis'],
         'card'             => ['Carte e-Dinar / Bancaire — Simulation', 'fa-credit-card', 'Projet étudiant : aucun débit réel'],
-        'pickup'           => ['Retrait en pharmacie', 'fa-store', 'Sans frais, vous réglez sur place'],
+        'pickup'           => ['Retrait en pharmacie', 'fa-store', 'Sans frais, vous réglez sur place avec votre code'],
     ];
 
     /** Statuts d'une commande : valeur en base => [libellé, classe du badge]. */
@@ -81,6 +82,7 @@ class FrontController extends Controller
         'paid'      => ['Payée', 'badge-success'],
         'pending'   => ['À régler', 'badge-warning'],
         'shipped'   => ['Expédiée', 'badge-info'],
+        'completed' => ['Terminée', 'badge-success'],
         'cancelled' => ['Annulée', 'badge-danger'],
     ];
 

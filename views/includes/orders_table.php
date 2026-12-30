@@ -1,7 +1,7 @@
 <?php
 /**
  * Tableau « Mes commandes » (parapharmacie et espace patient).
- * Variables attendues : OrderModel[] $orders, Closure $e
+ * Variables attendues : OrderModel[] $orders, Closure $e, string $csrfToken
  */
 ?>
 <?php if (empty($orders)): ?>
@@ -17,7 +17,7 @@
                     <th scope="col">Total</th>
                     <th scope="col">Statut</th>
                     <th scope="col">Date</th>
-                    <th scope="col">Reçu</th>
+                    <th scope="col">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -28,10 +28,24 @@
                         <td data-label="Articles"><?= $e($ord->getItemsSummary()) ?></td>
                         <td data-label="Paiement"><?= $e(FrontController::getPaymentLabel($ord->getPaymentMethod())) ?></td>
                         <td data-label="Total"><strong><?= FrontController::formatTnd($ord->getTotalTnd()) ?></strong></td>
-                        <td data-label="Statut"><span class="badge <?= $orderClass ?>"><?= $e($orderLabel) ?></span></td>
+                        <td data-label="Statut">
+                            <span class="badge <?= $orderClass ?>"><?= $e($orderLabel) ?></span>
+                            <?php if ($ord->getStatus() === 'pending' && $ord->getPaymentMethod() === 'pickup'): ?>
+                                <br><small class="muted">à retirer avant le <?= date('d/m à H:i', strtotime($ord->getExpiresAt())) ?></small>
+                            <?php elseif ($ord->isExpired()): ?>
+                                <br><small class="muted">délai dépassé</small>
+                            <?php endif; ?>
+                        </td>
                         <td data-label="Date"><?= date('d/m/Y', strtotime($ord->getCreatedAt())) ?></td>
-                        <td data-label="Reçu">
+                        <td data-label="Actions">
                             <a href="index.php?action=order_receipt&id=<?= $ord->getId() ?>" class="btn btn-outline btn-sm" aria-label="Reçu de la commande <?= $ord->getReference() ?>">Voir le reçu</a>
+                            <?php if ($ord->canCustomerCancel()): ?>
+                                <form method="POST" action="index.php?action=order_cancel" class="inline-form" data-confirm="Annuler la commande <?= $ord->getReference() ?> ?">
+                                    <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                                    <input type="hidden" name="order_id" value="<?= $ord->getId() ?>">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Annuler la commande <?= $ord->getReference() ?>">Annuler</button>
+                                </form>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>
