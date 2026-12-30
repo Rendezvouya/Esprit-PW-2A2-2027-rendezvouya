@@ -304,12 +304,12 @@ INSERT INTO `candidatures` (`offer_id`, `user_id`, `applicant_name`, `applicant_
 
 INSERT INTO `product_categories` (`id`, `name`, `slug`, `description`) VALUES
 (1, 'Auto-Mesure & Diagnostic', 'auto-mesure', 'Tensiomètres, oxymètres et thermomètres certifiés'),
-(2, 'Soins Respiratoires', 'respiratoire', 'Nébuliseurs, chambres d inhalation et masques'),
-(3, 'Premiers Secours & Orthopédie', 'secours-orthopedie', 'Trousses d urgence, attelles et matériel de maintien');
+(2, 'Soins Respiratoires', 'respiratoire', 'Nébuliseurs, chambres d''inhalation et masques'),
+(3, 'Premiers Secours & Orthopédie', 'secours-orthopedie', 'Trousses d''urgence, attelles et matériel de maintien');
 
 INSERT INTO `products` (`category_id`, `name`, `sku`, `price_tnd`, `stock`, `cnam_reimbursable`, `description`) VALUES
 (1, 'Tensiomètre Électronique Brassard Omron M2', 'RDV-TEN-01', 165.00, 18, 1, 'Mesure automatique précise avec détection des battements irréguliers.'),
-(1, 'Oxymètre de Pouls Digital SpO2', 'RDV-OXY-02', 68.00, 35, 0, 'Mesure rapide du taux d oxygène sanguin et de la fréquence cardiaque.'),
+(1, 'Oxymètre de Pouls Digital SpO2', 'RDV-OXY-02', 68.00, 35, 0, 'Mesure rapide du taux d''oxygène sanguin et de la fréquence cardiaque.'),
 (2, 'Nébuliseur Aérosol Familial Silencieux', 'RDV-NEB-03', 142.00, 12, 1, 'Livré avec masque adulte, masque enfant et embout buccal.'),
 (3, 'Trousse Premiers Secours Complète 45 Pièces', 'RDV-SEC-04', 49.50, 40, 0, 'Bandages stériles, antiseptique, ciseaux médicaux et couverture de survie.');
 

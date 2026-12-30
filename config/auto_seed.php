@@ -29,6 +29,16 @@ try {
     $hasTable = static fn (string $table): bool => (bool) $pdo->query("SHOW TABLES LIKE '{$table}'")->fetchColumn();
     $schema = (string) file_get_contents(__DIR__ . '/../database.sql');
 
+    // Apostrophes oubliées dans les textes de démonstration ; un texte modifié par l'admin n'est pas touché
+    $fixDemoTexts = static function () use ($pdo): void {
+        foreach (['product_categories' => ['chambres d inhalation', 'Trousses d urgence'], 'products' => ['taux d oxygène']] as $table => $texts) {
+            $fix = $pdo->prepare("UPDATE {$table} SET description = REPLACE(description, :old, :new) WHERE description LIKE :like");
+            foreach ($texts as $text) {
+                $fix->execute([':old' => $text, ':new' => str_replace(' d ', " d'", $text), ':like' => "%{$text}%"]);
+            }
+        }
+    };
+
     if (!$hasTable('users')) {
         echo "[auto_seed] Base vide : import du schéma complet et des médecins...\n";
         $scripts = [$schema, (string) file_get_contents(__DIR__ . '/../database_doctors_seed.sql')];
@@ -51,6 +61,7 @@ try {
         echo "[auto_seed] Base existante : ajout des photos de produits...\n";
         $scripts = [(string) strstr($schema, PHOTOS_MARKER)];
     } else {
+        $fixDemoTexts();
         echo "[auto_seed] Base déjà à jour.\n";
         exit(0);
     }
@@ -67,6 +78,7 @@ try {
     if (!$pdo->query("SHOW COLUMNS FROM products LIKE 'image'")->fetchColumn()) { // dernière partie de database.sql
         throw new RuntimeException('import incomplet, vérifiez database.sql');
     }
+    $fixDemoTexts();
     echo "[auto_seed] Import terminé.\n";
 } catch (Throwable $e) {
     fwrite(STDERR, '[auto_seed] Erreur : ' . $e->getMessage() . "\n");
