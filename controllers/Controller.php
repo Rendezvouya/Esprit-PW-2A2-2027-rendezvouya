@@ -42,6 +42,40 @@ abstract class Controller
     }
 
     /**
+     * Contrôle de saisie commun, identique à validateFormat() de validation.js. Une valeur vide est ignorée.
+     * - name  : personne (lettres, espaces, point, tiret, apostrophe ; 2 lettres au moins)
+     * - label : intitulé, établissement, adresse (pas de caractères spéciaux ; 2 lettres au moins)
+     * - chars : comme label, mais les chiffres seuls sont acceptés (rémunération, dosage)
+     * - text  : texte libre (3 lettres au moins)
+     *
+     * @param array<string, array{0: string, 1: string, 2?: int}> $fields libellé => [type, valeur, longueur maximale]
+     * @return string[] messages d'erreur
+     */
+    public static function checkFormat(array $fields): array
+    {
+        $errors = [];
+        foreach ($fields as $label => [$type, $value]) {
+            $max = $fields[$label][2] ?? 0;
+            $letters = preg_match_all('/\p{L}/u', $value);
+            if ($value === '') {
+                continue;
+            }
+            if ($type === 'name' && preg_match("/\A[\p{L}\p{M} .'’-]+\z/u", $value) !== 1) {
+                $errors[] = "{$label} : lettres, espaces, points, tirets et apostrophes uniquement.";
+            } elseif (in_array($type, ['label', 'chars'], true) && preg_match('/[<>{}\[\]\\\\|^~$`=*_@!?#;]/', $value) === 1) {
+                $errors[] = "{$label} : caractères spéciaux non autorisés (< > @ # $ * ! ? ...).";
+            } elseif ($type !== 'chars' && $letters < ($type === 'text' ? 3 : 2)) {
+                $errors[] = "{$label} : écrivez au moins " . ($type === 'text' ? 3 : 2) . ' lettres.';
+            } elseif (preg_match('/(\p{L})\1{4,}/iu', $value) === 1) {
+                $errors[] = "{$label} : une même lettre est répétée trop de fois.";
+            } elseif ($max > 0 && mb_strlen($value) > $max) {
+                $errors[] = "{$label} : {$max} caractères maximum.";
+            }
+        }
+        return $errors;
+    }
+
+    /**
      * Raccourci d'échappement XSS (htmlspecialchars UTF-8).
      */
     public static function e(?string $value): string

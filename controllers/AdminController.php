@@ -74,14 +74,14 @@ class AdminController extends Controller
         )->fetchAll();
         $appointments = array_map(static fn (array $r): AppointmentModel => AppointmentModel::fromArray($r), $rdvRows);
 
-        $offerRows = $this->db->query('SELECT * FROM clinic_offers ORDER BY id DESC LIMIT 20')->fetchAll();
+        $offerRows = $this->db->query('SELECT * FROM clinic_offers ORDER BY id DESC')->fetchAll();
         $offers = array_map(static fn (array $r): ClinicOfferModel => ClinicOfferModel::fromArray($r), $offerRows);
 
         $candRows = $this->db->query(
             'SELECT c.*, o.title AS offer_title, o.clinic_name
              FROM candidatures c
              JOIN clinic_offers o ON c.offer_id = o.id
-             ORDER BY c.id DESC LIMIT 20'
+             ORDER BY c.id DESC'
         )->fetchAll();
         $candidatures = array_map(static fn (array $r): CandidatureModel => CandidatureModel::fromArray($r), $candRows);
 
@@ -264,15 +264,24 @@ class AdminController extends Controller
         if (mb_strlen($desc) < 10) {
             $errors['description'] = 'Description requise (min 10 caractères).';
         }
+        array_push($errors, ...self::checkFormat([
+            'Clinique' => ['label', $clinic, 120],
+            'Intitulé du poste' => ['label', $title, 150],
+            'Spécialité' => ['label', $specialty, 100],
+            'Type de contrat' => ['label', $contract, 40],
+            'Rémunération' => ['chars', $salary, 80],
+            'Description' => ['text', $desc, 3000],
+        ]));
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
         }
 
         $stmt = $this->db->prepare(
-            "INSERT INTO clinic_offers (clinic_name, title, specialty, governorate, contract_type, salary_range, description, status)
-             VALUES (:clinic, :title, :spec, :gov, :contract, :salary, :desc, 'open')"
+            "INSERT INTO clinic_offers (owner_id, clinic_name, title, specialty, governorate, contract_type, salary_range, description, status)
+             VALUES (:owner, :clinic, :title, :spec, :gov, :contract, :salary, :desc, 'open')"
         );
         $stmt->execute([
+            ':owner'    => $this->findClinicIdByName($clinic),
             ':clinic'   => $clinic,
             ':title'    => $title,
             ':spec'     => $specialty,
@@ -285,6 +294,15 @@ class AdminController extends Controller
         return ['success' => true, 'message' => "Offre « {$title} » publiée."];
     }
 
+    /** Compte clinique qui porte exactement ce nom ; null s'il n'y en a pas, ou s'il y en a plusieurs. */
+    private function findClinicIdByName(string $name): ?int
+    {
+        $stmt = $this->db->prepare("SELECT id FROM users WHERE role = 'clinic' AND full_name = :name LIMIT 2");
+        $stmt->execute([':name' => $name]);
+        $ids = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        return count($ids) === 1 ? (int) $ids[0] : null;
+    }
+
     public function updateCandidatureStatus(int $id, string $status): array
     {
         $this->auth->requireRole('admin');
@@ -294,6 +312,61 @@ class AdminController extends Controller
         $stmt = $this->db->prepare('UPDATE candidatures SET status = :st WHERE id = :id');
         $stmt->execute([':st' => $status, ':id' => $id]);
         return ['success' => true, 'message' => "Candidature #{$id} mise à jour ({$status})."];
+    }
+
+    /** Candidature saisie par l'admin : seul le contenu change, l'offre et le compte restent les mêmes. */
+    public function updateCandidature(int $id, array $post): array
+    {
+        $this->auth->requireRole('admin');
+        $values = [
+            ':name'       => trim((string) ($post['applicant_name'] ?? '')),
+            ':email'      => trim((string) ($post['applicant_email'] ?? '')),
+            ':phone'      => preg_replace('/\s+/', '', (string) ($post['applicant_phone'] ?? '')),
+            ':spec'       => trim((string) ($post['specialty'] ?? '')),
+            ':exp'        => (int) ($post['experience_years'] ?? -1),
+            ':motivation' => trim((string) ($post['motivation'] ?? '')),
+        ];
+
+        $errors = [];
+        if (mb_strlen($values[':name']) < 3 || mb_strlen($values[':name']) > 120) {
+            $errors[] = 'Le nom du candidat doit contenir entre 3 et 120 caractères.';
+        }
+        if (!filter_var($values[':email'], FILTER_VALIDATE_EMAIL) || mb_strlen($values[':email']) > 120) {
+            $errors[] = 'Adresse email invalide.';
+        }
+        if (!preg_match('/\A[2-9][0-9]{7}\z/', $values[':phone'])) {
+            $errors[] = 'Téléphone invalide (8 chiffres, commençant par 2 à 9).';
+        }
+        if (mb_strlen($values[':spec']) < 2 || mb_strlen($values[':spec']) > 100) {
+            $errors[] = 'La spécialité doit contenir entre 2 et 100 caractères.';
+        }
+        if ($values[':exp'] < 0 || $values[':exp'] > 50) {
+            $errors[] = 'Nombre d\'années d\'expérience invalide (0 à 50).';
+        }
+        if (mb_strlen($values[':motivation']) < 15 || mb_strlen($values[':motivation']) > 3000) {
+            $errors[] = 'La motivation doit contenir entre 15 et 3000 caractères.';
+        }
+        array_push($errors, ...self::checkFormat([
+            'Nom du candidat' => ['name', $values[':name']],
+            'Spécialité' => ['label', $values[':spec']],
+            'Motivation' => ['text', $values[':motivation']],
+        ]));
+        $find = $this->db->prepare('SELECT id FROM candidatures WHERE id = :id');
+        $find->execute([':id' => $id]);
+        if ($find->fetchColumn() === false) {
+            $errors = ['Candidature introuvable.'];
+        }
+        if (!empty($errors)) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        $this->db->prepare(
+            'UPDATE candidatures
+             SET applicant_name = :name, applicant_email = :email, applicant_phone = :phone,
+                 specialty = :spec, experience_years = :exp, motivation = :motivation
+             WHERE id = :id'
+        )->execute($values + [':id' => $id]);
+        return ['success' => true, 'message' => "Candidature #{$id} modifiée."];
     }
 
     public function createProduct(array $post): array

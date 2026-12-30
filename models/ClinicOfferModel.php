@@ -8,6 +8,7 @@ declare(strict_types=1);
 class ClinicOfferModel
 {
     private int $id = 0;
+    private ?int $ownerId = null; // compte clinique ou médecin qui gère l'offre
     private string $clinicName = '';
     private string $title = '';
     private string $specialty = '';
@@ -20,6 +21,9 @@ class ClinicOfferModel
 
     public function getId(): int { return $this->id; }
     public function setId(int $id): void { $this->id = $id; }
+
+    public function getOwnerId(): ?int { return $this->ownerId; }
+    public function setOwnerId(?int $ownerId): void { $this->ownerId = $ownerId; }
 
     public function getClinicName(): string { return $this->clinicName; }
     public function setClinicName(string $clinicName): void { $this->clinicName = $clinicName; }
@@ -52,6 +56,7 @@ class ClinicOfferModel
     {
         $offer = new self();
         $offer->setId((int) ($row['id'] ?? 0));
+        $offer->setOwnerId(isset($row['owner_id']) ? (int) $row['owner_id'] : null);
         $offer->setClinicName((string) ($row['clinic_name'] ?? ''));
         $offer->setTitle((string) ($row['title'] ?? ''));
         $offer->setSpecialty((string) ($row['specialty'] ?? ''));

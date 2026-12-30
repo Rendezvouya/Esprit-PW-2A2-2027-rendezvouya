@@ -611,6 +611,55 @@ switch ($action) {
         ], 'layout');
         break;
 
+    // Modifier / supprimer une offre : page commune à l'admin, à la clinique et au médecin
+    case 'offer_edit':
+    case 'offer_update':
+    case 'offer_delete':
+        $auth->requireAuth();
+        $actor = $auth->findById((int) $_SESSION['user_id']);
+        $offersUrl = match ($actor->getRole()) {
+            'admin'  => 'index.php?action=admin_space&tab=clinics',
+            'clinic' => 'index.php?action=clinic_space',
+            'doctor' => 'index.php?action=doctor_space&tab=secretary',
+            default  => 'index.php?action=offers',
+        };
+        if ($action !== 'offer_edit') {
+            if ($method !== 'POST') {
+                header('Location: ' . $offersUrl);
+                exit;
+            }
+            $offerId = (int) ($_POST['offer_id'] ?? 0);
+            if ($action === 'offer_delete') {
+                $redirectWithFlash($offersUrl, $front->deleteOffer($offerId, $actor));
+            }
+            $res = $front->updateOffer($offerId, $actor, $_POST);
+            $redirectWithFlash($res['success'] ? $offersUrl : 'index.php?action=offer_edit&id=' . $offerId, $res);
+        }
+
+        $offer = $front->findManageableOffer((int) $getText('id'), $actor);
+        if ($offer === null) {
+            $redirectWithFlash($offersUrl, ['errors' => $flashErrors ?: ['Offre introuvable ou non autorisée.']]);
+        }
+        $front->render('offer_form', [
+            'pageTitle'   => 'Modifier une offre — Rendezvouya',
+            'pageHeading' => 'Modifier une offre',
+            'currentPage' => 'offers',
+            'activeTab'   => 'clinics',
+            'offer'       => $offer,
+            'backUrl'     => $offersUrl,
+        ] + $common, $actor->getRole() === 'admin' ? 'layout_admin' : 'layout');
+        break;
+
+    case 'candidature_delete':
+        $auth->requireAuth();
+        $actor = $auth->findById((int) $_SESSION['user_id']);
+        $backUrl = $actor->getRole() === 'admin' ? 'index.php?action=admin_space&tab=clinics' : 'index.php?action=offers';
+        if ($method === 'POST') {
+            $redirectWithFlash($backUrl, $front->deleteCandidature((int) ($_POST['candidature_id'] ?? 0), $actor));
+        }
+        header('Location: ' . $backUrl);
+        break;
+
     case 'apply_offer':
         $auth->requireAuth();
         if ($method === 'POST') {
@@ -822,6 +871,26 @@ switch ($action) {
         if ($method === 'POST') {
             $res = $admin->createClinicOffer($_POST);
             $redirectWithFlash('index.php?action=admin_space&tab=clinics', $res);
+        }
+        header('Location: index.php?action=admin_space&tab=clinics');
+        break;
+
+    case 'admin_candidature_create':
+        $auth->requireRole('admin');
+        if ($method === 'POST') {
+            $res = $auth->findById((int) ($_POST['user_id'] ?? 0)) === null
+                ? ['success' => false, 'errors' => ['Choisissez le compte du candidat.']]
+                : $front->submitCandidature((int) $_POST['user_id'], $_POST);
+            $redirectWithFlash('index.php?action=admin_space&tab=clinics', $res);
+        }
+        header('Location: index.php?action=admin_space&tab=clinics');
+        break;
+
+    case 'admin_candidature_update':
+        $auth->requireRole('admin');
+        if ($method === 'POST') {
+            $res = $admin->updateCandidature((int) ($_POST['candidature_id'] ?? 0), $_POST);
+            $redirectWithFlash($res['success'] ? 'index.php?action=admin_space&tab=clinics' : 'index.php?action=admin_space&tab=clinics&edit_cand=' . (int) ($_POST['candidature_id'] ?? 0), $res);
         }
         header('Location: index.php?action=admin_space&tab=clinics');
         break;

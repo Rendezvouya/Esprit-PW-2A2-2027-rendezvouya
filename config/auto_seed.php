@@ -10,13 +10,15 @@ declare(strict_types=1);
  * 2. Base existante sans `reviews`  -> importe seulement la partie [MODULES MED.TN] de database.sql
  * 3. Base sans `patient_passports`  -> importe seulement la partie MODULES PRO
  * 4. Base sans `order_items`        -> importe seulement la partie MODULE PANIER
- * 5. Base à jour                    -> ne fait rien
+ * 5. Base sans `owner_id`           -> importe à partir de la partie MODULE OFFRES
+ * 6. Base à jour                    -> ne fait rien
  */
 require_once __DIR__ . '/database.php';
 
 const MODULES_MARKER = '-- [MODULES MED.TN]';
 const PRO_MARKER = '-- [MODULES PRO]';
 const CART_MARKER = '-- [MODULE PANIER]';
+const OFFERS_MARKER = '-- [MODULE OFFRES]';
 
 try {
     $pdo = Database::getConnexion();
@@ -35,6 +37,9 @@ try {
     } elseif (!$hasTable('order_items')) {
         echo "[auto_seed] Base existante : ajout des lignes de commande et du retrait en pharmacie...\n";
         $scripts = [(string) strstr($schema, CART_MARKER)];
+    } elseif (!$pdo->query("SHOW COLUMNS FROM clinic_offers LIKE 'owner_id'")->fetchColumn()) {
+        echo "[auto_seed] Base existante : ajout du propriétaire des offres...\n";
+        $scripts = [(string) strstr($schema, OFFERS_MARKER)];
     } else {
         echo "[auto_seed] Base déjà à jour.\n";
         exit(0);

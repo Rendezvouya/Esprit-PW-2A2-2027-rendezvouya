@@ -332,7 +332,7 @@ $candStatusMap = [
 
             <div class="form-group">
                 <label for="co_desc">Description du poste *</label>
-                <textarea id="co_desc" name="description" rows="3" placeholder="Missions, gardes, plateau technique..." required data-validate-minlen="10"><?= $isClinicOffer ? $e($old['description'] ?? '') : '' ?></textarea>
+                <textarea id="co_desc" name="description" data-validate-type="text" rows="3" placeholder="Missions, gardes, plateau technique..." required data-validate-minlen="10"><?= $isClinicOffer ? $e($old['description'] ?? '') : '' ?></textarea>
                 <small class="field-error" aria-live="polite"><?= $isClinicOffer ? $e($errors['description'] ?? '') : '' ?></small>
             </div>
 
@@ -353,10 +353,18 @@ $candStatusMap = [
                     <article class="offer-card-item">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
                             <strong><?= $e($off->getTitle()) ?></strong>
-                            <span class="badge badge-danger"><?= $e($off->getContractType()) ?></span>
+                            <span><span class="badge badge-danger"><?= $e($off->getContractType()) ?></span> <?php if ($off->getStatus() === 'closed'): ?><span class="badge badge-warning">Clôturée</span><?php endif; ?></span>
                         </div>
                         <small class="muted"><?= $e($off->getSpecialty()) ?> &bull; <?= $e($off->getGovernorate()) ?></small>
                         <p style="margin:0.45rem 0 0;font-size:0.86rem;"><?= $e($off->getDescription()) ?></p>
+                        <div class="action-row mt-16">
+                            <a href="index.php?action=offer_edit&id=<?= $off->getId() ?>" class="btn btn-outline btn-sm">Modifier</a>
+                            <form method="POST" action="index.php?action=offer_delete" class="inline-form" data-confirm="Supprimer cette offre et toutes ses candidatures ?">
+                                <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                                <input type="hidden" name="offer_id" value="<?= $off->getId() ?>">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
+                            </form>
+                        </div>
                     </article>
                 <?php endforeach; ?>
             </div>

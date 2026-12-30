@@ -77,6 +77,7 @@ Projet Web 2627/
 │   ├── doctor_space.php          # Agenda mensuel médecin & gestion des RDV patients
 │   ├── clinic_space.php          # Espace clinique (médecins du gouvernorat, offres, candidatures)
 │   ├── offers.php                # Offres cliniques publiques & candidatures
+│   ├── offer_form.php            # Modifier une offre (admin, clinique, médecin)
 │   ├── store.php                 # Produits, catégories, panier & paiement en 3 étapes
 │   ├── order_receipt.php         # Reçu A4 de commande avec QR code
 │   ├── secretary_space.php       # Espace secrétaire + Secrétaire IA (includes/secretary_ai.php)
@@ -133,7 +134,7 @@ Projet Web 2627/
      C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4 < database.sql
      ```
    - Pour ajouter les 163 médecins supplémentaires, importer ensuite `database_doctors_seed.sql`.
-   - **Base déjà installée ?** Ne ré-importez pas `database.sql`. Lancez plutôt cette commande, qui ajoute seulement les nouvelles tables (dont `order_items`, nécessaire pour commander) :
+   - **Base déjà installée ?** Ne ré-importez pas `database.sql`. Lancez plutôt cette commande, qui ajoute seulement les nouvelles tables et colonnes (dont `order_items` pour commander et `clinic_offers.owner_id` pour les offres) :
      ```bash
      C:\xampp\php\php.exe config\auto_seed.php
      ```

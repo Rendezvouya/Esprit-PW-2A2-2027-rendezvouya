@@ -75,7 +75,7 @@ $old = $old ?? [];
 
                     <div class="form-group">
                         <label for="cand_mot_<?= $oid ?>">Motivation *</label>
-                        <textarea id="cand_mot_<?= $oid ?>" name="motivation" rows="2" placeholder="Présentez brièvement votre parcours..." required data-validate-minlen="10"><?= $isThis ? $e($old['motivation'] ?? '') : '' ?></textarea>
+                        <textarea id="cand_mot_<?= $oid ?>" name="motivation" rows="2" placeholder="Présentez brièvement votre parcours..." required data-validate-minlen="15"><?= $isThis ? $e($old['motivation'] ?? '') : '' ?></textarea>
                         <small class="field-error" aria-live="polite"><?= $isThis ? $e($errors['motivation'] ?? '') : '' ?></small>
                     </div>
 
@@ -100,6 +100,7 @@ $old = $old ?? [];
                         <th scope="col">Expérience</th>
                         <th scope="col">Statut</th>
                         <th scope="col">Date</th>
+                        <th scope="col">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -110,6 +111,17 @@ $old = $old ?? [];
                             <td data-label="Expérience"><?= $cand->getExperienceYears() ?> ans</td>
                             <td data-label="Statut"><span class="badge"><?= $e($cand->getStatus()) ?></span></td>
                             <td data-label="Date"><?= $e($cand->getCreatedAt()) ?></td>
+                            <td data-label="Action">
+                                <?php if ($cand->getStatus() === 'pending'): ?>
+                                    <form method="POST" action="index.php?action=candidature_delete" class="inline-form" data-confirm="Retirer cette candidature ?">
+                                        <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                                        <input type="hidden" name="candidature_id" value="<?= $cand->getId() ?>">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Retirer</button>
+                                    </form>
+                                <?php else: ?>
+                                    <span class="muted">—</span>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

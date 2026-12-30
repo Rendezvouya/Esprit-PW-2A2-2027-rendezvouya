@@ -183,6 +183,10 @@ classDiagram
         +cancelAppointment(int $appointmentId, int $userId) array
         +getClinicOffers(string $gov) ClinicOfferModel[]
         +submitCandidature(int $userId, array $post) array
+        +deleteCandidature(int $candidatureId, UserModel $actor) array
+        +findManageableOffer(int $offerId, UserModel $actor) ?ClinicOfferModel
+        +updateOffer(int $offerId, UserModel $actor, array $post) array
+        +deleteOffer(int $offerId, UserModel $actor) array
         +getProducts(int $categoryId) ProductModel[]
         +addToCart(int $productId, int $qty) array
         +updateCartQty(int $productId, int $qty) array
@@ -206,6 +210,7 @@ classDiagram
         +createProduct(array $post) array
         +deleteProduct(int $id) array
         +updateOrderStatus(int $id, string $status) array
+        +updateCandidature(int $id, array $post) array
     }
 
     class UserModel {

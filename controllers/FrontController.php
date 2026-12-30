@@ -886,14 +886,16 @@ class FrontController extends Controller
     {
         $errors = [];
         $offerId = (int) ($post['offer_id'] ?? 0);
-        $name = trim((string) ($post['applicant_name'] ?? ''));
-        $email = trim((string) ($post['applicant_email'] ?? ''));
+        // Le formulaire ne demande ni le nom ni l'email : ce sont ceux du compte connecté
+        $applicant = $this->auth->findById($userId);
+        $name = $applicant?->getFullName() ?: (string) $applicant?->getUsername();
+        $email = (string) $applicant?->getEmail();
         $phone = trim((string) ($post['applicant_phone'] ?? ''));
-        $specialty = trim((string) ($post['specialty'] ?? ''));
+        $specialty = (string) $applicant?->getSpecialty();
         $exp = (int) ($post['experience_years'] ?? 0);
         $motivation = trim((string) ($post['motivation'] ?? ''));
 
-        $checkOffer = $this->db->prepare("SELECT id, title FROM clinic_offers WHERE id = :id AND status = 'open'");
+        $checkOffer = $this->db->prepare("SELECT id, title, specialty FROM clinic_offers WHERE id = :id AND status = 'open'");
         $checkOffer->execute([':id' => $offerId]);
         $offer = $checkOffer->fetch();
 
@@ -906,11 +908,11 @@ class FrontController extends Controller
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $errors[] = 'Adresse email invalide.';
         }
-        if (!preg_match('/^[0-9]{8}$/', preg_replace('/\s+/', '', $phone))) {
-            $errors['applicant_phone'] = 'Téléphone invalide (8 chiffres requis).';
+        if (!preg_match('/^[2-9][0-9]{7}$/', preg_replace('/\s+/', '', $phone))) {
+            $errors['applicant_phone'] = 'Téléphone invalide (8 chiffres, commençant par 2 à 9).';
         }
-        if (mb_strlen($specialty) < 2) {
-            $errors['global'] = 'Veuillez indiquer votre spécialité / profil.';
+        if ($specialty === '' && $offer) {
+            $specialty = (string) $offer['specialty']; // compte sans spécialité : celle du poste demandé
         }
         if ($exp < 0 || $exp > 50) {
             $errors['experience_years'] = 'Nombre d\'années d\'expérience invalide (0 à 50).';
@@ -918,6 +920,9 @@ class FrontController extends Controller
         if (mb_strlen($motivation) < 15) {
             $errors['motivation'] = 'Votre message de motivation doit contenir au moins 15 caractères.';
         }
+        array_push($errors, ...self::checkFormat([
+            'Motivation' => ['text', $motivation, 3000],
+        ]));
 
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
@@ -1748,8 +1753,6 @@ class FrontController extends Controller
 
     public function getClinicDashboardData(UserModel $clinic): array
     {
-        $clinicName = $clinic->getFullName() ?: $clinic->getUsername();
-
         // Médecins rattachés à la clinique (même gouvernorat uniquement)
         $stmtDoc = $this->db->prepare(
             "SELECT * FROM users WHERE role = 'doctor' AND governorate = :gov ORDER BY full_name ASC"
@@ -1760,11 +1763,11 @@ class FrontController extends Controller
             $doctors[] = UserModel::fromArray($row);
         }
 
-        // Offres de cette clinique (ou toutes si la clinique n'a pas encore publié)
+        // Offres de ce compte clinique : owner_id, jamais le nom, que chacun peut modifier
         $stmtOff = $this->db->prepare(
-            'SELECT * FROM clinic_offers WHERE clinic_name = :cname ORDER BY id DESC'
+            'SELECT * FROM clinic_offers WHERE owner_id = :owner ORDER BY id DESC'
         );
-        $stmtOff->execute([':cname' => $clinicName]);
+        $stmtOff->execute([':owner' => $clinic->getId()]);
         $offers = [];
         foreach ($stmtOff->fetchAll() as $row) {
             $offers[] = ClinicOfferModel::fromArray($row);
@@ -1775,10 +1778,10 @@ class FrontController extends Controller
             'SELECT c.*, o.title AS offer_title, o.clinic_name
              FROM candidatures c
              INNER JOIN clinic_offers o ON o.id = c.offer_id
-             WHERE o.clinic_name = :cname
+             WHERE o.owner_id = :owner
              ORDER BY c.id DESC'
         );
-        $stmtCand->execute([':cname' => $clinicName]);
+        $stmtCand->execute([':owner' => $clinic->getId()]);
         $candidatures = [];
         foreach ($stmtCand->fetchAll() as $row) {
             $candidatures[] = CandidatureModel::fromArray($row);
@@ -1811,16 +1814,24 @@ class FrontController extends Controller
         if (mb_strlen($description) < 10) {
             $errors[] = 'La description du poste doit contenir au moins 10 caractères.';
         }
+        array_push($errors, ...self::checkFormat([
+            'Intitulé du poste' => ['label', $title, 150],
+            'Spécialité' => ['label', $specialty, 100],
+            'Type de contrat' => ['label', $contractType, 40],
+            'Rémunération' => ['chars', $salaryRange, 80],
+            'Description' => ['text', $description, 3000],
+        ]));
 
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
         }
 
         $stmt = $this->db->prepare(
-            'INSERT INTO clinic_offers (clinic_name, title, specialty, governorate, contract_type, salary_range, description, status)
-             VALUES (:cname, :title, :spec, :gov, :contract, :salary, :desc, :status)'
+            'INSERT INTO clinic_offers (owner_id, clinic_name, title, specialty, governorate, contract_type, salary_range, description, status)
+             VALUES (:owner, :cname, :title, :spec, :gov, :contract, :salary, :desc, :status)'
         );
         $stmt->execute([
+            ':owner'    => $clinic->getId(),
             ':cname'    => $clinicName,
             ':title'    => $title,
             ':spec'     => $specialty,
@@ -1835,6 +1846,121 @@ class FrontController extends Controller
         return ['success' => true, 'message' => 'Offre publiée avec succès.'];
     }
 
+    /** Offre que ce compte peut gérer : toutes pour l'admin, seulement les siennes pour une clinique ou un médecin. */
+    public function findManageableOffer(int $offerId, UserModel $actor): ?ClinicOfferModel
+    {
+        $stmt = $this->db->prepare('SELECT * FROM clinic_offers WHERE id = :id');
+        $stmt->execute([':id' => $offerId]);
+        $row = $stmt->fetch();
+        $offer = $row ? ClinicOfferModel::fromArray($row) : null;
+
+        if ($offer === null || $actor->getRole() === 'admin') {
+            return $offer;
+        }
+        $isOwner = in_array($actor->getRole(), ['clinic', 'doctor'], true) && $offer->getOwnerId() === $actor->getId();
+        return $isOwner ? $offer : null;
+    }
+
+    public function updateOffer(int $offerId, UserModel $actor, array $post): array
+    {
+        $offer = $this->findManageableOffer($offerId, $actor);
+        if ($offer === null) {
+            return ['success' => false, 'errors' => ['Offre introuvable ou non autorisée.']];
+        }
+
+        $title = trim((string) ($post['title'] ?? ''));
+        // Une offre de cabinet reste une offre de secrétariat
+        $specialty = $actor->getRole() === 'doctor' ? $offer->getSpecialty() : trim((string) ($post['specialty'] ?? ''));
+        $governorate = trim((string) ($post['governorate'] ?? ''));
+        $contract = trim((string) ($post['contract_type'] ?? ''));
+        $salary = trim((string) ($post['salary_range'] ?? ''));
+        $description = trim((string) ($post['description'] ?? ''));
+        $status = (string) ($post['status'] ?? '');
+
+        $errors = [];
+        if (mb_strlen($title) < 4 || mb_strlen($title) > 150) {
+            $errors['title'] = 'L\'intitulé du poste doit contenir entre 4 et 150 caractères.';
+        }
+        if (mb_strlen($specialty) < 2 || mb_strlen($specialty) > 100) {
+            $errors['specialty'] = 'La spécialité doit contenir entre 2 et 100 caractères.';
+        }
+        if (!in_array($governorate, AuthController::ALLOWED_GOVERNORATES, true)) {
+            $errors['governorate'] = 'Gouvernorat invalide.';
+        }
+        if (mb_strlen($contract) < 2 || mb_strlen($contract) > 40) {
+            $errors['contract_type'] = 'Le type de contrat doit contenir entre 2 et 40 caractères.';
+        }
+        if (mb_strlen($salary) > 80) {
+            $errors['salary_range'] = 'La rémunération ne doit pas dépasser 80 caractères.';
+        }
+        if (mb_strlen($description) < 10 || mb_strlen($description) > 3000) {
+            $errors['description'] = 'La description doit contenir entre 10 et 3000 caractères.';
+        }
+        array_push($errors, ...self::checkFormat([
+            'Intitulé du poste' => ['label', $title, 150],
+            'Spécialité' => ['label', $specialty, 100],
+            'Type de contrat' => ['label', $contract, 40],
+            'Rémunération' => ['chars', $salary, 80],
+            'Description' => ['text', $description, 3000],
+        ]));
+        if (!in_array($status, ['open', 'closed'], true)) {
+            $errors['status'] = 'Statut de l\'offre invalide.';
+        }
+        if (!empty($errors)) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        $this->db->prepare(
+            'UPDATE clinic_offers
+             SET title = :title, specialty = :spec, governorate = :gov, contract_type = :contract,
+                 salary_range = :salary, description = :desc, status = :status
+             WHERE id = :id'
+        )->execute([
+            ':title'    => $title,
+            ':spec'     => $specialty,
+            ':gov'      => $governorate,
+            ':contract' => $contract,
+            ':salary'   => $salary,
+            ':desc'     => $description,
+            ':status'   => $status,
+            ':id'       => $offerId,
+        ]);
+
+        $this->auth->logHistory($actor->getId(), 'OFFER_UPDATE', "Offre #{$offerId} modifiée : {$title}");
+        return ['success' => true, 'message' => "Offre « {$title} » modifiée."];
+    }
+
+    /** Supprime l'offre et, par la clé étrangère, les candidatures reçues pour elle. */
+    public function deleteOffer(int $offerId, UserModel $actor): array
+    {
+        $offer = $this->findManageableOffer($offerId, $actor);
+        if ($offer === null) {
+            return ['success' => false, 'errors' => ['Offre introuvable ou non autorisée.']];
+        }
+        $this->db->prepare('DELETE FROM clinic_offers WHERE id = :id')->execute([':id' => $offerId]);
+
+        $this->auth->logHistory($actor->getId(), 'OFFER_DELETE', "Offre #{$offerId} supprimée : " . $offer->getTitle());
+        return ['success' => true, 'message' => 'Offre « ' . $offer->getTitle() . ' » supprimée, avec ses candidatures.'];
+    }
+
+    /** Règle métier : un candidat retire sa candidature tant qu'elle est en attente ; l'admin les supprime toutes. */
+    public function deleteCandidature(int $candidatureId, UserModel $actor): array
+    {
+        $isAdmin = $actor->getRole() === 'admin';
+        $stmt = $this->db->prepare(
+            'DELETE FROM candidatures WHERE id = :id' . ($isAdmin ? '' : " AND user_id = :uid AND status = 'pending'")
+        );
+        $stmt->execute([':id' => $candidatureId] + ($isAdmin ? [] : [':uid' => $actor->getId()]));
+        if ($stmt->rowCount() === 0) {
+            return ['success' => false, 'errors' => [$isAdmin
+                ? 'Candidature introuvable.'
+                : 'Seule une candidature encore en attente peut être retirée.']];
+        }
+
+        $this->auth->logHistory($actor->getId(), 'CANDIDATURE_DELETE', "Candidature #{$candidatureId} supprimée");
+        return ['success' => true, 'message' => $isAdmin ? "Candidature #{$candidatureId} supprimée." : 'Votre candidature a été retirée.'];
+    }
+
     public function updateCandidatureStatusByClinic(UserModel $clinic, int $candidatureId, string $status): array
     {
         $allowed = ['pending', 'accepted', 'rejected'];
@@ -1842,17 +1968,16 @@ class FrontController extends Controller
             return ['success' => false, 'errors' => ['Statut ou candidature invalide.']];
         }
 
-        $clinicName = $clinic->getFullName() ?: $clinic->getUsername();
         $stmt = $this->db->prepare(
             'UPDATE candidatures c
              INNER JOIN clinic_offers o ON o.id = c.offer_id
              SET c.status = :status
-             WHERE c.id = :id AND o.clinic_name = :cname'
+             WHERE c.id = :id AND o.owner_id = :owner'
         );
         $stmt->execute([
             ':status' => $status,
             ':id'     => $candidatureId,
-            ':cname'  => $clinicName,
+            ':owner'  => $clinic->getId(),
         ]);
 
         if ($stmt->rowCount() === 0) {
@@ -2028,12 +2153,10 @@ class FrontController extends Controller
 
     public function getDoctorSecretaryRecruitment(UserModel $doctor): array
     {
-        $cabinetLabel = 'Cabinet ' . $doctor->getDisplayName();
-
         $stmtOff = $this->db->prepare(
-            'SELECT * FROM clinic_offers WHERE clinic_name = :cname ORDER BY id DESC'
+            'SELECT * FROM clinic_offers WHERE owner_id = :owner ORDER BY id DESC'
         );
-        $stmtOff->execute([':cname' => $cabinetLabel]);
+        $stmtOff->execute([':owner' => $doctor->getId()]);
         $offers = [];
         foreach ($stmtOff->fetchAll() as $row) {
             $offers[] = ClinicOfferModel::fromArray($row);
@@ -2043,10 +2166,10 @@ class FrontController extends Controller
             'SELECT c.*, o.title AS offer_title, o.clinic_name
              FROM candidatures c
              INNER JOIN clinic_offers o ON o.id = c.offer_id
-             WHERE o.clinic_name = :cname
+             WHERE o.owner_id = :owner
              ORDER BY c.id DESC'
         );
-        $stmtCand->execute([':cname' => $cabinetLabel]);
+        $stmtCand->execute([':owner' => $doctor->getId()]);
         $candidatures = [];
         foreach ($stmtCand->fetchAll() as $row) {
             $candidatures[] = CandidatureModel::fromArray($row);
@@ -2070,15 +2193,22 @@ class FrontController extends Controller
         if (mb_strlen($desc) < 10) {
             $errors[] = 'La description du poste est requise (min 10 caractères).';
         }
+        array_push($errors, ...self::checkFormat([
+            'Intitulé du poste' => ['label', $title, 150],
+            'Type de contrat' => ['label', $contract, 40],
+            'Rémunération' => ['chars', $salary, 80],
+            'Description' => ['text', $desc, 3000],
+        ]));
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
         }
 
         $stmt = $this->db->prepare(
-            'INSERT INTO clinic_offers (clinic_name, title, specialty, governorate, contract_type, salary_range, description, status)
-             VALUES (:cname, :title, :spec, :gov, :contract, :salary, :desc, :status)'
+            'INSERT INTO clinic_offers (owner_id, clinic_name, title, specialty, governorate, contract_type, salary_range, description, status)
+             VALUES (:owner, :cname, :title, :spec, :gov, :contract, :salary, :desc, :status)'
         );
         $stmt->execute([
+            ':owner'    => $doctor->getId(),
             ':cname'    => $cabinetLabel,
             ':title'    => $title,
             ':spec'     => 'Secrétariat Médical',
@@ -2095,14 +2225,13 @@ class FrontController extends Controller
 
     public function hireSecretaryFromCandidature(UserModel $doctor, int $candidatureId): array
     {
-        $cabinetLabel = 'Cabinet ' . $doctor->getDisplayName();
         $stmt = $this->db->prepare(
             'SELECT c.id, c.user_id, c.applicant_name
              FROM candidatures c
              INNER JOIN clinic_offers o ON o.id = c.offer_id
-             WHERE c.id = :cid AND o.clinic_name = :cname'
+             WHERE c.id = :cid AND o.owner_id = :owner'
         );
-        $stmt->execute([':cid' => $candidatureId, ':cname' => $cabinetLabel]);
+        $stmt->execute([':cid' => $candidatureId, ':owner' => $doctor->getId()]);
         $row = $stmt->fetch();
         if (!$row) {
             return ['success' => false, 'errors' => ['Candidature introuvable pour votre cabinet.']];

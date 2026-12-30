@@ -647,11 +647,31 @@ $statusLabels = [
                 </div>
                 <div class="form-group">
                     <label>Description du poste *</label>
-                    <textarea name="description" rows="2" placeholder="Accueil patients, gestion agenda, vérification carnets CNAM..." required data-validate-minlen="10"></textarea>
+                    <textarea name="description" data-validate-type="text" rows="2" placeholder="Accueil patients, gestion agenda, vérification carnets CNAM..." required data-validate-minlen="10"></textarea>
                     <small class="field-error"></small>
                 </div>
                 <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-start;">Publier l'offre de recrutement</button>
             </form>
+
+            <?php if (!empty($secretaryOffers)): ?>
+                <h3>Mes offres (<span class="mono"><?= count($secretaryOffers) ?></span>)</h3>
+                <ul class="history-list" style="margin-bottom:1.5rem;">
+                    <?php foreach ($secretaryOffers as $off): ?>
+                        <li class="history-item">
+                            <strong><?= $e($off->getTitle()) ?></strong> <?php if ($off->getStatus() === 'closed'): ?><span class="badge badge-warning">Clôturée</span><?php endif; ?><br>
+                            <small class="muted"><?= $e($off->getContractType()) ?><?= $off->getSalaryRange() !== '' ? ' &bull; ' . $e($off->getSalaryRange()) : '' ?></small>
+                            <div class="action-row mt-16">
+                                <a href="index.php?action=offer_edit&id=<?= $off->getId() ?>" class="btn btn-outline btn-sm">Modifier</a>
+                                <form method="POST" action="index.php?action=offer_delete" class="inline-form" data-confirm="Supprimer cette offre et toutes ses candidatures ?">
+                                    <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                                    <input type="hidden" name="offer_id" value="<?= $off->getId() ?>">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
+                                </form>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
 
             <h3>Candidatures reçues (<span class="mono"><?= count($secretaryCandidatures) ?></span>)</h3>
             <?php if (empty($secretaryCandidatures)): ?>

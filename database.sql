@@ -664,3 +664,23 @@ FROM `orders` o
 JOIN `products` p ON p.sku = 'RDV-TEN-01'
 WHERE o.items_summary = '1x Tensiomètre Électronique Brassard Omron M2' AND o.total_tnd = 165.00
   AND NOT EXISTS (SELECT 1 FROM `order_items` i WHERE i.order_id = o.id);
+
+-- ============================================================================
+-- [MODULE OFFRES] Propriétaire des offres, importable seul sur une base existante
+-- (voir config/auto_seed.php).
+-- ============================================================================
+-- Une offre appartient à un compte (clinique ou médecin), plus à un nom que chacun peut modifier
+ALTER TABLE `clinic_offers`
+  ADD COLUMN `owner_id` INT UNSIGNED NULL DEFAULT NULL AFTER `id`,
+  ADD KEY `idx_offers_owner` (`owner_id`),
+  ADD CONSTRAINT `fk_offer_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+-- Offres déjà publiées : rattachées seulement si un seul compte porte ce nom
+UPDATE `clinic_offers` o
+JOIN (
+  SELECT label, MIN(id) AS id FROM (
+    SELECT id, IF(role = 'clinic', full_name, TRIM(CONCAT('Cabinet ', TRIM(CONCAT(doctor_title, ' ', full_name))))) AS label
+    FROM `users` WHERE role IN ('clinic', 'doctor') AND full_name <> ''
+  ) names GROUP BY label HAVING COUNT(*) = 1
+) owners ON owners.label = o.clinic_name
+SET o.owner_id = owners.id;

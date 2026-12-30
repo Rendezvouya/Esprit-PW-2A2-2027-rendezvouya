@@ -14,11 +14,22 @@ $products = $products ?? [];
 /** @var OrderModel[] $orders */
 $orders = $orders ?? [];
 $categories = $categories ?? [];
+/** Élément à modifier, d'après l'adresse (&edit_rdv=12) ; null pour une création. */
+$findEdited = static function (array $items, string $param): mixed {
+    $id = (int) ($_GET[$param] ?? 0);
+    foreach ($items as $item) {
+        if ($id > 0 && $id === (is_array($item) ? (int) $item['id'] : $item->getId())) {
+            return $item;
+        }
+    }
+    return null;
+};
 $govs = $governorates ?? ['Tunis', 'Sfax', 'Sousse', 'Monastir', 'Ariana'];
 $activeTab = $activeTab ?? 'users';
 $search = $search ?? '';
 $roleFilter = $roleFilter ?? '';
 $errors = $errors ?? [];
+$old = $old ?? [];
 $flashSuccess = $flashSuccess ?? '';
 ?>
 
@@ -380,7 +391,7 @@ $flashSuccess = $flashSuccess ?? '';
             </div>
             <div class="form-group" style="grid-column: 1 / -1;">
                 <label>Description *</label>
-                <textarea name="description" rows="2" required data-validate-minlen="10"></textarea>
+                <textarea name="description" data-validate-type="text" rows="2" required data-validate-minlen="10"></textarea>
                 <small class="field-error"></small>
             </div>
             <div class="form-group">
@@ -389,9 +400,58 @@ $flashSuccess = $flashSuccess ?? '';
         </form>
     </section>
 
+    <section class="admin-card mb-20">
+        <div class="admin-card-header">
+            <h2>Offres publiées (<?= count($offers) ?>)</h2>
+            <div style="max-width:260px;width:100%;">
+                <label for="f-off" class="visually-hidden">Filtrer le tableau</label>
+                <input type="search" id="f-off" data-live-filter="#f-off-rows" placeholder="Poste, clinique...">
+            </div>
+        </div>
+        <div tabindex="0" role="region" aria-label="Tableau des offres" class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Poste</th>
+                        <th scope="col">Publiée par</th>
+                        <th scope="col">Contrat</th>
+                        <th scope="col">Statut</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="f-off-rows">
+                    <?php foreach ($offers as $off): ?>
+                        <tr data-search="<?= $e($off->getTitle() . ' ' . $off->getClinicName() . ' ' . $off->getGovernorate()) ?>">
+                            <th scope="row"><?= $e($off->getTitle()) ?><br><small class="muted"><?= $e($off->getSpecialty()) ?></small></th>
+                            <td data-label="Publiée par"><?= $e($off->getClinicName()) ?><br><small class="muted"><?= $e($off->getGovernorate()) ?></small></td>
+                            <td data-label="Contrat"><?= $e($off->getContractType()) ?></td>
+                            <td data-label="Statut"><span class="badge <?= $off->getStatus() === 'open' ? 'badge-success' : 'badge-warning' ?>"><?= $off->getStatus() === 'open' ? 'Ouverte' : 'Clôturée' ?></span></td>
+                            <td data-label="Actions">
+                                <div class="action-row">
+                                    <a href="index.php?action=offer_edit&id=<?= $off->getId() ?>" class="btn btn-outline btn-sm">Modifier</a>
+                                    <form method="POST" action="index.php?action=offer_delete" class="inline-form" data-confirm="Supprimer cette offre et toutes ses candidatures ?">
+                                        <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                                        <input type="hidden" name="offer_id" value="<?= $off->getId() ?>">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <?php require __DIR__ . '/partials/admin_candidature_form.php'; ?>
+
     <section class="admin-card">
         <div class="admin-card-header">
-            <h2>Candidatures reçues</h2>
+            <h2>Candidatures reçues (<?= count($candidatures) ?>)</h2>
+            <div style="max-width:260px;width:100%;">
+                <label for="f-cand" class="visually-hidden">Filtrer le tableau</label>
+                <input type="search" id="f-cand" data-live-filter="#f-cand-rows" placeholder="Candidat, offre...">
+            </div>
         </div>
         <div tabindex="0" role="region" aria-label="Tableau des candidatures" class="table-wrapper">
             <table>
@@ -404,9 +464,9 @@ $flashSuccess = $flashSuccess ?? '';
                         <th scope="col">Décision</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="f-cand-rows">
                     <?php foreach ($candidatures as $cand): ?>
-                        <tr>
+                        <tr data-search="<?= $e($cand->getApplicantName() . ' ' . $cand->getApplicantEmail() . ' ' . $cand->getOfferTitle() . ' ' . $cand->getStatus()) ?>">
                             <th scope="row"><?= $e($cand->getApplicantName()) ?><br><small class="muted"><?= $e($cand->getApplicantEmail()) ?></small></th>
                             <td data-label="Offre"><?= $e($cand->getOfferTitle()) ?><br><small class="muted"><?= $e($cand->getClinicName()) ?></small></td>
                             <td data-label="Expérience"><?= $cand->getExperienceYears() ?> ans</td>
@@ -421,6 +481,12 @@ $flashSuccess = $flashSuccess ?? '';
                                         <option value="rejected" <?= $cand->getStatus() === 'rejected' ? 'selected' : '' ?>>rejected</option>
                                     </select>
                                     <button type="submit" class="btn btn-outline btn-sm">Valider</button>
+                                </form>
+                                <a href="index.php?action=admin_space&tab=clinics&edit_cand=<?= $cand->getId() ?>#edit" class="btn btn-outline btn-sm">Modifier</a>
+                                <form method="POST" action="index.php?action=candidature_delete" class="inline-form" data-confirm="Supprimer définitivement cette candidature ?">
+                                    <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                                    <input type="hidden" name="candidature_id" value="<?= $cand->getId() ?>">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
                                 </form>
                             </td>
                         </tr>
