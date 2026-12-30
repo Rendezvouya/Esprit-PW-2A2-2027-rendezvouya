@@ -7,6 +7,7 @@ require_once __DIR__ . '/../models/UserModel.php';
 require_once __DIR__ . '/../models/AppointmentModel.php';
 require_once __DIR__ . '/../models/ClinicOfferModel.php';
 require_once __DIR__ . '/../models/CandidatureModel.php';
+require_once __DIR__ . '/../models/ProductCategoryModel.php';
 require_once __DIR__ . '/../models/ProductModel.php';
 require_once __DIR__ . '/../models/OrderModel.php';
 require_once __DIR__ . '/Controller.php';
@@ -1082,10 +1083,11 @@ class FrontController extends Controller
     // MODULES 4 & 5 : PRODUIT / CATEGORIE // PANIER / CARTE / PAIEMENT
     // ------------------------------------------------------------------------
 
+    /** @return ProductCategoryModel[] */
     public function getCategories(): array
     {
         $stmt = $this->db->query('SELECT * FROM product_categories ORDER BY id ASC');
-        return $stmt->fetchAll();
+        return array_map(static fn (array $row): ProductCategoryModel => ProductCategoryModel::fromArray($row), $stmt->fetchAll());
     }
 
     /**

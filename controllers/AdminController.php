@@ -7,6 +7,7 @@ require_once __DIR__ . '/../models/UserModel.php';
 require_once __DIR__ . '/../models/AppointmentModel.php';
 require_once __DIR__ . '/../models/ClinicOfferModel.php';
 require_once __DIR__ . '/../models/CandidatureModel.php';
+require_once __DIR__ . '/../models/ProductCategoryModel.php';
 require_once __DIR__ . '/../models/ProductModel.php';
 require_once __DIR__ . '/../models/OrderModel.php';
 require_once __DIR__ . '/Controller.php';
@@ -97,7 +98,8 @@ class AdminController extends Controller
         $orderRows = $this->db->query('SELECT * FROM orders ORDER BY id DESC')->fetchAll();
         $orders = array_map(static fn (array $r): OrderModel => OrderModel::fromArray($r), $orderRows);
 
-        $categories = $this->db->query('SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id) AS product_count FROM product_categories c ORDER BY c.id ASC')->fetchAll();
+        $categoryRows = $this->db->query('SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id) AS product_count FROM product_categories c ORDER BY c.id ASC')->fetchAll();
+        $categories = array_map(static fn (array $r): ProductCategoryModel => ProductCategoryModel::fromArray($r), $categoryRows);
 
         $certificates = $this->db->query(
             "SELECT c.*, TRIM(CONCAT(d.doctor_title, ' ', d.full_name)) AS doctor_name

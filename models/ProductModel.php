@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * ProductModel — Entité pure MVC pour Produit & Catégorie (Module 4)
+ * ProductModel — Entité « Produit » (table products, Module 4)
  */
 class ProductModel
 {

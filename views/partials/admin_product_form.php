@@ -31,7 +31,7 @@ if ($editProduct !== null && isset($errors['stock_changed'])) {
             <label for="ap_cat">Catégorie *</label>
             <select id="ap_cat" name="category_id" required>
                 <?php foreach ($categories as $cat): ?>
-                    <option value="<?= (int) $cat['id'] ?>" <?= (int) $pv['category_id'] === (int) $cat['id'] ? 'selected' : '' ?>><?= $e($cat['name']) ?></option>
+                    <option value="<?= $cat->getId() ?>" <?= (int) $pv['category_id'] === $cat->getId() ? 'selected' : '' ?>><?= $e($cat->getName()) ?></option>
                 <?php endforeach; ?>
             </select>
         </div>

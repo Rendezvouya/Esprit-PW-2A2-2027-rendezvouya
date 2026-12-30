@@ -13,6 +13,7 @@ $candidatures = $candidatures ?? [];
 $products = $products ?? [];
 /** @var OrderModel[] $orders */
 $orders = $orders ?? [];
+/** @var ProductCategoryModel[] $categories */
 $categories = $categories ?? [];
 $certificates = $certificates ?? [];
 /** Élément à modifier, d'après l'adresse (&edit_rdv=12) ; null pour une création. */
@@ -665,18 +666,18 @@ $flashSuccess = $flashSuccess ?? '';
                             <td data-label="Catégorie">
                                 <form method="POST" action="index.php?action=admin_category_update" class="inline-form" style="flex-wrap:wrap;width:100%;">
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
-                                    <input type="hidden" name="category_id" value="<?= (int) $cat['id'] ?>">
-                                    <input type="text" name="name" value="<?= $e($cat['name']) ?>" required minlength="3" maxlength="100" aria-label="Nom de la catégorie" style="flex:1 1 180px;">
-                                    <input type="text" name="description" value="<?= $e($cat['description']) ?>" maxlength="255" aria-label="Description de la catégorie" style="flex:2 1 260px;">
+                                    <input type="hidden" name="category_id" value="<?= $cat->getId() ?>">
+                                    <input type="text" name="name" value="<?= $e($cat->getName()) ?>" required minlength="3" maxlength="100" aria-label="Nom de la catégorie" style="flex:1 1 180px;">
+                                    <input type="text" name="description" value="<?= $e($cat->getDescription()) ?>" maxlength="255" aria-label="Description de la catégorie" style="flex:2 1 260px;">
                                     <button type="submit" class="btn btn-outline btn-sm">Modifier</button>
                                 </form>
                             </td>
-                            <td data-label="Produits"><?= (int) $cat['product_count'] ?></td>
+                            <td data-label="Produits"><?= $cat->getProductCount() ?></td>
                             <td data-label="Action">
-                                <?php if ((int) $cat['product_count'] === 0): ?>
+                                <?php if ($cat->getProductCount() === 0): ?>
                                     <form method="POST" action="index.php?action=admin_category_delete" class="inline-form" data-confirm="Supprimer cette catégorie ?">
                                         <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
-                                        <input type="hidden" name="category_id" value="<?= (int) $cat['id'] ?>">
+                                        <input type="hidden" name="category_id" value="<?= $cat->getId() ?>">
                                         <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
                                     </form>
                                 <?php else: ?>

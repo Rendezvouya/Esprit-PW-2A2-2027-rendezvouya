@@ -1,6 +1,7 @@
 <?php
 $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8');
 /** @var ProductModel[] $products */
+/** @var ProductCategoryModel[] $categories */
 /** @var OrderModel[] $orders */
 /** @var FacilityModel[] $pharmacies */
 /** @var UserModel|null $user */
@@ -55,8 +56,8 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
 <nav class="badge-row mb-24" aria-label="Catégories">
     <a href="<?= $categoryUrl(0) ?>" class="chip <?= $selectedCategory === 0 ? 'chip--active' : '' ?>">Toutes les catégories</a>
     <?php foreach ($categories as $cat): ?>
-        <a href="<?= $categoryUrl((int) $cat['id']) ?>" class="chip <?= $selectedCategory === (int) $cat['id'] ? 'chip--active' : '' ?>">
-            <?= $e($cat['name']) ?>
+        <a href="<?= $categoryUrl($cat->getId()) ?>" class="chip <?= $selectedCategory === $cat->getId() ? 'chip--active' : '' ?>">
+            <?= $e($cat->getName()) ?>
         </a>
     <?php endforeach; ?>
 </nav>
