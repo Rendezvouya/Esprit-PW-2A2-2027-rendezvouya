@@ -14,6 +14,7 @@
     const input = document.getElementById('rdv-ai-input');
     const sendBtn = document.getElementById('rdv-ai-send');
 
+    const isLoggedIn = root.dataset.loggedIn === '1';
     const csrfToken = root.dataset.csrf || '';
     const role = root.dataset.role || 'user';
     const localEndpoint = (root.dataset.endpoint || 'http://127.0.0.1:8088').replace(/\/$/, '');
@@ -173,7 +174,16 @@
         const online = await checkLocalModel();
         if (!initialized) {
             initialized = true;
-            if (!online) {
+            if (!isLoggedIn) {
+                addMessage('Connectez-vous à votre compte Rendezvouya (Patient, Médecin, Secrétaire ou Admin) pour que Rendezvouya AI adapte ses réponses et actions à votre rôle.', 'bot');
+                const loginLink = document.createElement('a');
+                loginLink.href = 'index.php?action=login';
+                loginLink.className = 'btn btn-primary btn-sm';
+                loginLink.style.alignSelf = 'flex-start';
+                loginLink.textContent = 'Se connecter';
+                messagesEl.appendChild(loginLink);
+                form.style.display = 'none';
+            } else if (!online) {
                 addMessage('Rendezvouya AI est actuellement hors ligne. Lancez le raccourci "Rendezvouya AI" sur votre PC pour activer votre modèle local Qwen 3.5.', 'bot');
             } else {
                 const welcomeByRole = {
