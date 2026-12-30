@@ -147,6 +147,13 @@ $requirePost = static function (string $fallbackUrl) use ($method): void {
     }
 };
 
+// Retour à la parapharmacie en gardant la catégorie, la recherche et le tri envoyés par le formulaire
+$storeUrl = static function (string $anchor = ''): string {
+    $post = static fn (string $key): string => is_string($_POST[$key] ?? null) ? mb_substr(trim($_POST[$key]), 0, 100) : '';
+    $filters = ['category' => (int) $post('category'), 'q' => $post('q'), 'sort' => $post('sort')];
+    return 'index.php?' . http_build_query(['action' => 'store'] + array_filter($filters)) . $anchor;
+};
+
 // Lit un filtre texte dans l'URL (?q=...)
 $getText = static fn (string $key): string => trim(is_string($_GET[$key] ?? null) ? $_GET[$key] : '');
 
@@ -702,7 +709,7 @@ switch ($action) {
         $auth->requireAuth();
         if ($method === 'POST') {
             $res = $front->addToCart((int) ($_POST['product_id'] ?? 0), (int) ($_POST['qty'] ?? 1));
-            $redirectWithFlash('index.php?action=store', $res);
+            $redirectWithFlash($storeUrl(), $res);
         }
         header('Location: index.php?action=store');
         break;
@@ -710,7 +717,7 @@ switch ($action) {
     case 'cart_update':
         $auth->requireAuth();
         $requirePost('index.php?action=store');
-        $redirectWithFlash('index.php?action=store#panier', $front->updateCartQty((int) ($_POST['product_id'] ?? 0), (int) ($_POST['qty'] ?? 0)));
+        $redirectWithFlash($storeUrl('#panier'), $front->updateCartQty((int) ($_POST['product_id'] ?? 0), (int) ($_POST['qty'] ?? 0)));
         break;
 
     case 'cart_remove':
@@ -719,7 +726,7 @@ switch ($action) {
             $front->removeFromCart((int) ($_POST['product_id'] ?? 0));
             $_SESSION['flash_success'] = 'Article retiré du panier.';
         }
-        header('Location: index.php?action=store#panier');
+        header('Location: ' . $storeUrl('#panier'));
         break;
 
     case 'checkout':

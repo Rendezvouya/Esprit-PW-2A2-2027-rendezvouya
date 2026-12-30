@@ -22,6 +22,11 @@ $errors = $errors ?? [];
 $flashSuccess = $flashSuccess ?? '';
 $old = $old ?? [];
 $tnd = static fn (float $amount): string => FrontController::formatTnd($amount);
+// Champs cachés des formulaires du panier : après l'envoi, on revient aux mêmes produits
+$filterFields = '';
+foreach (array_filter(['category' => $selectedCategory, 'q' => $search, 'sort' => $sort]) as $key => $value) {
+    $filterFields .= '<input type="hidden" name="' . $key . '" value="' . $e((string) $value) . '">';
+}
 
 // Après une erreur : la saisie revient. Sinon : coordonnées du compte.
 $field = static fn (string $key, ?string $default): string => $e($old[$key] ?? $default);
@@ -124,6 +129,7 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
                             <form method="POST" action="index.php?action=cart_add" class="inline-form mt-16" data-validate="true" novalidate>
                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                 <input type="hidden" name="product_id" value="<?= $prod->getId() ?>">
+                                <?= $filterFields ?>
                                 <input type="number" name="qty" value="1" min="1" max="<?= $canAdd ?>" required data-validate-range="1,<?= $canAdd ?>" aria-label="Quantité, <?= $e($prod->getName()) ?>" class="co-qty-input">
                                 <button type="submit" class="btn btn-primary btn-sm">Ajouter au panier</button>
                                 <small class="form-hint"><?= $inCart > 0 ? $inCart . ' dans le panier, ' : '' ?><?= FrontController::MAX_PER_PRODUCT ?> maximum</small>
@@ -162,6 +168,7 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
                             <form method="POST" action="index.php?action=cart_update" class="co-qty" data-validate="true" novalidate>
                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                 <input type="hidden" name="product_id" value="<?= $item['id'] ?>">
+                                <?= $filterFields ?>
                                 <button type="submit" name="qty" value="<?= $item['qty'] - 1 ?>" <?= $item['qty'] <= 1 ? 'disabled' : '' ?> aria-label="Diminuer la quantité, <?= $e($item['name']) ?>">&minus;</button>
                                 <span aria-label="Quantité"><?= $item['qty'] ?></span>
                                 <button type="submit" name="qty" value="<?= $item['qty'] + 1 ?>" <?= $item['qty'] >= min(FrontController::MAX_PER_PRODUCT, $item['stock']) ? 'disabled' : '' ?> aria-label="Augmenter la quantité, <?= $e($item['name']) ?>">+</button>
@@ -169,6 +176,7 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
                             <form method="POST" action="index.php?action=cart_remove" data-validate="true" novalidate>
                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                 <input type="hidden" name="product_id" value="<?= $item['id'] ?>">
+                                <?= $filterFields ?>
                                 <button type="submit" class="co-remove" aria-label="Retirer <?= $e($item['name']) ?>"><i class="fa-regular fa-trash-can" aria-hidden="true"></i> Retirer</button>
                             </form>
                         </li>
