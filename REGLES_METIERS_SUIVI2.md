@@ -42,14 +42,20 @@ Chaque binôme d'entités est relié par clé étrangère (`FOREIGN KEY ... ON D
    - **Type de visite** : cabinet, téléconsultation ou domicile, limité aux services cochés par le médecin. Il est écrit en première ligne de `appointments.notes`.
    - **Référence** : `RDV-000042`, calculée depuis l'id (`AppointmentModel::getReference()`), sans colonne en base.
    - **Export agenda** (`appointment_ics`) : fichier `.ics` réservé au patient, au médecin du rendez-vous et à l'admin. Le motif et les notes n'y figurent pas.
-3. **Contraintes E-Commerce & Stock (`FrontController` / `AdminController`)** :
+3. **Contraintes E-Commerce & Stock (`FrontController` / `AdminController` / `OrderController`)** :
    - Un produit d'une commande pas encore expédiée n'est pas supprimé (`AdminController::deleteProduct`), ni une catégorie qui contient des produits.
    - Si un produit est vendu pendant que l'admin le modifie, l'ancien stock n'écrase pas le nouveau.
    - 3 unités au maximum d'un même produit par panier (`FrontController::MAX_PER_PRODUCT`), contrôlées à l'ajout, à la modification et à la commande. Le compteur du panier indique le nombre de produits différents.
    - Vérification du stock avant ajout au panier et décrémentation atomique sous transaction PDO (`beginTransaction` / `commit` / `rollBack`) lors du paiement. Si un autre client a pris les dernières unités, toute la commande est annulée.
    - Livraison offerte dès 80 TND, sinon 7 TND ; retrait en pharmacie toujours gratuit. Le total est calculé par le serveur.
    - `order_items` garde le nom et le prix payés, même si le produit change ensuite. Le reçu `CMD-000042` est réservé au client et à l'admin (403).
-   - Validation stricte téléphone tunisien (8 chiffres), format carte bancaire/e-Dinar (12-19 chiffres, `MM/AA` non dépassé, CVV 3-4 chiffres). La carte est simulée et jamais enregistrée.
+   - Validation stricte téléphone tunisien (8 chiffres), format carte bancaire/e-Dinar (12-19 chiffres et clé de Luhn, `MM/AA` non dépassé, CVV 3-4 chiffres). La carte est simulée et jamais enregistrée.
+   - **Panier à jour** (`FrontController::refreshCart`) : un prix modifié, un stock réduit ou un produit supprimé est annoncé au client, qui valide de nouveau. Un double clic sur « Valider » renvoie au même reçu.
+   - **Retrait en pharmacie** : code à 6 chiffres visible par le client seulement, demandé par l'admin pour terminer la commande. 2 retraits en attente au maximum par client ; après 48 h, la commande est annulée et le stock rendu (`OrderController::expireOrders`).
+   - **Statuts** (`OrderModel::nextStatuses`) : à régler ou payée, expédiée, terminée ; annulée possible avant la fin, sans retour en arrière. `orders.paid_at` garde la date du paiement. Chaque changement est écrit dans l'historique du client.
+   - **Annulation** : le client annule avant l'expédition, et les articles reviennent en stock. Seule une commande annulée se supprime ; un compte avec une commande en cours ne se supprime pas (`AuthController::deleteUserByAdmin`).
+   - **Paiement Flouci** (si les clés sont renseignées) : la commande est « payée » seulement quand Flouci confirme au serveur le statut, le montant et la référence. Un paiement refusé ou abandonné annule la commande et rend le stock. Une commande payée puis annulée est signalée « À rembourser ».
+   - **Commandes simultanées** : produits verrouillés toujours dans le même ordre, et transaction relancée en cas de blocage MySQL (`OrderController::inTransaction`).
 4. **Contraintes Recrutement Clinique (`FrontController`)** :
    - Candidature refusée si l'offre est clôturée, motivation < 15 caractères, ou années d'expérience hors `[0..50]`.
 

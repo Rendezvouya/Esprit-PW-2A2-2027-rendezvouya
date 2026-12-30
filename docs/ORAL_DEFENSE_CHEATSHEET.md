@@ -95,7 +95,9 @@
 - **`questions` JOIN `question_answers` JOIN `users`** : Questions médicales (avec flag `is_anonymous` masquant l'auteur côté public) reliées aux réponses de médecins vérifiés.
 - **`reviews` JOIN `appointments` JOIN `users`** : Avis 1–5 étoiles liés à un RDV `completed` (garantit l'authenticité des avis).
 - **`candidatures` JOIN `clinic_offers` JOIN `users`** : Recrutement clinique filtré par gouvernorat.
-- **`orders` JOIN `order_items` JOIN `products`** : Lignes de commande au prix payé, avec gestion de stock.
+- **`orders` JOIN `order_items` JOIN `products`** : Lignes de commande au prix payé, avec gestion de stock. `orders.pickup_facility_id` désigne la pharmacie de retrait (`facilities`).
+- **Vie d'une commande** (`OrderController`) : un seul endroit change un statut (`changeStatus()`), avec la ligne verrouillée (`FOR UPDATE`). Code de retrait à 6 chiffres, expiration après 48 h.
+- **API Flouci** (`config/flouci.php`) : `generate_payment` crée le paiement, `verify_payment` le confirme de serveur à serveur. L'adresse de retour seule ne prouve rien. Sans clés, la carte reste simulée.
 
 ---
 

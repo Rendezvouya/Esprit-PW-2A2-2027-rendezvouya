@@ -14,7 +14,7 @@ Ce document présente les diagrammes UML corrigés conformément aux remarques d
 | **2. RDV** | Consulter Profils & Prendre RDV | `AppointmentModel` | `FrontController::bookAppointment()`, `cancelAppointment()` |
 | **3. Clinique / Offre** | Postuler aux Offres, Superviser Offres | `ClinicOfferModel`, `CandidatureModel` | `FrontController::submitCandidature()`, `AdminController::createClinicOffer()` |
 | **4. Produit / Catégorie** | Consulter le catalogue, Gérer Produits et Catégories | `ProductModel`, `ProductCategoryModel` | `FrontController::getProductPage()`, `AdminController::createProduct()`, `createCategory()` |
-| **5. Panier / Paiement** | Commander, Payer, Imprimer le reçu | `OrderModel` (table `order_items`) | `FrontController::checkoutOrder()`, `findOrderForUser()` |
+| **5. Panier / Paiement** | Commander, Payer (Flouci), Annuler, Retirer avec un code, Imprimer le reçu | `OrderModel`, `OrderLineModel` | `FrontController::checkoutOrder()`, `OrderController::updateOrderStatus()`, `confirmPickup()`, `startPayment()` |
 | **6. Chat IA + Secrétaire IA** | Décrire ses symptômes, Interroger le Secrétaire IA, Préparer un rappel | `AppointmentModel` (table `ai_consultations`) | `FrontController::analyzeSymptomsAndOrient()`, `askSecretaryAi()` |
 
 ---
@@ -197,12 +197,27 @@ classDiagram
         +getDeliveryFee(float $subtotal, string $paymentMethod)$ float
         +checkoutOrder(int $userId, array $post) array
         +findOrderForUser(int $orderId, int $userId, bool $isAdmin) ?OrderModel
-        +getOrderLines(int $orderId) array
+        +getOrderLines(int $orderId) OrderLineModel[]
+        +refreshCart() string[]
         +analyzeSymptomsAndOrient(int $userId, array $post) array
         +buildSecretaryBriefing(array $appointments, ?string $today)$ array
         +buildReminderMessages(AppointmentModel $rdv, ?UserModel $doctor, ?string $today)$ array
         +askSecretaryAi(UserModel $actor, string $question) array
         +updateAppointmentStatus(int $appointmentId, string $status, ?int $doctorId) array
+    }
+
+    class OrderController {
+        -PDO $db
+        -AuthController $auth
+        +inTransaction(PDO $db, callable $work)$ array
+        +updateOrderStatus(int $id, string $status) array
+        +cancelOwnOrder(int $id, int $userId) array
+        +confirmPickup(int $id, string $code) array
+        +expireOrders() void
+        +startPayment(int $id) array
+        +finishPayment(OrderModel $order) array
+        +getOrderPage(?int $userId, int $page, string $search, string $status) array
+        +deleteOrder(int $id) array
     }
 
     class AdminController {
@@ -219,8 +234,6 @@ classDiagram
         +deleteProduct(int $id) array
         +createOrder(array $post) array
         +updateOrder(int $id, array $post) array
-        +updateOrderStatus(int $id, string $status) array
-        +deleteOrder(int $id) array
         +updateCandidature(int $id, array $post) array
         +updateCertificate(int $id, array $post) array
     }
@@ -311,8 +324,26 @@ classDiagram
         -float $totalTnd
         -string $status
         -string $itemsSummary
+        -?int $pickupFacilityId
+        -string $pickupCode
+        -string $paymentId
+        -string $expiresAt
+        -string $paidAt
         +getReference() string
+        +nextStatuses() string[]
+        +canCustomerCancel() bool
         +fromArray(array $row)$ OrderModel
+    }
+
+    class OrderLineModel {
+        -int $id
+        -int $orderId
+        -?int $productId
+        -string $productName
+        -float $unitPrice
+        -int $quantity
+        +getTotal() float
+        +fromArray(array $row)$ OrderLineModel
     }
 
     class QuestionModel {
@@ -521,6 +552,7 @@ classDiagram
     Controller <|-- AuthController
     Controller <|-- QuestionController
     Controller <|-- FacilityController
+    Controller <|-- OrderController
     Controller <|-- BloodDriveController
     Controller <|-- MedicationController
     Controller <|-- ReviewController
@@ -535,6 +567,7 @@ classDiagram
     AdminController --> AuthController : requireRole('admin')
     QuestionController --> Database : utilise
     FacilityController --> Database : utilise
+    OrderController --> Database : utilise
     BloodDriveController --> Database : utilise
     MedicationController --> Database : utilise
     ReviewController --> Database : utilise
@@ -555,7 +588,9 @@ classDiagram
     ClinicOfferModel "1" -- "0..*" CandidatureModel : reçoit
     UserModel "1" -- "0..*" OrderModel : passe commande
     ProductCategoryModel "1" -- "0..*" ProductModel : classe
-    OrderModel "0..*" -- "1..*" ProductModel : contient (table order_items)
+    OrderModel "1" *-- "1..*" OrderLineModel : contient
+    ProductModel "0..1" -- "0..*" OrderLineModel : vendu dans
+    FacilityModel "0..1" -- "0..*" OrderModel : pharmacie de retrait
     UserModel "1" -- "0..1" MedicalPassportModel : possède
     UserModel "0..1" -- "0..*" UserModel : emploie (médecin et secrétaire)
 ```

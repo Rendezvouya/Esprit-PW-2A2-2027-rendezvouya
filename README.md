@@ -14,7 +14,7 @@ Application web de gestion médicale en Tunisie développée en **PHP 8+**, arch
 | **2. RDV** | `appointments` ⨝ `users` (patient) ⨝ `users` (médecin) | **C** `book_rdv` · **R** `user_space`, `doctor_space` · **U** `reschedule_rdv` · **D** `cancel_rdv` (annulation) | **R/U/D** `admin_rdv_status`, `admin_rdv_delete` | Pas de double réservation (transaction + `FOR UPDATE`). Créneaux selon la spécialité. Part CNAM calculée par le serveur. | `FrontController`, `AppointmentModel`, `doctor_profile.php` |
 | **3. Clinique / Offre** | `clinic_offers` ⨝ `candidatures` | **C** `clinic_offer_create`, `apply_offer` · **R** `offers`, `clinic_space` · **U** `clinic_candidature_status` | **C/R/U** `admin_offer_create`, `admin_candidature_status` | Une clinique ne traite que ses candidatures. Offre fermée ou motivation trop courte : refus. | `FrontController`, `ClinicOfferModel`, `CandidatureModel`, `offers.php`, `clinic_space.php` |
 | **4. Produit / Catégorie** | `products` ⨝ `product_categories` | **R** `store` (filtre par catégorie, recherche `q`, tri `sort`, pages `page`) | **C/R/U/D** `admin_category_create`, `admin_category_update`, `admin_category_delete` · **C/R/U/D** `admin_product_create`, `admin_product_update`, `admin_product_delete` | Référence (SKU) unique. Un produit épuisé ne s'ajoute pas au panier. Photo JPG, PNG ou WEBP de 2 Mo maximum, dont le type réel est vérifié. Alerte Back Office à partir de 5 unités en stock. Un produit d'une commande pas encore expédiée n'est pas supprimé. | `AdminController`, `ProductModel`, `store.php`, `admin_space.php` |
-| **5. Panier / Commande / Paiement** | `orders` ⨝ `order_items` ⨝ `products` (et `facilities` pour le retrait) | **C** `cart_add`, `checkout` · **R** `store`, `order_receipt` · **U** `cart_update` · **D** `cart_remove` | **C/R/U/D** `admin_order_create`, `admin_order_update`, `admin_order_status`, `admin_order_delete` | Livraison offerte dès 80 TND, sinon 7 TND. Stock et commande dans une seule transaction. Carte simulée, jamais enregistrée. Reçu réservé au client et à l'admin (403). | `FrontController`, `OrderModel`, `store.php`, `order_receipt.php`, `store-checkout.js` |
+| **5. Panier / Commande / Paiement** | `orders` ⨝ `order_items` ⨝ `products` (et `facilities` pour le retrait) | **C** `cart_add`, `checkout` · **R** `store`, `order_receipt` · **U** `cart_update` · **D** `cart_remove`, `order_cancel` | **C/R/U/D** `admin_order_create`, `admin_order_update`, `admin_order_status`, `admin_order_pickup`, `admin_order_delete` | Livraison offerte dès 80 TND, sinon 7 TND. Stock et commande dans une seule transaction. Paiement Flouci si les clés sont renseignées, sinon carte simulée, jamais enregistrée. Retrait en pharmacie avec un code à 6 chiffres, 48 h et 2 en attente au maximum. Statuts sans retour en arrière. Reçu réservé au client et à l'admin (403). | `FrontController`, `OrderController`, `OrderModel`, `OrderLineModel`, `config/flouci.php`, `store.php`, `order_receipt.php`, `store-checkout.js` |
 | **6. Chat IA + Secrétaire IA** | `ai_consultations` ; `appointments` ⨝ `users` pour la secrétaire | **C/R** `assistant` · **R** `api_secretary_ai`, `secretary_space` · **U** `secretary_rdv_status` | **R** `api_secretary_ai` (tous les cabinets) | Alerte SAMU 190. Motifs urgents et Triage 3D en premier. Chaque compte ne voit que son cabinet. Un rappel ne contient jamais le motif. Fonctionne sans Internet. | `FrontController`, `assistant.php`, `includes/secretary_ai.php`, `secretary-ai.js` |
 
 **Démonstration rapide** (mot de passe `password`) : modules 1 à 5 avec `patient@rendezvouya.tn`, module 6 avec `secretaire@rendezvouya.tn`, Back Office avec `admin@rendezvouya.tn`.
@@ -52,7 +52,7 @@ Projet Web 2627/
 │   ├── ClinicOfferModel.php
 │   ├── CandidatureModel.php
 │   ├── ProductModel.php / ProductCategoryModel.php
-│   ├── OrderModel.php
+│   ├── OrderModel.php / OrderLineModel.php
 │   ├── QuestionModel.php / QuestionAnswerModel.php
 │   ├── FacilityModel.php / PharmacyDutyModel.php
 │   ├── MedicationModel.php / MedicationCategoryModel.php
@@ -69,6 +69,7 @@ Projet Web 2627/
 │   ├── MedicationController.php  # Module 9 : médicaments & classes
 │   ├── ReviewController.php      # Module 10 : avis & favoris
 │   ├── PassportController.php    # Module 11 : passeport médical & carte ICE
+│   ├── OrderController.php       # Module 5 : statuts, code de retrait, expiration & paiement Flouci
 │   └── BloodDriveController.php  # Module 13 : collectes & inscriptions des donneurs
 ├── views/
 │   ├── layout.php                # Layout Front Office + views/includes/ (head, navbar, calendar, footer, scripts)
@@ -146,6 +147,7 @@ Projet Web 2627/
 4. **Configuration PDO (`config/database.php`)** :
    - Par défaut : `host=localhost`, `port=3306`, `dbname=rendezvouya_db`, `user=root`, mot de passe vide `''`.
    - Facultatif : `GEMINI_API_KEY` (variable d'environnement ou `config/secrets.php`) enrichit les textes de l'IA. Sans clé, le moteur PHP local répond seul. Le Secrétaire IA n'envoie à Gemini que des nombres de rendez-vous, sans nom ni motif.
+   - Facultatif : `FLOUCI_PUBLIC_KEY` et `FLOUCI_PRIVATE_KEY` (mêmes endroits) remplacent la carte simulée par la page de paiement Flouci. Ne mettez jamais ces clés sur GitHub.
 5. **Lancer l'application** :
    - Ouvrir dans le navigateur : **`http://localhost/Projet%20Web%202627/`**
 
