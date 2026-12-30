@@ -217,6 +217,21 @@ class AdminController extends Controller
         return $errors;
     }
 
+    /** Le slug est unique en base, mais deux noms différents peuvent donner le même (nom arabe, ancien nom) : on ajoute alors un numéro. */
+    private function uniqueCategorySlug(string $name): string
+    {
+        $base = substr(strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $name), '-')), 0, 90) ?: 'categorie';
+        $find = $this->db->prepare('SELECT COUNT(*) FROM product_categories WHERE slug = :slug');
+        $slug = $base;
+        for ($n = 2; ; $n++) {
+            $find->execute([':slug' => $slug]);
+            if ((int) $find->fetchColumn() === 0) {
+                return $slug;
+            }
+            $slug = $base . '-' . $n;
+        }
+    }
+
     public function createCategory(array $post): array
     {
         $this->auth->requireRole('admin');
@@ -225,7 +240,12 @@ class AdminController extends Controller
         if ($errors = self::checkCategory($name, $desc)) {
             return ['success' => false, 'errors' => $errors];
         }
-        $slug = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $name), '-'));
+        $find = $this->db->prepare('SELECT COUNT(*) FROM product_categories WHERE name = :name');
+        $find->execute([':name' => $name]);
+        if ((int) $find->fetchColumn() > 0) {
+            return ['success' => false, 'errors' => ['name' => 'Une catégorie avec ce nom existe déjà.']];
+        }
+        $slug = $this->uniqueCategorySlug($name);
         $stmt = $this->db->prepare('INSERT INTO product_categories (name, slug, description) VALUES (:name, :slug, :desc)');
         try {
             $stmt->execute([':name' => $name, ':slug' => $slug, ':desc' => $desc]);
