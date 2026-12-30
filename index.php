@@ -64,6 +64,13 @@ if (isset($_SESSION['last_activity']) && (time() - (int) $_SESSION['last_activit
     exit;
 }
 
+// Mot de passe ou rôle modifié, ou compte supprimé : les sessions déjà ouvertes sont fermées
+if ($auth->isAuthenticated() && !$auth->isSessionCurrent()) {
+    $auth->logout();
+    header('Location: index.php?action=login&changed=1');
+    exit;
+}
+
 if ($auth->isAuthenticated()) {
     $_SESSION['last_activity'] = time();
 }
@@ -418,7 +425,7 @@ switch ($action) {
             exit;
         }
         $tab = $getText('tab');
-        if (!in_array($tab, ['rdv', 'commandes', 'favoris', 'questions', 'avis'], true)) {
+        if (!in_array($tab, ['rdv', 'fiche', 'commandes', 'favoris', 'questions', 'avis'], true)) {
             $tab = 'rdv';
         }
         $front->render('user_space', [
@@ -444,9 +451,9 @@ switch ($action) {
         $auth->requireAuth();
         if ($method === 'POST') {
             $res = $auth->updatePatientFiche((int) $_SESSION['user_id'], $_POST);
-            $redirectWithFlash('index.php?action=user_space', $res);
+            $redirectWithFlash('index.php?action=user_space&tab=fiche', $res);
         }
-        header('Location: index.php?action=user_space');
+        header('Location: index.php?action=user_space&tab=fiche');
         break;
 
     // --- MODULE 2 : PROFILS MED.TN SIMPLIFIES & PRISE DE RDV ---
@@ -769,10 +776,37 @@ switch ($action) {
         break;
 
     // --- BACK OFFICE STRICTEMENT RESERVE AU ROLE 'admin' ---
+    case 'admin_cert_create':
+        $auth->requireRole('admin');
+        if ($method === 'POST') {
+            $res = $auth->addDoctorCertificate((int) ($_POST['doctor_id'] ?? 0), $_POST, $_FILES);
+            $redirectWithFlash('index.php?action=admin_space&tab=certificates', $res);
+        }
+        header('Location: index.php?action=admin_space&tab=certificates');
+        break;
+
+    case 'admin_cert_update':
+        $auth->requireRole('admin');
+        if ($method === 'POST') {
+            $res = $admin->updateCertificate((int) ($_POST['certificate_id'] ?? 0), $_POST);
+            $redirectWithFlash($res['success'] ? 'index.php?action=admin_space&tab=certificates' : 'index.php?action=admin_space&tab=certificates&edit_cert=' . (int) ($_POST['certificate_id'] ?? 0), $res);
+        }
+        header('Location: index.php?action=admin_space&tab=certificates');
+        break;
+
+    case 'admin_cert_delete':
+        $auth->requireRole('admin');
+        if ($method === 'POST') {
+            $res = $auth->deleteDoctorCertificate((int) ($_POST['doctor_id'] ?? 0), (int) ($_POST['certificate_id'] ?? 0));
+            $redirectWithFlash('index.php?action=admin_space&tab=certificates', $res);
+        }
+        header('Location: index.php?action=admin_space&tab=certificates');
+        break;
+
     case 'admin_space':
         $auth->requireRole('admin');
         $tab = trim((string) ($_GET['tab'] ?? 'users'));
-        if (!in_array($tab, ['analytics', 'users', 'rdv', 'clinics', 'store'], true)) {
+        if (!in_array($tab, ['analytics', 'users', 'certificates', 'rdv', 'clinics', 'store'], true)) {
             $tab = 'users';
         }
         $search = trim((string) ($_GET['q'] ?? ''));

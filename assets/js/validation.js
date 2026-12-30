@@ -56,12 +56,16 @@ document.addEventListener('DOMContentLoaded', () => {
             setFieldError(input, '3 à 50 caractères sans espaces (lettres, chiffres, _ ou -).');
             return false;
         }
-        if (vType === 'phone' && !/^[0-9]{8}$/.test(val.replace(/\s+/g, ''))) {
-            setFieldError(input, 'Numéro tunisien invalide (8 chiffres requis).');
+        if (vType === 'phone' && !/^[2-9][0-9]{7}$/.test(val.replace(/\s+/g, ''))) {
+            setFieldError(input, 'Numéro tunisien invalide (8 chiffres, commençant par 2 à 9).');
             return false;
         }
-        if (vType === 'phone_optional' && val !== '' && !/^[0-9]{8}$/.test(val.replace(/\s+/g, ''))) {
-            setFieldError(input, 'Téléphone invalide (8 chiffres requis).');
+        if (vType === 'phone_optional' && val !== '' && !/^[2-9][0-9]{7}$/.test(val.replace(/\s+/g, ''))) {
+            setFieldError(input, 'Téléphone invalide (8 chiffres, commençant par 2 à 9).');
+            return false;
+        }
+        if (vType === 'password' && val !== '' && !/^(?=.*\p{Lu})(?=.*\p{Ll})(?=.*[0-9]).{8,}$/u.test(input.value)) {
+            setFieldError(input, '8 caractères minimum, dont une majuscule, une minuscule et un chiffre.');
             return false;
         }
         if (vType === 'future_date' && val !== '') {
@@ -204,6 +208,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 setVal('edit_full_name', btn.dataset.fullname);
                 setVal('edit_email', btn.dataset.email);
                 setVal('edit_role', btn.dataset.role);
+                setVal('edit_employer', btn.dataset.employer);
                 setVal('edit_doctor_title', btn.dataset.doctortitle || 'Dr.');
                 setVal('edit_phone', btn.dataset.phone);
                 setVal('edit_governorate', btn.dataset.governorate);

@@ -75,6 +75,12 @@ abstract class Controller
         return $errors;
     }
 
+    /** 8 caractères au moins, dont une majuscule, une minuscule et un chiffre. */
+    public static function isStrongPassword(string $password): bool
+    {
+        return strlen($password) >= 8 && preg_match('/(?=.*\p{Lu})(?=.*\p{Ll})(?=.*[0-9])/us', $password) === 1;
+    }
+
     /**
      * Raccourci d'échappement XSS (htmlspecialchars UTF-8).
      */

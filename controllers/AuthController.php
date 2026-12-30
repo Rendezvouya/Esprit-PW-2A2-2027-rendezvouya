@@ -15,6 +15,9 @@ class AuthController extends Controller
 {
     private PDO $db;
 
+    private const MAX_LOGIN_FAILURES = 5;
+    private const LOGIN_LOCK_MINUTES = 15;
+
     public const ALLOWED_ROLES = ['user', 'doctor', 'secretary', 'clinic', 'admin'];
     public const ALLOWED_DOCTOR_TITLES = ['Dr.', 'Pr.'];
     public const ALLOWED_CNAM_MODES = ['Conventionné CNAM', 'Tiers Payant CNAM', 'Remboursement Direct', 'Non conventionné'];
@@ -142,13 +145,18 @@ class AuthController extends Controller
 
     /**
      * Vérification serveur Cloudflare Turnstile (Siteverify).
-     * Fail-closed si TURNSTILE_SECRET est configuré.
+     * Aucune clé : protection désactivée. Clé publique sans TURNSTILE_SECRET : erreur de
+     * configuration, donc refus (sauf depuis cette machine, pour travailler sur XAMPP).
      */
     public function verifyTurnstile(?string $token, string $expectedAction): bool
     {
         $secret = app_env('TURNSTILE_SECRET', '');
         if ($secret === '') {
-            return true;
+            if (app_env('TURNSTILE_SITE_KEY') === '' || in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)) {
+                return true;
+            }
+            error_log('Turnstile : TURNSTILE_SECRET manquant, vérification refusée.');
+            return false;
         }
         if (!is_string($token) || $token === '' || strlen($token) > 2048) {
             return false;
@@ -216,7 +224,7 @@ class AuthController extends Controller
         $username = trim((string) ($post['username'] ?? ''));
         $fullName = trim((string) ($post['full_name'] ?? ''));
         $email = trim((string) ($post['email'] ?? ''));
-        $phone = trim((string) ($post['phone'] ?? ''));
+        $phone = preg_replace('/\s+/', '', (string) ($post['phone'] ?? ''));
         $governorate = trim((string) ($post['governorate'] ?? 'Tunis'));
         $password = (string) ($post['password'] ?? '');
         $confirm = (string) ($post['password_confirm'] ?? '');
@@ -227,17 +235,20 @@ class AuthController extends Controller
         if (mb_strlen($fullName) < 3 || mb_strlen($fullName) > 120) {
             $errors[] = 'Le nom complet est obligatoire (minimum 3 caractères).';
         }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 120) {
             $errors[] = 'Adresse email invalide.';
         }
-        if ($phone !== '' && !preg_match('/^[0-9\s\+\-]{8,20}$/', $phone)) {
-            $errors[] = 'Numéro de téléphone invalide (minimum 8 chiffres).';
+        if ($phone !== '' && !preg_match('/^[2-9][0-9]{7}$/', $phone)) {
+            $errors[] = 'Téléphone invalide (8 chiffres, commençant par 2 à 9).';
         }
+        array_push($errors, ...self::checkFormat([
+            'Nom complet' => ['name', $fullName, 120],
+        ]));
         if (!in_array($governorate, self::ALLOWED_GOVERNORATES, true)) {
             $governorate = 'Tunis';
         }
-        if (strlen($password) < 8) {
-            $errors[] = 'Le mot de passe doit contenir au moins 8 caractères.';
+        if (!self::isStrongPassword($password)) {
+            $errors[] = 'Le mot de passe doit contenir au moins 8 caractères, dont une majuscule, une minuscule et un chiffre.';
         }
         if ($password !== $confirm) {
             $errors[] = 'Les deux mots de passe ne correspondent pas.';
@@ -370,8 +381,8 @@ class AuthController extends Controller
         $confirm = (string) ($post['password_confirm'] ?? '');
         $errors = [];
 
-        if (strlen($password) < 8) {
-            $errors[] = 'Le nouveau mot de passe doit contenir au moins 8 caractères.';
+        if (!self::isStrongPassword($password)) {
+            $errors[] = 'Le nouveau mot de passe doit contenir au moins 8 caractères, dont une majuscule, une minuscule et un chiffre.';
         }
         if ($password !== $confirm) {
             $errors[] = 'Les deux mots de passe ne correspondent pas.';
@@ -422,8 +433,19 @@ class AuthController extends Controller
             ];
         }
 
+        // Même réponse que l'email existe ou non : on ne révèle pas quels comptes existent
+        $attemptKey = $this->getLoginAttemptKey($email);
+        if ($this->countRecentLoginFailures($attemptKey) >= self::MAX_LOGIN_FAILURES) {
+            return [
+                'success' => false,
+                'errors'  => ['Trop de tentatives de connexion. Réessayez dans ' . self::LOGIN_LOCK_MINUTES . ' minutes.'],
+                'old'     => ['email' => $email],
+            ];
+        }
+
         $user = $this->findByEmail($email);
         if ($user === null || !password_verify($password, $user->getPassword())) {
+            $this->recordLoginFailure($attemptKey);
             // SÉCURITÉ : Message volontairement générique pour éviter l'énumération d'emails.
             return [
                 'success' => false,
@@ -438,6 +460,8 @@ class AuthController extends Controller
             $rehashStmt->execute([':pw' => password_hash($password, PASSWORD_DEFAULT), ':id' => $user->getId()]);
         }
 
+        $this->clearLoginFailures($attemptKey);
+
         // SÉCURITÉ : Prévention du détournement / fixation de session
         session_regenerate_id(true);
 
@@ -447,15 +471,80 @@ class AuthController extends Controller
         $_SESSION['role'] = $user->getRole();
         $_SESSION['last_activity'] = time();
         unset($_SESSION['csrf_token']);
+        $this->refreshSessionStamp($user->getId());
 
         $this->logHistory($user->getId(), 'AUTH_LOGIN', 'Connexion sécurisée (' . $user->getRole() . ')');
 
         return ['success' => true, 'role' => $user->getRole()];
     }
 
+    /** Tentatives comptées par email et adresse IP (empreinte : ni l'un ni l'autre n'est stocké en clair). */
+    private function getLoginAttemptKey(string $email): string
+    {
+        return hash('sha256', mb_strtolower($email, 'UTF-8') . '|' . ($_SERVER['REMOTE_ADDR'] ?? ''));
+    }
+
+    private function countRecentLoginFailures(string $key): int
+    {
+        try {
+            $stmt = $this->db->prepare(
+                'SELECT COUNT(*) FROM login_attempts
+                 WHERE attempt_key = :key AND attempted_at > NOW() - INTERVAL ' . self::LOGIN_LOCK_MINUTES . ' MINUTE'
+            );
+            $stmt->execute([':key' => $key]);
+            return (int) $stmt->fetchColumn();
+        } catch (PDOException $e) {
+            // Base pas encore mise à jour (config/auto_seed.php) : la connexion reste possible
+            error_log('Limite de connexion inactive : ' . $e->getMessage());
+            return 0;
+        }
+    }
+
+    private function recordLoginFailure(string $key): void
+    {
+        try {
+            $this->db->prepare('INSERT INTO login_attempts (attempt_key) VALUES (:key)')->execute([':key' => $key]);
+            $this->db->prepare('DELETE FROM login_attempts WHERE attempted_at < NOW() - INTERVAL 1 DAY')->execute();
+        } catch (PDOException $e) {
+            error_log('Limite de connexion inactive : ' . $e->getMessage());
+        }
+    }
+
+    private function clearLoginFailures(string $key): void
+    {
+        try {
+            $this->db->prepare('DELETE FROM login_attempts WHERE attempt_key = :key')->execute([':key' => $key]);
+        } catch (PDOException $e) {
+            error_log('Limite de connexion inactive : ' . $e->getMessage());
+        }
+    }
+
+    /** Empreinte du mot de passe et du rôle : elle change dès que l'un des deux change. */
+    private function getAccountStamp(UserModel $user): string
+    {
+        return hash('sha256', $user->getPassword() . '|' . $user->getRole());
+    }
+
+    /** À appeler après une modification faite par la personne connectée, pour ne pas la déconnecter elle-même. */
+    private function refreshSessionStamp(int $userId): void
+    {
+        $user = $userId === (int) ($_SESSION['user_id'] ?? 0) ? $this->findById($userId) : null;
+        if ($user !== null) {
+            $_SESSION['account_stamp'] = $this->getAccountStamp($user);
+        }
+    }
+
+    /** Faux si le compte a été supprimé, ou si son mot de passe ou son rôle a changé depuis la connexion. */
+    public function isSessionCurrent(): bool
+    {
+        $user = $this->findById((int) ($_SESSION['user_id'] ?? 0));
+        return $user !== null && hash_equals($this->getAccountStamp($user), (string) ($_SESSION['account_stamp'] ?? ''));
+    }
+
     public function logout(): void
     {
-        if ($this->isAuthenticated()) {
+        // Le compte a pu être supprimé entre-temps : plus d'historique à écrire
+        if ($this->isAuthenticated() && $this->findById((int) $_SESSION['user_id']) !== null) {
             $this->logHistory((int) $_SESSION['user_id'], 'AUTH_LOGOUT', 'Déconnexion explicite');
         }
 
@@ -565,6 +654,20 @@ class AuthController extends Controller
     // CRUD COMPLET ADMIN : CREATE / UPDATE / DELETE UTILISATEURS & ROLES
     // ------------------------------------------------------------------------
 
+    /** Cabinet d'une secrétaire (facultatif) ; aucun pour les autres rôles. */
+    private function readEmployerId(string $role, array $post, array &$errors): ?int
+    {
+        $employerId = (int) ($post['employer_doctor_id'] ?? 0);
+        if ($role !== 'secretary' || $employerId <= 0) {
+            return null;
+        }
+        if ($this->findById($employerId)?->getRole() !== 'doctor') {
+            $errors[] = 'Le cabinet choisi n\'est pas celui d\'un médecin.';
+            return null;
+        }
+        return $employerId;
+    }
+
     public function createUserByAdmin(array $post): array
     {
         $errors = [];
@@ -597,18 +700,26 @@ class AuthController extends Controller
         if (mb_strlen($fullName) < 3) {
             $errors[] = 'Le nom complet est requis (min 3 caractères).';
         }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 120) {
             $errors[] = 'Email invalide.';
         }
-        if (strlen($password) < 8) {
-            $errors[] = 'Le mot de passe initial doit contenir au moins 8 caractères.';
+        if (!self::isStrongPassword($password)) {
+            $errors[] = 'Le mot de passe initial doit contenir au moins 8 caractères, dont une majuscule, une minuscule et un chiffre.';
         }
+        if ($phone !== '' && !preg_match('/^[2-9][0-9]{7}$/', $phone)) {
+            $errors[] = 'Téléphone invalide (8 chiffres, commençant par 2 à 9).';
+        }
+        array_push($errors, ...self::checkFormat([
+            'Nom complet' => ['name', $fullName, 120],
+            'Spécialité' => ['label', $specialty, 100],
+        ]));
         if (!in_array($role, self::ALLOWED_ROLES, true)) {
             $errors[] = 'Rôle utilisateur non autorisé.';
         }
         if ($role === 'doctor' && $specialty === '') {
             $errors[] = 'La spécialité est obligatoire pour un compte médecin.';
         }
+        $employerId = $this->readEmployerId($role, $post, $errors);
         if (!in_array($governorate, self::ALLOWED_GOVERNORATES, true)) {
             $governorate = 'Tunis';
         }
@@ -625,14 +736,15 @@ class AuthController extends Controller
         }
 
         $stmt = $this->db->prepare(
-            'INSERT INTO users (username, email, password, role, doctor_title, full_name, phone, governorate, specialty, cnam_mode, consultation_fee)
-             VALUES (:username, :email, :password, :role, :doctor_title, :full_name, :phone, :governorate, :specialty, :cnam_mode, :fee)'
+            'INSERT INTO users (username, email, password, role, employer_doctor_id, doctor_title, full_name, phone, governorate, specialty, cnam_mode, consultation_fee)
+             VALUES (:username, :email, :password, :role, :employer, :doctor_title, :full_name, :phone, :governorate, :specialty, :cnam_mode, :fee)'
         );
         $stmt->execute([
             ':username'     => $username,
             ':email'        => $email,
             ':password'     => password_hash($password, PASSWORD_DEFAULT),
             ':role'         => $role,
+            ':employer'     => $employerId,
             ':doctor_title' => $doctorTitle,
             ':full_name'    => $fullName,
             ':phone'        => $phone,
@@ -666,7 +778,6 @@ class AuthController extends Controller
                 $doctorTitle = 'Dr.';
             }
             $fullName = $this->stripDoctorPrefix($fullName);
-            $fee = self::getRegulatedConsultationFee($specialty)['fee'];
         } else {
             $doctorTitle = '';
             $fee = 0.0;
@@ -682,17 +793,25 @@ class AuthController extends Controller
         if (mb_strlen($fullName) < 3) {
             $errors[] = 'Nom complet invalide.';
         }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 120) {
             $errors[] = 'Email invalide.';
         }
+        if ($phone !== '' && !preg_match('/^[2-9][0-9]{7}$/', $phone)) {
+            $errors[] = 'Téléphone invalide (8 chiffres, commençant par 2 à 9).';
+        }
+        array_push($errors, ...self::checkFormat([
+            'Nom complet' => ['name', $fullName === $existing->getFullName() ? '' : $fullName, 120],
+            'Spécialité' => ['label', $specialty, 100],
+        ]));
         if (!in_array($role, self::ALLOWED_ROLES, true)) {
             $errors[] = 'Rôle invalide.';
         }
         if ($existing->getRole() === 'admin' && $role !== 'admin' && $this->countByRole('admin') <= 1) {
             $errors[] = 'Impossible de rétrograder le dernier administrateur du système.';
         }
-        if ($newPassword !== '' && strlen($newPassword) < 8) {
-            $errors[] = 'Le nouveau mot de passe doit contenir au moins 8 caractères.';
+        $employerId = $this->readEmployerId($role, $post, $errors);
+        if ($newPassword !== '' && !self::isStrongPassword($newPassword)) {
+            $errors[] = 'Le nouveau mot de passe doit contenir au moins 8 caractères, dont une majuscule, une minuscule et un chiffre.';
         }
         if (empty($errors) && $this->existsByEmailOrUsername($email, $username, $id)) {
             $errors[] = 'Un autre compte utilise déjà cet email ou ce nom d\'utilisateur.';
@@ -711,6 +830,7 @@ class AuthController extends Controller
                     full_name = :full_name,
                     email = :email,
                     role = :role,
+                    employer_doctor_id = :employer,
                     doctor_title = :doctor_title,
                     phone = :phone,
                     governorate = :governorate,
@@ -721,6 +841,7 @@ class AuthController extends Controller
             ':full_name'    => $fullName,
             ':email'        => $email,
             ':role'         => $role,
+            ':employer'     => $employerId,
             ':doctor_title' => $doctorTitle,
             ':phone'        => $phone,
             ':governorate'  => $governorate,
@@ -738,6 +859,7 @@ class AuthController extends Controller
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
 
+        $this->refreshSessionStamp($id);
         $this->logHistory($id, 'ADMIN_USER_UPDATE', "Profil mis à jour par l'administrateur (Rôle : {$role})");
 
         return ['success' => true, 'message' => "Utilisateur #{$id} (« {$username} ») mis à jour avec succès."];
@@ -829,12 +951,17 @@ class AuthController extends Controller
         if (mb_strlen($address) > 255) {
             $errors[] = 'L\'adresse ne doit pas dépasser 255 caractères.';
         }
+        array_push($errors, ...self::checkFormat([
+            'Nom complet' => ['name', $fullName === $existing->getFullName() ? '' : $fullName, 120],
+            'Adresse' => ['label', $address],
+            'Biographie' => ['text', $bio],
+        ]));
         if (abs($latitude ?? 0.0) > 90 || abs($longitude ?? 0.0) > 180) {
             $errors[] = 'Coordonnées GPS invalides.';
         }
         $cleanPhone = preg_replace('/\s+/', '', $phone);
-        if ($cleanPhone !== '' && !preg_match('/^[0-9]{8}$/', $cleanPhone)) {
-            $errors[] = 'Le numéro de téléphone tunisien doit comporter exactement 8 chiffres.';
+        if ($cleanPhone !== '' && !preg_match('/^[2-9][0-9]{7}$/', $cleanPhone)) {
+            $errors[] = 'Le numéro de téléphone tunisien doit comporter 8 chiffres et commencer par 2 à 9.';
         }
         if (!in_array($governorate, self::ALLOWED_GOVERNORATES, true)) {
             $governorate = 'Tunis';
@@ -847,8 +974,8 @@ class AuthController extends Controller
             if ($currentPassword === '' || !password_verify($currentPassword, $existing->getPassword())) {
                 $errors[] = 'Le mot de passe actuel est incorrect.';
             }
-            if (strlen($newPassword) < 8) {
-                $errors[] = 'Le nouveau mot de passe doit contenir au moins 8 caractères.';
+            if (!self::isStrongPassword($newPassword)) {
+                $errors[] = 'Le nouveau mot de passe doit contenir au moins 8 caractères, dont une majuscule, une minuscule et un chiffre.';
             }
             if ($newPassword !== $confirmPassword) {
                 $errors[] = 'La confirmation du nouveau mot de passe ne correspond pas.';
@@ -911,6 +1038,7 @@ class AuthController extends Controller
             ? ($doctorTitle . ' ' . $fullName)
             : $fullName;
         $_SESSION['full_name'] = $displayName;
+        $this->refreshSessionStamp($userId);
 
         $this->logHistory($userId, 'PROFILE_UPDATE', 'Mise à jour du profil (' . $displayName . ')');
 
@@ -930,8 +1058,17 @@ class AuthController extends Controller
         if (mb_strlen($fullName) < 3) {
             $errors[] = 'Le nom complet doit comporter au moins 3 caractères.';
         }
-        if ($phone !== '' && !preg_match('/^[0-9]{8}$/', preg_replace('/\s+/', '', $phone))) {
-            $errors[] = 'Le numéro de téléphone tunisien doit comporter exactement 8 chiffres.';
+        if (mb_strlen($fullName) > 120) {
+            $errors[] = 'Le nom complet ne doit pas dépasser 120 caractères.';
+        }
+        array_push($errors, ...self::checkFormat([
+            'Nom complet' => ['name', $fullName === $this->findById($userId)?->getFullName() ? '' : $fullName],
+        ]));
+        if (mb_strlen($allergies) > 1000 || mb_strlen($chronicConditions) > 1000) {
+            $errors[] = 'Les allergies et les maladies chroniques sont limitées à 1000 caractères chacune.';
+        }
+        if ($phone !== '' && !preg_match('/^[2-9][0-9]{7}$/', preg_replace('/\s+/', '', $phone))) {
+            $errors[] = 'Le numéro de téléphone tunisien doit comporter 8 chiffres et commencer par 2 à 9.';
         }
         if (!in_array($bloodGroup, self::ALLOWED_BLOOD_GROUPS, true)) {
             $errors[] = 'Groupe sanguin invalide.';
@@ -1064,6 +1201,13 @@ class AuthController extends Controller
         if (mb_strlen($title) < 3) {
             $errors[] = 'L\'intitulé du diplôme ou certificat est requis (min 3 caractères).';
         }
+        array_push($errors, ...self::checkFormat([
+            'Intitulé' => ['label', $title, 150],
+            'Établissement' => ['label', $institution, 150],
+        ]));
+        if ($year !== '' && !preg_match('/\A(19|20)[0-9]{2}\z/', $year)) {
+            $errors[] = 'Année invalide (4 chiffres).';
+        }
         if (!isset($files['cert_image']) || !is_array($files['cert_image']) || ($files['cert_image']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             $errors[] = 'Veuillez sélectionner une image (JPG, PNG ou WEBP) du certificat.';
         }
@@ -1155,14 +1299,17 @@ class AuthController extends Controller
         if (mb_strlen($fullName) < 3) {
             $errors[] = 'Le nom complet de la secrétaire est obligatoire.';
         }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 120) {
             $errors[] = 'Adresse email invalide.';
         }
-        if ($phone !== '' && !preg_match('/^[0-9]{8}$/', $phone)) {
-            $errors[] = 'Numéro de téléphone invalide (8 chiffres).';
+        if ($phone !== '' && !preg_match('/^[2-9][0-9]{7}$/', $phone)) {
+            $errors[] = 'Téléphone invalide (8 chiffres, commençant par 2 à 9).';
         }
-        if (strlen($password) < 8) {
-            $errors[] = 'Le mot de passe initial doit contenir au moins 8 caractères.';
+        array_push($errors, ...self::checkFormat([
+            'Nom complet' => ['name', $fullName, 120],
+        ]));
+        if (!self::isStrongPassword($password)) {
+            $errors[] = 'Le mot de passe initial doit contenir au moins 8 caractères, dont une majuscule, une minuscule et un chiffre.';
         }
         if (empty($errors) && $this->existsByEmailOrUsername($email, $username)) {
             $errors[] = 'Cet email ou nom d\'utilisateur est déjà utilisé.';
@@ -1191,17 +1338,22 @@ class AuthController extends Controller
         return ['success' => true, 'message' => "Secrétaire {$fullName} assignée à votre cabinet."];
     }
 
+    /**
+     * Retire l'accès au cabinet sans supprimer le compte : il redevient un compte patient
+     * et garde ses rendez-vous, ses commandes et son passeport médical.
+     */
     public function removeSecretaryByDoctor(int $doctorId, int $secretaryId): array
     {
         $stmt = $this->db->prepare(
-            "DELETE FROM users WHERE id = :sid AND role = 'secretary' AND employer_doctor_id = :did"
+            "UPDATE users SET role = 'user', employer_doctor_id = NULL
+             WHERE id = :sid AND role = 'secretary' AND employer_doctor_id = :did"
         );
         $stmt->execute([':sid' => $secretaryId, ':did' => $doctorId]);
         if ($stmt->rowCount() === 0) {
             return ['success' => false, 'errors' => ['Secrétaire introuvable dans votre cabinet.']];
         }
         $this->logHistory($doctorId, 'SECRETARY_REMOVE', "Retrait de la secrétaire #{$secretaryId}");
-        return ['success' => true, 'message' => 'Accès de la secrétaire révoqué.'];
+        return ['success' => true, 'message' => 'Accès au cabinet révoqué. La personne garde son compte patient.'];
     }
 
     /**

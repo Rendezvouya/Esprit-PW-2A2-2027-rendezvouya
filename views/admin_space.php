@@ -14,6 +14,7 @@ $products = $products ?? [];
 /** @var OrderModel[] $orders */
 $orders = $orders ?? [];
 $categories = $categories ?? [];
+$certificates = $certificates ?? [];
 /** Élément à modifier, d'après l'adresse (&edit_rdv=12) ; null pour une création. */
 $findEdited = static function (array $items, string $param): mixed {
     $id = (int) ($_GET[$param] ?? 0);
@@ -27,6 +28,8 @@ $findEdited = static function (array $items, string $param): mixed {
 $govs = $governorates ?? ['Tunis', 'Sfax', 'Sousse', 'Monastir', 'Ariana'];
 $activeTab = $activeTab ?? 'users';
 $search = $search ?? '';
+/** @var UserModel[] $doctorList Tous les médecins, même quand la liste des utilisateurs est filtrée */
+$doctorList = $doctorList ?? [];
 $roleFilter = $roleFilter ?? '';
 $errors = $errors ?? [];
 $old = $old ?? [];
@@ -74,6 +77,7 @@ $flashSuccess = $flashSuccess ?? '';
 <div class="admin-tabs">
     <a href="index.php?action=admin_space&tab=analytics" class="admin-tab <?= $activeTab === 'analytics' ? 'active' : '' ?>">Statistiques</a>
     <a href="index.php?action=admin_space&tab=users" class="admin-tab <?= $activeTab === 'users' ? 'active' : '' ?>">Utilisateurs &amp; Rôles</a>
+    <a href="index.php?action=admin_space&tab=certificates" class="admin-tab <?= $activeTab === 'certificates' ? 'active' : '' ?>">Diplômes (<?= count($certificates) ?>)</a>
     <a href="index.php?action=admin_space&tab=rdv" class="admin-tab <?= $activeTab === 'rdv' ? 'active' : '' ?>">Rendez-vous (<?= (int) $stats['appointments'] ?>)</a>
     <a href="index.php?action=admin_space&tab=clinics" class="admin-tab <?= $activeTab === 'clinics' ? 'active' : '' ?>">Cliniques &amp; Offres (<?= count($candidatures) ?>)</a>
     <a href="index.php?action=admin_space&tab=store" class="admin-tab <?= $activeTab === 'store' ? 'active' : '' ?>">Produits &amp; Commandes (<?= count($orders) ?>)</a>
@@ -83,6 +87,10 @@ $flashSuccess = $flashSuccess ?? '';
     <?php require __DIR__ . '/partials/analytics.php'; ?>
 
 <?php elseif ($activeTab === 'users'): ?>
+    <?php
+    $employers = array_filter($doctorList, static fn (UserModel $u): bool => $u->getRole() === 'doctor');
+    usort($employers, static fn (UserModel $a, UserModel $b): int => strcasecmp($a->getFullName(), $b->getFullName()));
+    ?>
     <!-- Formulaire Création Utilisateur -->
     <section class="admin-card mb-20">
         <div class="admin-card-header">
@@ -108,7 +116,7 @@ $flashSuccess = $flashSuccess ?? '';
             </div>
             <div class="form-group">
                 <label>Mot de passe (8+ car.) *</label>
-                <input type="password" name="password" required data-validate-minlen="8">
+                <input type="password" name="password" required data-validate-type="password">
                 <small class="field-error"></small>
             </div>
             <div class="form-group">
@@ -116,6 +124,7 @@ $flashSuccess = $flashSuccess ?? '';
                 <select name="role">
                     <option value="user">Patient (user)</option>
                     <option value="doctor">Médecin (doctor)</option>
+                    <option value="secretary">Secrétaire (secretary)</option>
                     <option value="clinic">Clinique (clinic)</option>
                     <option value="admin">Admin (admin)</option>
                 </select>
@@ -142,6 +151,15 @@ $flashSuccess = $flashSuccess ?? '';
             <div class="form-group">
                 <label>Tarif (TND)</label>
                 <input type="number" name="consultation_fee" step="0.5" min="0" value="70">
+            </div>
+            <div class="form-group">
+                <label for="new_employer">Cabinet (si Secrétaire)</label>
+                <select id="new_employer" name="employer_doctor_id">
+                    <option value="">— Aucun —</option>
+                    <?php foreach ($employers as $doc): ?>
+                        <option value="<?= $doc->getId() ?>"><?= $e($doc->getDisplayName()) ?> (<?= $e($doc->getSpecialty()) ?>)</option>
+                    <?php endforeach; ?>
+                </select>
             </div>
             <div class="form-group">
                 <button type="submit" class="btn btn-primary">Créer l'utilisateur</button>
@@ -179,6 +197,7 @@ $flashSuccess = $flashSuccess ?? '';
                 <select id="edit_role" name="role">
                     <option value="user">Patient (user)</option>
                     <option value="doctor">Médecin (doctor)</option>
+                    <option value="secretary">Secrétaire (secretary)</option>
                     <option value="clinic">Clinique (clinic)</option>
                     <option value="admin">Admin (admin)</option>
                 </select>
@@ -192,7 +211,7 @@ $flashSuccess = $flashSuccess ?? '';
             </div>
             <div class="form-group">
                 <label>Téléphone</label>
-                <input type="text" id="edit_phone" name="phone">
+                <input type="text" id="edit_phone" name="phone" data-validate-type="phone_optional">
             </div>
             <div class="form-group">
                 <label>Gouvernorat</label>
@@ -211,8 +230,17 @@ $flashSuccess = $flashSuccess ?? '';
                 <input type="number" id="edit_fee" name="consultation_fee" step="0.5" min="0">
             </div>
             <div class="form-group">
+                <label for="edit_employer">Cabinet (si Secrétaire)</label>
+                <select id="edit_employer" name="employer_doctor_id">
+                    <option value="">— Aucun —</option>
+                    <?php foreach ($employers as $doc): ?>
+                        <option value="<?= $doc->getId() ?>"><?= $e($doc->getDisplayName()) ?> (<?= $e($doc->getSpecialty()) ?>)</option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="form-group">
                 <label>Nouveau mot de passe (optionnel)</label>
-                <input type="password" name="new_password" placeholder="Laisser vide si inchangé">
+                <input type="password" name="new_password" data-validate-type="password" placeholder="Laisser vide si inchangé">
             </div>
             <div class="form-group">
                 <button type="submit" class="btn btn-primary">Enregistrer</button>
@@ -232,6 +260,7 @@ $flashSuccess = $flashSuccess ?? '';
                     <option value="">Tous les rôles</option>
                     <option value="admin" <?= $roleFilter === 'admin' ? 'selected' : '' ?>>Admin</option>
                     <option value="doctor" <?= $roleFilter === 'doctor' ? 'selected' : '' ?>>Médecin</option>
+                    <option value="secretary" <?= $roleFilter === 'secretary' ? 'selected' : '' ?>>Secrétaire</option>
                     <option value="clinic" <?= $roleFilter === 'clinic' ? 'selected' : '' ?>>Clinique</option>
                     <option value="user" <?= $roleFilter === 'user' ? 'selected' : '' ?>>Patient</option>
                 </select>
@@ -275,6 +304,7 @@ $flashSuccess = $flashSuccess ?? '';
                                         data-fullname="<?= $e($u->getFullName()) ?>"
                                         data-email="<?= $e($u->getEmail()) ?>"
                                         data-role="<?= $e($u->getRole()) ?>"
+                                        data-employer="<?= (int) $u->getEmployerDoctorId() ?: '' ?>"
                                         data-doctortitle="<?= $e($u->getDoctorTitle() ?: 'Dr.') ?>"
                                         data-phone="<?= $e($u->getPhone()) ?>"
                                         data-governorate="<?= $e($u->getGovernorate()) ?>"
@@ -298,6 +328,9 @@ $flashSuccess = $flashSuccess ?? '';
             </table>
         </div>
     </section>
+
+<?php elseif ($activeTab === 'certificates'): ?>
+    <?php require __DIR__ . '/partials/admin_certificates.php'; ?>
 
 <?php elseif ($activeTab === 'rdv'): ?>
     <section class="admin-card">

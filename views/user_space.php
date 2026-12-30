@@ -22,6 +22,7 @@ $reviewableIds = array_map(static fn (AppointmentModel $rdv): int => $rdv->getId
 
 $tabs = [
     'rdv'       => ['Mes rendez-vous', count($appointments), 'fa-calendar-check'],
+    'fiche'     => ['Ma fiche médicale', null, 'fa-notes-medical'],
     'commandes' => ['Mes commandes', count($orders), 'fa-basket-shopping'],
     'favoris'   => ['Mes favoris', count($favorites), 'fa-heart'],
     'questions' => ['Mes questions', count($myQuestions), 'fa-circle-question'],
@@ -365,7 +366,8 @@ $tabs = [
     <?php foreach ($tabs as $key => [$label, $count, $icon]): ?>
         <a href="index.php?action=user_space&tab=<?= $key ?>" <?= $key === $tab ? 'aria-current="page"' : '' ?>>
             <i class="fa-solid <?= $icon ?>" aria-hidden="true" style="margin-right:0.35rem;"></i>
-            <?= $e($label) ?> <span class="mono">(<?= $count ?>)</span>
+            <?= $e($label) ?><?php if ($count !== null): ?> <span class="mono">(<?= $count ?>)</span><?php endif; ?>
+
         </a>
     <?php endforeach; ?>
 </nav>
@@ -466,6 +468,69 @@ $tabs = [
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>
+    </section>
+
+<?php elseif ($tab === 'fiche'): ?>
+    <?php
+    // Après une erreur, on garde la saisie ; sinon les valeurs enregistrées
+    $ficheOld = ($old['form'] ?? '') === 'fiche' ? $old : [];
+    $fiche = [
+        'full_name'          => $ficheOld['full_name'] ?? $user->getFullName(),
+        'phone'              => $ficheOld['phone'] ?? $user->getPhone(),
+        'governorate'        => $ficheOld['governorate'] ?? $user->getGovernorate(),
+        'blood_group'        => $ficheOld['blood_group'] ?? $user->getBloodGroup(),
+        'allergies'          => $ficheOld['allergies'] ?? $user->getAllergies(),
+        'chronic_conditions' => $ficheOld['chronic_conditions'] ?? $user->getChronicConditions(),
+    ];
+    ?>
+    <section class="card mb-24">
+        <h2>Ma fiche médicale</h2>
+        <p class="muted">Vos coordonnées et vos informations de santé, enregistrées dans votre compte. Votre <a href="index.php?action=medical_passport">carte santé d'urgence (ICE)</a> se remplit séparément.</p>
+        <form method="POST" action="index.php?action=update_fiche" class="form-stack" data-validate="true" novalidate>
+            <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+            <input type="hidden" name="form" value="fiche">
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="fi_name">Nom complet *</label>
+                    <input type="text" id="fi_name" name="full_name" value="<?= $e($fiche['full_name']) ?>" required data-validate-minlen="3" data-validate-maxlen="120">
+                    <small class="field-error" aria-live="polite"></small>
+                </div>
+                <div class="form-group">
+                    <label for="fi_phone">Téléphone</label>
+                    <input type="tel" id="fi_phone" name="phone" value="<?= $e($fiche['phone']) ?>" placeholder="22345678" data-validate-type="phone_optional">
+                    <small class="field-error" aria-live="polite"></small>
+                </div>
+            </div>
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label for="fi_gov">Gouvernorat</label>
+                    <select id="fi_gov" name="governorate">
+                        <?php foreach ($governorates ?? [] as $gov): ?>
+                            <option value="<?= $e($gov) ?>" <?= $fiche['governorate'] === $gov ? 'selected' : '' ?>><?= $e($gov) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="fi_blood">Groupe sanguin</label>
+                    <select id="fi_blood" name="blood_group">
+                        <?php foreach ($bloodGroups ?? [''] as $group): ?>
+                            <option value="<?= $e($group) ?>" <?= $fiche['blood_group'] === $group ? 'selected' : '' ?>><?= $group === '' ? 'Non renseigné' : $e($group) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="fi_allergies">Allergies</label>
+                <textarea id="fi_allergies" name="allergies" rows="2" placeholder="Ex : Pénicilline, arachide" data-validate-maxlen="1000"><?= $e($fiche['allergies']) ?></textarea>
+                <small class="field-error" aria-live="polite"></small>
+            </div>
+            <div class="form-group">
+                <label for="fi_chronic">Maladies chroniques</label>
+                <textarea id="fi_chronic" name="chronic_conditions" rows="2" placeholder="Ex : Diabète, asthme" data-validate-maxlen="1000"><?= $e($fiche['chronic_conditions']) ?></textarea>
+                <small class="field-error" aria-live="polite"></small>
+            </div>
+            <button type="submit" class="btn btn-primary" style="align-self:flex-start;">Enregistrer ma fiche</button>
+        </form>
     </section>
 
 <?php elseif ($tab === 'commandes'): ?>

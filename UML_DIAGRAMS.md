@@ -211,6 +211,7 @@ classDiagram
         +deleteProduct(int $id) array
         +updateOrderStatus(int $id, string $status) array
         +updateCandidature(int $id, array $post) array
+        +updateCertificate(int $id, array $post) array
     }
 
     class UserModel {

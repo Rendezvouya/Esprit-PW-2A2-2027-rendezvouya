@@ -614,7 +614,7 @@ $statusLabels = [
                     </div>
                     <div class="form-group">
                         <label>Mot de passe initial (min. 8 car.) *</label>
-                        <input type="password" name="password" required data-validate-minlen="8">
+                        <input type="password" name="password" required data-validate-type="password">
                         <small class="field-error"></small>
                     </div>
                     <button type="submit" class="btn btn-outline btn-sm" style="align-self:flex-start;">Créer &amp; Assigner</button>

@@ -82,7 +82,7 @@ Projet Web 2627/
 │   ├── order_receipt.php         # Reçu A4 de commande avec QR code
 │   ├── secretary_space.php       # Espace secrétaire + Secrétaire IA (includes/secretary_ai.php)
 │   ├── assistant.php             # Chat IA & orientation symptômes
-│   ├── admin_space.php           # Console Back Office (statistiques, exports CSV et 4 onglets CRUD)
+│   ├── admin_space.php           # Console Back Office (statistiques, exports CSV et 5 onglets CRUD)
 │   ├── questions.php, question_show.php, question_form.php, admin_questions.php
 │   ├── pharmacies.php, facilities.php, my_facilities.php, admin_facilities.php
 │   ├── medications.php, medication_show.php, medication_form.php, admin_medications.php

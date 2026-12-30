@@ -346,7 +346,7 @@ $sessionMin = (int) ($sessionMinutes ?? 30);
                     </div>
                     <div class="form-group">
                         <label for="prof_new_pw">Nouveau mot de passe (min. 8 car.)</label>
-                        <input type="password" id="prof_new_pw" name="new_password" autocomplete="new-password" data-validate-minlen="8">
+                        <input type="password" id="prof_new_pw" name="new_password" autocomplete="new-password" data-validate-type="password">
                         <small class="field-error" aria-live="polite"></small>
                     </div>
                 </div>

@@ -31,8 +31,8 @@ $tokenValid = (bool) ($tokenValid ?? false);
                 <input type="hidden" name="token" value="<?= $e($token) ?>">
 
                 <div class="form-group">
-                    <label for="rp_password">Nouveau mot de passe * (min. 8 caractères)</label>
-                    <input type="password" id="rp_password" name="password" autocomplete="new-password" required data-validate-minlen="8">
+                    <label for="rp_password">Nouveau mot de passe * (min. 8 caractères, une majuscule, un chiffre)</label>
+                    <input type="password" id="rp_password" name="password" autocomplete="new-password" required data-validate-type="password">
                     <small class="field-error" aria-live="polite"></small>
                 </div>
 

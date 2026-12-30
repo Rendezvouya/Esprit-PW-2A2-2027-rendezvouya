@@ -2119,6 +2119,10 @@ class FrontController extends Controller
         if (mb_strlen($ordonnance) < 3) {
             $errors[] = 'Le contenu de l\'ordonnance est requis (min 3 caractères).';
         }
+        array_push($errors, ...self::checkFormat([
+            'Diagnostic' => ['text', $diagnosis],
+            'Ordonnance' => ['text', $ordonnance],
+        ]));
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
         }

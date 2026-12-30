@@ -684,3 +684,33 @@ JOIN (
   ) names GROUP BY label HAVING COUNT(*) = 1
 ) owners ON owners.label = o.clinic_name
 SET o.owner_id = owners.id;
+
+-- ============================================================================
+-- [MODULE COMPLEMENTS] Spécialités sans médecin et limite de connexion, importable seul
+-- sur une base existante (voir config/auto_seed.php).
+-- login_attempts reste la dernière table : sa présence indique que cette partie est importée.
+-- ============================================================================
+-- Un médecin fictif pour chaque spécialité du catalogue qui n'en avait pas.
+-- Les identifiants 28 à 190 sont réservés à database_doctors_seed.sql.
+ALTER TABLE `users` AUTO_INCREMENT = 191;
+INSERT IGNORE INTO `users` (`username`, `email`, `password`, `role`, `doctor_title`, `full_name`, `phone`, `governorate`, `address`, `latitude`, `longitude`, `specialty`, `cnam_mode`, `consultation_fee`, `bio`) VALUES
+('dr_rania_mansouri', 'rania.mansouri@rendezvouya.tn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'doctor', 'Dr.', 'Rania Mansouri', '70001000', 'Tunis', 'Avenue Habib Bourguiba, Tunis', 36.8001, 10.1857, 'Dentiste', 'Conventionné CNAM', 80.00, 'Soins dentaires, détartrage et prothèses.'),
+('dr_sami_belhadj', 'sami.belhadj@rendezvouya.tn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'doctor', 'Dr.', 'Sami Belhadj', '70001100', 'Ariana', 'Avenue de la Liberté, Ariana', 36.8601, 10.1934, 'Pneumologie', 'Conventionné CNAM', 80.00, 'Asthme, toux chronique et troubles du sommeil.'),
+('dr_anis_hammami', 'anis.hammami@rendezvouya.tn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'doctor', 'Dr.', 'Anis Hammami', '70001200', 'Sfax', 'Route de l''Aéroport, Sfax', 34.7331, 10.748, 'Urologie', 'Conventionné CNAM', 80.00, 'Voies urinaires, calculs et prostate.'),
+('dr_olfa_chebbi', 'olfa.chebbi@rendezvouya.tn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'doctor', 'Dr.', 'Olfa Chebbi', '70001300', 'Sousse', 'Avenue Léopold Senghor, Sousse', 35.8322, 10.6295, 'Rhumatologie', 'Conventionné CNAM', 80.00, 'Arthrose, polyarthrite et douleurs du dos.'),
+('dr_walid_dridi', 'walid.dridi@rendezvouya.tn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'doctor', 'Pr.', 'Walid Dridi', '70001400', 'Monastir', 'Avenue de l''Environnement, Monastir', 35.7643, 10.8113, 'Néphrologie', 'Conventionné CNAM', 80.00, 'Maladies rénales et suivi de dialyse.'),
+('dr_hela_saidi', 'hela.saidi@rendezvouya.tn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'doctor', 'Dr.', 'Hela Saidi', '70001500', 'Ben Arous', 'Avenue de France, Ben Arous', 36.7531, 10.2189, 'Radiologie', 'Conventionné CNAM', 80.00, 'Échographie, scanner et IRM.'),
+('dr_nizar_ayari', 'nizar.ayari@rendezvouya.tn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'doctor', 'Dr.', 'Nizar Ayari', '70001600', 'Nabeul', 'Avenue Habib Thameur, Nabeul', 36.4561, 10.7376, 'Kinésithérapie', 'Conventionné CNAM', 80.00, 'Rééducation après fracture ou opération.'),
+('dr_mariem_jlassi', 'mariem.jlassi@rendezvouya.tn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'doctor', 'Dr.', 'Mariem Jlassi', '70001700', 'Tunis', 'Rue du Lac Biwa, Les Berges du Lac, Tunis', 36.8325, 10.233, 'Nutrition', 'Conventionné CNAM', 80.00, 'Surpoids, diabète et équilibre alimentaire.'),
+('dr_tarek_bouzid', 'tarek.bouzid@rendezvouya.tn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'doctor', 'Pr.', 'Tarek Bouzid', '70001800', 'Bizerte', 'Rue de Palestine, Bizerte', 37.2746, 9.8739, 'Chirurgie Générale', 'Conventionné CNAM', 50.00, 'Hernies, vésicule et suivi opératoire.'),
+('dr_leila_romdhane', 'leila.romdhane@rendezvouya.tn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'doctor', 'Pr.', 'Leila Romdhane', '70001900', 'Tunis', 'Boulevard du 9 Avril, Tunis', 36.801, 10.161, 'Oncologie', 'Conventionné CNAM', 80.00, 'Dépistage et suivi des traitements.'),
+('dr_yasmine_karoui', 'yasmine.karoui@rendezvouya.tn', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'doctor', 'Dr.', 'Yasmine Karoui', '70002000', 'Manouba', 'Avenue Habib Bourguiba, La Manouba', 36.808, 10.0972, 'Allergologie', 'Conventionné CNAM', 80.00, 'Allergies respiratoires, alimentaires et cutanées.');
+
+-- Échecs de connexion récents : 5 en 15 minutes au maximum (AuthController::login)
+CREATE TABLE IF NOT EXISTS `login_attempts` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `attempt_key` CHAR(64) NOT NULL,
+  `attempted_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_attempt_key` (`attempt_key`, `attempted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

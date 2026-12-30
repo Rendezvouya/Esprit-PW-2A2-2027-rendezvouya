@@ -97,14 +97,14 @@ $govs = $governorates ?? ['Tunis', 'Ariana', 'Sousse', 'Sfax'];
 
             <div class="form-row-2">
                 <div class="form-group">
-                    <label for="reg_password">Mot de passe * (min. 8 caractères)</label>
+                    <label for="reg_password">Mot de passe * (min. 8 caractères, une majuscule, un chiffre)</label>
                     <input
                         type="password"
                         id="reg_password"
                         name="password"
                         autocomplete="new-password"
                         required
-                        data-validate-minlen="8"
+                        data-validate-type="password"
                     >
                     <small class="field-error" aria-live="polite"></small>
                 </div>

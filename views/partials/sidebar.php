@@ -6,6 +6,7 @@ $adminName = htmlspecialchars((string) ($_SESSION['full_name'] ?? ($_SESSION['us
 $adminLinks = [
     'analytics'   => ['admin_space&tab=analytics', 'fa-chart-pie', 'Statistiques & exports'],
     'users'       => ['admin_space&tab=users', 'fa-users-gear', 'Utilisateurs'],
+    'certificates' => ['admin_space&tab=certificates', 'fa-graduation-cap', 'Diplômes des médecins'],
     'rdv'         => ['admin_space&tab=rdv', 'fa-calendar-check', 'Rendez-vous'],
     'questions'   => ['admin_questions', 'fa-comments', 'Questions'],
     'reviews'     => ['admin_reviews', 'fa-star', 'Avis patients'],

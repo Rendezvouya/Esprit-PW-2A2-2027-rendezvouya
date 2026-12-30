@@ -98,6 +98,13 @@ class AdminController extends Controller
 
         $categories = $this->db->query('SELECT * FROM product_categories ORDER BY id ASC')->fetchAll();
 
+        $certificates = $this->db->query(
+            "SELECT c.*, TRIM(CONCAT(d.doctor_title, ' ', d.full_name)) AS doctor_name
+             FROM doctor_certificates c
+             JOIN users d ON c.doctor_id = d.id
+             ORDER BY c.id DESC"
+        )->fetchAll();
+
         $analytics = $this->getAnalytics();
 
         return [
@@ -112,12 +119,14 @@ class AdminController extends Controller
                 'orders'        => count($orders),
             ],
             'users'        => $users,
+            'doctorList'   => $search === '' && $roleFilter === '' ? $users : $this->auth->getAllUsers('', 'doctor'),
             'appointments' => $appointments,
             'offers'       => $offers,
             'candidatures' => $candidatures,
             'products'     => $products,
             'orders'       => $orders,
             'categories'   => $categories,
+            'certificates' => $certificates,
         ];
     }
 
@@ -367,6 +376,33 @@ class AdminController extends Controller
              WHERE id = :id'
         )->execute($values + [':id' => $id]);
         return ['success' => true, 'message' => "Candidature #{$id} modifiée."];
+    }
+
+    public function updateCertificate(int $id, array $post): array
+    {
+        $this->auth->requireRole('admin');
+        $title = trim((string) ($post['cert_title'] ?? ''));
+        $institution = trim((string) ($post['cert_institution'] ?? ''));
+        $year = trim((string) ($post['cert_year'] ?? ''));
+
+        if (mb_strlen($title) < 3 || mb_strlen($title) > 150 || mb_strlen($institution) > 150) {
+            return ['success' => false, 'errors' => ['Intitulé (3 à 150 caractères) ou établissement (150 maximum) invalide.']];
+        }
+        if ($errors = self::checkFormat(['Intitulé' => ['label', $title], 'Établissement' => ['label', $institution]])) {
+            return ['success' => false, 'errors' => $errors];
+        }
+        if ($year !== '' && !preg_match('/\A(19|20)[0-9]{2}\z/', $year)) {
+            return ['success' => false, 'errors' => ['Année invalide (4 chiffres).']];
+        }
+        $find = $this->db->prepare('SELECT id FROM doctor_certificates WHERE id = :id');
+        $find->execute([':id' => $id]);
+        if ($find->fetchColumn() === false) {
+            return ['success' => false, 'errors' => ['Diplôme introuvable.']];
+        }
+
+        $this->db->prepare('UPDATE doctor_certificates SET title = :title, institution = :inst, year_obtained = :yr WHERE id = :id')
+            ->execute([':title' => $title, ':inst' => $institution, ':yr' => $year, ':id' => $id]);
+        return ['success' => true, 'message' => "Diplôme « {$title} » modifié."];
     }
 
     public function createProduct(array $post): array

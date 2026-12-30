@@ -6,6 +6,7 @@ $flashSuccess = $flashSuccess ?? '';
 $registered = isset($_GET['registered']);
 $timeout = isset($_GET['timeout']);
 $loggedOut = isset($_GET['logout']);
+$accountChanged = isset($_GET['changed']);
 ?>
 <section class="auth-wrapper">
     <div class="card">
@@ -23,6 +24,9 @@ $loggedOut = isset($_GET['logout']);
         <?php endif; ?>
         <?php if ($timeout): ?>
             <div class="alert alert-warning">Votre session a expiré après 30 minutes d'inactivité.</div>
+        <?php endif; ?>
+        <?php if ($accountChanged): ?>
+            <div class="alert alert-warning">Votre compte a été modifié (mot de passe ou rôle). Reconnectez-vous.</div>
         <?php endif; ?>
         <?php if ($loggedOut): ?>
             <div class="alert alert-info">Vous avez été déconnecté(e).</div>
