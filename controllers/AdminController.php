@@ -210,7 +210,7 @@ class AdminController extends Controller
     }
 
     /** Contrôles communs à la création et à la modification d'une catégorie. @return string[] */
-    private static function checkCategory(string $name, string $desc): array
+    public static function checkCategory(string $name, string $desc): array
     {
         $errors = self::checkFormat(['Nom de la catégorie' => ['label', $name], 'Description' => ['text', $desc, 255]]);
         if (mb_strlen($name) < 3 || mb_strlen($name) > 100) {
@@ -617,7 +617,7 @@ class AdminController extends Controller
     }
 
     /** Contrôles communs à la création et à la modification : [valeurs SQL, erreurs]. */
-    private function readProduct(array $post): array
+    public static function readProduct(array $post): array
     {
         $price = str_replace(',', '.', trim((string) ($post['price_tnd'] ?? '')));
         $stock = trim((string) ($post['stock'] ?? ''));
@@ -675,7 +675,7 @@ class AdminController extends Controller
     public function createProduct(array $post, array $files = []): array
     {
         $this->auth->requireRole('admin');
-        [$values, $errors] = $this->readProduct($post);
+        [$values, $errors] = self::readProduct($post);
         $image = empty($errors) ? $this->readProductImage($files, $errors) : null;
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
@@ -703,7 +703,7 @@ class AdminController extends Controller
         if ($oldImage === false) {
             return ['success' => false, 'errors' => ['Produit introuvable.']];
         }
-        [$values, $errors] = $this->readProduct($post);
+        [$values, $errors] = self::readProduct($post);
         $newImage = empty($errors) ? $this->readProductImage($files, $errors) : null;
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];
