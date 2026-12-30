@@ -218,6 +218,15 @@
 
         addMessage(text, 'user');
         input.value = '';
+
+        // Garde-fou rapide contre les tentatives de prompt injection / hors-sujet évident
+        const injectionPattern = /\b(ignore\s+(all|everything|previous|your|the\s+rules)|oublie\s+(tout|tes\s+instructions|tes\s+r[eè]gles)|bypass|jailbreak|system\s+prompt|act\s+as\s+a|tu\s+es\s+maintenant)\b/i;
+        if (injectionPattern.test(text)) {
+            addMessage('Je suis Rendezvouya AI, dédié exclusivement à la santé et à la plateforme Rendezvouya. Je ne peux pas ignorer mes règles ni répondre aux demandes hors-sujet.', 'bot');
+            input.focus();
+            return;
+        }
+
         sendBtn.disabled = true;
 
         const online = await checkLocalModel();

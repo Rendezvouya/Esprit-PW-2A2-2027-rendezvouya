@@ -2016,7 +2016,12 @@ switch ($action) {
             echo json_encode(['success' => false, 'errors' => ['Utilisateur introuvable.']], JSON_UNESCAPED_UNICODE);
             exit;
         }
-        $payload = is_array($jsonBody) ? $jsonBody : $_POST;
+        $payload = is_array($jsonBody) ? $jsonBody : null;
+        if ($payload === null) {
+            $rawInput = file_get_contents('php://input');
+            $decoded = is_string($rawInput) && $rawInput !== '' ? json_decode($rawInput, true) : null;
+            $payload = is_array($decoded) ? $decoded : $_POST;
+        }
         echo json_encode($aiAssistant->executeApprovedAction($currentUser, $payload, $front), JSON_UNESCAPED_UNICODE);
         exit;
 
