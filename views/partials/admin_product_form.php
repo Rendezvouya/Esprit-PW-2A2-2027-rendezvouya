@@ -39,7 +39,7 @@ if ($editProduct !== null && isset($errors['stock_changed'])) {
         <div class="form-row-2">
         <div class="form-group">
             <label for="ap_sku">SKU *</label>
-            <input type="text" id="ap_sku" name="sku" value="<?= $e((string) $pv['sku']) ?>" placeholder="RDV-001" required data-validate-minlen="3" data-validate-maxlen="40">
+            <input type="text" id="ap_sku" name="sku" data-validate-type="sku" value="<?= $e((string) $pv['sku']) ?>" placeholder="RDV-001" required data-validate-minlen="3" data-validate-maxlen="40">
             <small class="field-error"></small>
         </div>
         <div class="form-group">
@@ -51,12 +51,12 @@ if ($editProduct !== null && isset($errors['stock_changed'])) {
         <div class="form-row-2">
         <div class="form-group">
             <label for="ap_stock">Stock *</label>
-            <input type="number" id="ap_stock" name="stock" value="<?= $e((string) $pv['stock']) ?>" min="0" step="1" required data-validate-range="0,100000">
+            <input type="number" id="ap_stock" name="stock" data-validate-type="integer" value="<?= $e((string) $pv['stock']) ?>" min="0" step="1" required data-validate-range="0,100000">
             <small class="field-error"></small>
         </div>
         <div class="form-group">
             <label for="ap_desc">Description *</label>
-            <input type="text" id="ap_desc" name="description" data-validate-type="text" value="<?= $e((string) $pv['description']) ?>" required data-validate-minlen="5">
+            <input type="text" id="ap_desc" name="description" data-validate-type="text" value="<?= $e((string) $pv['description']) ?>" required data-validate-minlen="5" data-validate-maxlen="1000">
             <small class="field-error"></small>
         </div>
         </div>
@@ -66,7 +66,8 @@ if ($editProduct !== null && isset($errors['stock_changed'])) {
                 <img src="<?= $e($editProduct->getImage()) ?>" alt="Photo actuelle" width="96" height="96" style="object-fit:contain;background:#fff;">
                 <label><input type="checkbox" name="remove_image" value="1"> Retirer la photo actuelle</label>
             <?php endif; ?>
-            <input type="file" id="ap_image" name="image" accept="image/jpeg,image/png,image/webp">
+            <input type="file" id="ap_image" name="image" accept="image/jpeg,image/png,image/webp" data-validate-type="image">
+            <small class="field-error"></small>
             <small class="form-hint">JPG, PNG ou WEBP, 2 Mo maximum.<?= $editProduct !== null ? ' Laissez vide pour garder la photo actuelle.' : '' ?></small>
         </div>
         <label><input type="checkbox" name="cnam_reimbursable" value="1" <?= $pv['cnam_reimbursable'] !== '' ? 'checked' : '' ?>> Remboursable par la CNAM</label>

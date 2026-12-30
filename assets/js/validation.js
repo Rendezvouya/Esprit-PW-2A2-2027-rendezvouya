@@ -124,6 +124,27 @@ document.addEventListener('DOMContentLoaded', () => {
             return false;
         }
 
+        // Produit : mêmes règles que AdminController::readProduct() et handleImageUpload()
+        if (vType === 'sku' && val !== '' && !/^[A-Za-z0-9-]+$/.test(val)) {
+            setFieldError(input, 'Lettres sans accent, chiffres et tirets uniquement.');
+            return false;
+        }
+        if (vType === 'integer' && val !== '' && !/^[0-9]+$/.test(val)) {
+            setFieldError(input, 'Écrivez un nombre entier, sans virgule.');
+            return false;
+        }
+        if (vType === 'image' && input.files.length > 0) {
+            const [file] = input.files;
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                setFieldError(input, 'Choisissez une image JPG, PNG ou WEBP.');
+                return false;
+            }
+            if (file.size > 2 * 1024 * 1024) {
+                setFieldError(input, 'Cette image dépasse 2 Mo.');
+                return false;
+            }
+        }
+
         const minLen = Number(input.dataset.validateMinlen || 0);
         if (minLen > 0 && val !== '' && val.length < minLen) {
             setFieldError(input, `Minimum ${minLen} caractères requis.`);

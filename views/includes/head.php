@@ -14,7 +14,7 @@ $basePath = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..700&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="<?= $basePath ?>/assets/css/style.css?v=16">
+    <link rel="stylesheet" href="<?= $basePath ?>/assets/css/style.css?v=17">
     <link rel="stylesheet" href="<?= $basePath ?>/assets/css/modules.css?v=5">
     <link rel="stylesheet" href="<?= $basePath ?>/assets/css/accessibility.css?v=1">
     <?php if (!empty($turnstileSiteKey)): ?>

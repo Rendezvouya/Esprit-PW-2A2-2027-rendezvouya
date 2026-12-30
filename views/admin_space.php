@@ -631,16 +631,18 @@ $flashSuccess = $flashSuccess ?? '';
     <div class="grid-2 mb-20">
         <section class="admin-card">
             <div class="admin-card-header"><h2>Nouvelle catégorie</h2></div>
+            <?php $oldCategory = ($old['form'] ?? '') === 'admin_category' ? $old : []; ?>
             <form method="POST" action="index.php?action=admin_category_create" class="form-stack" data-validate="true" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
+                <input type="hidden" name="form" value="admin_category">
                 <div class="form-group">
-                    <label>Nom de la catégorie *</label>
-                    <input type="text" name="name" required data-validate-type="label" data-validate-minlen="3">
+                    <label for="ac_name">Nom de la catégorie *</label>
+                    <input type="text" id="ac_name" name="name" value="<?= $e($oldCategory['name'] ?? '') ?>" required data-validate-type="label" data-validate-minlen="3" data-validate-maxlen="100">
                     <small class="field-error"></small>
                 </div>
                 <div class="form-group">
-                    <label>Description</label>
-                    <input type="text" name="description" data-validate-type="text" data-validate-maxlen="255">
+                    <label for="ac_desc">Description</label>
+                    <input type="text" id="ac_desc" name="description" value="<?= $e($oldCategory['description'] ?? '') ?>" data-validate-type="text" data-validate-maxlen="255">
                     <small class="field-error"></small>
                 </div>
                 <button type="submit" class="btn btn-primary">Ajouter la catégorie</button>
@@ -665,11 +667,17 @@ $flashSuccess = $flashSuccess ?? '';
                     <?php foreach ($categories as $cat): ?>
                         <tr>
                             <td data-label="Catégorie">
-                                <form method="POST" action="index.php?action=admin_category_update" class="inline-form" style="flex-wrap:wrap;width:100%;">
+                                <form method="POST" action="index.php?action=admin_category_update" class="inline-form" style="flex-wrap:wrap;align-items:flex-start;width:100%;" data-validate="true" novalidate>
                                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                     <input type="hidden" name="category_id" value="<?= $cat->getId() ?>">
-                                    <input type="text" name="name" value="<?= $e($cat->getName()) ?>" required minlength="3" maxlength="100" aria-label="Nom de la catégorie" style="flex:1 1 180px;">
-                                    <input type="text" name="description" value="<?= $e($cat->getDescription()) ?>" maxlength="255" aria-label="Description de la catégorie" style="flex:2 1 260px;">
+                                    <div class="form-group" style="flex:1 1 180px;margin:0;">
+                                        <input type="text" name="name" value="<?= $e($cat->getName()) ?>" required data-validate-type="label" data-validate-minlen="3" data-validate-maxlen="100" aria-label="Nom de la catégorie">
+                                        <small class="field-error"></small>
+                                    </div>
+                                    <div class="form-group" style="flex:2 1 260px;margin:0;">
+                                        <input type="text" name="description" value="<?= $e($cat->getDescription()) ?>" data-validate-type="text" data-validate-maxlen="255" aria-label="Description de la catégorie">
+                                        <small class="field-error"></small>
+                                    </div>
                                     <button type="submit" class="btn btn-outline btn-sm">Modifier</button>
                                 </form>
                             </td>
