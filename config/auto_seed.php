@@ -13,8 +13,9 @@ declare(strict_types=1);
  * 5. Base sans `owner_id`           -> importe à partir de la partie MODULE OFFRES
  * 6. Base sans `login_attempts`     -> importe à partir de la partie MODULE COMPLEMENTS
  * 7. Base sans `products.image`     -> importe à partir de la partie MODULE PHOTOS PRODUITS
- * 8. Base sans `blood_registrations` -> importe seulement la partie MODULE DON DU SANG
- * 9. Base à jour                    -> ne fait rien
+ * 8. Base sans `blood_registrations` -> importe à partir de la partie MODULE DON DU SANG
+ * 9. Base sans `orders.paid_at`     -> importe seulement la partie MODULE COMMANDES
+ * 10. Base à jour                   -> ne fait rien
  */
 require_once __DIR__ . '/database.php';
 
@@ -25,6 +26,7 @@ const OFFERS_MARKER = '-- [MODULE OFFRES]';
 const EXTRAS_MARKER = '-- [MODULE COMPLEMENTS]';
 const PHOTOS_MARKER = '-- [MODULE PHOTOS PRODUITS]';
 const BLOOD_MARKER = '-- [MODULE DON DU SANG]';
+const ORDERS_MARKER = '-- [MODULE COMMANDES]';
 
 try {
     $pdo = Database::getConnexion();
@@ -65,6 +67,9 @@ try {
     } elseif (!$hasTable('blood_registrations')) {
         echo "[auto_seed] Base existante : ajout du module don du sang...\n";
         $scripts = [(string) strstr($schema, BLOOD_MARKER)];
+    } elseif (!$pdo->query("SHOW COLUMNS FROM orders LIKE 'paid_at'")->fetchColumn()) {
+        echo "[auto_seed] Base existante : ajout du code de retrait et du paiement Flouci...\n";
+        $scripts = [(string) strstr($schema, ORDERS_MARKER)];
     } else {
         $fixDemoTexts();
         echo "[auto_seed] Base déjà à jour.\n";
@@ -80,7 +85,7 @@ try {
         $pdo->exec($sql);
     }
 
-    if (!$hasTable('blood_registrations')) { // dernière table de database.sql
+    if (!$pdo->query("SHOW COLUMNS FROM orders LIKE 'paid_at'")->fetchColumn()) { // dernière partie de database.sql
         throw new RuntimeException('import incomplet, vérifiez database.sql');
     }
     $fixDemoTexts();

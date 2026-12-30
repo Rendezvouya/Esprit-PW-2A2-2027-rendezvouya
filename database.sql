@@ -775,3 +775,25 @@ INSERT IGNORE INTO `blood_registrations` (`drive_id`, `code`, `full_name`, `phon
 (2, 'DEMO2348', 'Walid Mejri', '24444555', '1979-11-05', 'O-'),
 (2, 'DEMO2349', 'Rim Baccouche', '53555666', '1992-07-17', 'Inconnu'),
 (4, 'DEMO2352', 'Oussama Ferjani', '29666777', '2001-03-08', 'AB+');
+
+-- ============================================================================
+-- [MODULE COMMANDES] Code de retrait, expiration, date de paiement et paiement Flouci, importable seul
+-- sur une base existante (voir config/auto_seed.php). Doit rester la dernière partie du fichier :
+-- la colonne orders.paid_at indique que tout est importé.
+-- ============================================================================
+ALTER TABLE `orders`
+  MODIFY `payment_method` ENUM('card', 'edinar', 'cash_on_delivery', 'pickup', 'flouci') NOT NULL DEFAULT 'card',
+  MODIFY `status` ENUM('paid', 'pending', 'shipped', 'cancelled', 'completed') NOT NULL DEFAULT 'pending',
+  ADD COLUMN `pickup_facility_id` INT UNSIGNED NULL DEFAULT NULL AFTER `delivery_address`,
+  ADD COLUMN `pickup_code` CHAR(6) NOT NULL DEFAULT '' AFTER `pickup_facility_id`,
+  ADD COLUMN `payment_id` VARCHAR(64) NOT NULL DEFAULT '' AFTER `payment_method`,
+  ADD COLUMN `payment_url` VARCHAR(255) NOT NULL DEFAULT '' AFTER `payment_id`,
+  ADD COLUMN `expires_at` DATETIME NULL DEFAULT NULL,
+  ADD COLUMN `paid_at` DATETIME NULL DEFAULT NULL,
+  ADD KEY `idx_orders_expiry` (`status`, `expires_at`),
+  ADD CONSTRAINT `fk_orders_pickup` FOREIGN KEY (`pickup_facility_id`) REFERENCES `facilities` (`id`) ON DELETE SET NULL;
+
+UPDATE `orders` SET `paid_at` = `created_at` WHERE `payment_method` IN ('card', 'edinar') OR `status` = 'paid';
+-- Les retraits déjà en attente reçoivent aussi un code et 48 h
+UPDATE `orders` SET `pickup_code` = LPAD(FLOOR(RAND() * 1000000), 6, '0'), `expires_at` = NOW() + INTERVAL 48 HOUR
+WHERE `payment_method` = 'pickup' AND `status` = 'pending';

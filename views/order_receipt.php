@@ -1,15 +1,14 @@
 <?php
 $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8');
 /** @var OrderModel $order */
-/** @var array $lines Lignes d'order_items, vide pour une ancienne commande */
+/** @var OrderLineModel[] $lines Vide pour une ancienne commande */
 /** @var string $verifyUrl */
 $isPickup = $order->getPaymentMethod() === 'pickup';
-$isPaid   = in_array($order->getPaymentMethod(), ['card', 'edinar'], true);
 [$statusLabel, $statusClass] = FrontController::ORDER_STATUSES[$order->getStatus()];
 
 $subtotal = 0.0;
 foreach ($lines as $line) {
-    $subtotal += (float) $line['unit_price'] * (int) $line['quantity'];
+    $subtotal += $line->getTotal();
 }
 $delivery = round($order->getTotalTnd() - $subtotal, 2); // Montant figé à la commande, pas recalculé avec le tarif actuel
 ?>
@@ -41,7 +40,7 @@ $delivery = round($order->getTotalTnd() - $subtotal, 2); // Montant figé à la 
             </div>
         </div>
         <div class="cs-ref">
-            <span>Facture</span>
+            <span><?= $order->getPaidAt() !== '' && $order->getStatus() !== 'cancelled' ? 'Facture' : 'Commande' ?></span>
             <strong class="mono"><?= $order->getReference() ?></strong>
             <span class="badge <?= $statusClass ?>"><?= $e($statusLabel) ?></span>
         </div>
@@ -84,12 +83,12 @@ $delivery = round($order->getTotalTnd() - $subtotal, 2); // Montant figé à la 
                     <?php foreach ($lines as $line): ?>
                         <tr>
                             <th scope="row">
-                                <?= $e($line['product_name']) ?>
-                                <?php if ($line['sku'] !== null): ?><small class="mono"><?= $e($line['sku']) ?></small><?php endif; ?>
+                                <?= $e($line->getProductName()) ?>
+                                <?php if ($line->getSku() !== ''): ?><small class="mono"><?= $e($line->getSku()) ?></small><?php endif; ?>
                             </th>
-                            <td><?= (int) $line['quantity'] ?></td>
-                            <td><?= FrontController::formatTnd((float) $line['unit_price']) ?></td>
-                            <td><?= FrontController::formatTnd((float) $line['unit_price'] * (int) $line['quantity']) ?></td>
+                            <td><?= $line->getQuantity() ?></td>
+                            <td><?= FrontController::formatTnd($line->getUnitPrice()) ?></td>
+                            <td><?= FrontController::formatTnd($line->getTotal()) ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -107,7 +106,7 @@ $delivery = round($order->getTotalTnd() - $subtotal, 2); // Montant figé à la 
                         <tr><th scope="row">Sous-total</th><td><?= FrontController::formatTnd($subtotal) ?></td></tr>
                         <tr><th scope="row"><?= $isPickup ? 'Retrait en pharmacie' : 'Livraison' ?></th><td><?= $delivery > 0 ? FrontController::formatTnd($delivery) : 'Offerte' ?></td></tr>
                     <?php endif; ?>
-                    <tr class="cs-total"><th scope="row"><?= $isPaid ? 'Total payé (simulation)' : ($isPickup ? 'Total à régler au retrait' : 'Total à régler à la livraison') ?></th><td><?= FrontController::formatTnd($order->getTotalTnd()) ?></td></tr>
+                    <tr class="cs-total"><th scope="row"><?= $e($order->getTotalLabel()) ?></th><td><?= FrontController::formatTnd($order->getTotalTnd()) ?></td></tr>
                 </tbody>
             </table>
         </div>

@@ -10,6 +10,7 @@ require_once __DIR__ . '/../models/CandidatureModel.php';
 require_once __DIR__ . '/../models/ProductCategoryModel.php';
 require_once __DIR__ . '/../models/ProductModel.php';
 require_once __DIR__ . '/../models/OrderModel.php';
+require_once __DIR__ . '/../models/OrderLineModel.php';
 require_once __DIR__ . '/Controller.php';
 require_once __DIR__ . '/AuthController.php';
 
@@ -1405,18 +1406,19 @@ class FrontController extends Controller
     /**
      * Lignes du reçu, au prix payé (orders 1 -- N order_items N -- 0..1 products).
      * Vide pour une commande passée avant la table order_items : le reçu affiche alors items_summary.
+     * @return OrderLineModel[]
      */
     public function getOrderLines(int $orderId): array
     {
         $stmt = $this->db->prepare(
-            'SELECT i.product_name, i.unit_price, i.quantity, p.sku
+            'SELECT i.*, p.sku
              FROM order_items i
              LEFT JOIN products p ON p.id = i.product_id
              WHERE i.order_id = :id
              ORDER BY i.id ASC'
         );
         $stmt->execute([':id' => $orderId]);
-        return $stmt->fetchAll();
+        return array_map(static fn (array $row): OrderLineModel => OrderLineModel::fromArray($row), $stmt->fetchAll());
     }
 
     /**

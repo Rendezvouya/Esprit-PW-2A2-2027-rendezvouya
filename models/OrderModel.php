@@ -20,6 +20,12 @@ class OrderModel
     private string $status = 'paid';
     private string $itemsSummary = '';
     private string $createdAt = '';
+    private ?int $pickupFacilityId = null;
+    private string $pickupCode = '';
+    private string $paymentId = '';
+    private string $paymentUrl = '';
+    private string $expiresAt = '';
+    private string $paidAt = '';
 
     public function getId(): int { return $this->id; }
     public function setId(int $id): void { $this->id = $id; }
@@ -64,6 +70,69 @@ class OrderModel
     public static function formatReference(int $id): string { return sprintf('CMD-%06d', $id); }
     public function getReference(): string { return self::formatReference($this->id); }
 
+    /** Pharmacie choisie pour le retrait (table facilities), null pour une livraison. */
+    public function getPickupFacilityId(): ?int { return $this->pickupFacilityId; }
+    public function setPickupFacilityId(?int $pickupFacilityId): void { $this->pickupFacilityId = $pickupFacilityId; }
+
+    public function getPickupCode(): string { return $this->pickupCode; }
+    public function setPickupCode(string $pickupCode): void { $this->pickupCode = $pickupCode; }
+
+    public function getPaymentId(): string { return $this->paymentId; }
+    public function setPaymentId(string $paymentId): void { $this->paymentId = $paymentId; }
+
+    public function getPaymentUrl(): string { return $this->paymentUrl; }
+    public function setPaymentUrl(string $paymentUrl): void { $this->paymentUrl = $paymentUrl; }
+
+    /** Date limite d'une commande en attente, vide si elle n'expire pas. */
+    public function getExpiresAt(): string { return $this->expiresAt; }
+    public function setExpiresAt(string $expiresAt): void { $this->expiresAt = $expiresAt; }
+
+    /** Date du paiement, vide si la commande n'est pas payée. */
+    public function getPaidAt(): string { return $this->paidAt; }
+    public function setPaidAt(string $paidAt): void { $this->paidAt = $paidAt; }
+
+    /**
+     * Règle métier : statuts que l'admin peut choisir ensuite. Une commande terminée ou annulée ne change plus.
+     * Un retrait se termine avec le code du client, un paiement Flouci avec la réponse de Flouci.
+     * @return string[]
+     */
+    public function nextStatuses(): array
+    {
+        return match ($this->status) {
+            'pending' => $this->paymentMethod === 'cash_on_delivery' ? ['shipped', 'cancelled'] : ['cancelled'],
+            'paid'    => $this->paymentMethod === 'pickup' ? ['completed', 'cancelled'] : ['shipped', 'cancelled'],
+            'shipped' => ['completed', 'cancelled'],
+            default   => [],
+        };
+    }
+
+    /** Le client annule avant l'expédition. Un vrai paiement Flouci demande un remboursement : c'est l'admin qui annule. */
+    public function canCustomerCancel(): bool
+    {
+        return $this->status === 'pending' || ($this->status === 'paid' && $this->paymentMethod === 'card');
+    }
+
+    public function isSimulatedPayment(): bool { return in_array($this->paymentMethod, ['card', 'edinar'], true); }
+
+    /** Argent reçu pour une commande annulée ensuite (la carte simulée n'a rien débité). */
+    public function needsRefund(): bool { return $this->status === 'cancelled' && $this->paidAt !== '' && !$this->isSimulatedPayment(); }
+
+    /** Texte devant le total du reçu. */
+    public function getTotalLabel(): string
+    {
+        if ($this->status === 'cancelled') {
+            return $this->needsRefund() ? 'Total payé, à rembourser' : ($this->paidAt !== '' ? 'Total remboursé (simulation)' : 'Commande annulée, rien à payer');
+        }
+        if ($this->paidAt !== '') {
+            return $this->isSimulatedPayment() ? 'Total payé (simulation)' : 'Total payé';
+        }
+        return match ($this->paymentMethod) {
+            'pickup'           => 'Total à régler au retrait',
+            'cash_on_delivery' => 'Total à régler à la livraison',
+            default            => 'Total à payer',
+        };
+    }
+
     public static function fromArray(array $row): self
     {
         $order = new self();
@@ -80,6 +149,12 @@ class OrderModel
         $order->setStatus((string) ($row['status'] ?? 'paid'));
         $order->setItemsSummary((string) ($row['items_summary'] ?? ''));
         $order->setCreatedAt((string) ($row['created_at'] ?? ''));
+        $order->setPickupFacilityId(isset($row['pickup_facility_id']) ? (int) $row['pickup_facility_id'] : null);
+        $order->setPickupCode((string) ($row['pickup_code'] ?? ''));
+        $order->setPaymentId((string) ($row['payment_id'] ?? ''));
+        $order->setPaymentUrl((string) ($row['payment_url'] ?? ''));
+        $order->setExpiresAt((string) ($row['expires_at'] ?? ''));
+        $order->setPaidAt((string) ($row['paid_at'] ?? ''));
         return $order;
     }
 }
