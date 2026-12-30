@@ -337,6 +337,19 @@ $statusLabels = [
                                     <?php if ($rdv->getNotes() !== ''): ?>
                                         <small class="rdv-notes muted"><?= $e($rdv->getNotes()) ?></small>
                                     <?php endif; ?>
+                                    <?php if ($rdv->getTriageSnapshotPath() !== ''): ?>
+                                        <div class="doc-triage-box">
+                                            <a href="<?= $e($rdv->getTriageSnapshotPath()) ?>" target="_blank" rel="noopener" class="doc-triage-thumb-link" title="Ouvrir la capture 3D en grand">
+                                                <img src="<?= $e($rdv->getTriageSnapshotPath()) ?>" alt="Capture 3D des zones douloureuses du patient" class="doc-triage-thumb">
+                                            </a>
+                                            <div class="doc-triage-meta">
+                                                <span class="badge badge-danger"><i class="fa-solid fa-cube" aria-hidden="true"></i> Capture 3D Patient</span>
+                                                <?php if ($rdv->getTriageZones() !== ''): ?>
+                                                    <small class="muted"><?= $e($rdv->getTriageZones()) ?></small>
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
+                                    <?php endif; ?>
                                 </td>
                                 <td data-label="Statut"><span class="badge <?= $badgeClass ?>"><?= $e($stLabel) ?></span></td>
                                 <td data-label="Mettre à jour">

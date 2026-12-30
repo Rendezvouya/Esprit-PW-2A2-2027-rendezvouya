@@ -190,3 +190,50 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+
+// ─── 3D TRIAGE SNAPSHOT ATTACHMENT ON DOCTOR BOOKING FORM ───
+document.addEventListener('DOMContentLoaded', () => {
+    const preview = document.getElementById('triage-snapshot-preview');
+    const imgEl = document.getElementById('triage-snapshot-img');
+    const zonesEl = document.getElementById('triage-snapshot-zones');
+    const inputSnap = document.getElementById('dp_triage_snapshot');
+    const inputZones = document.getElementById('dp_triage_zones');
+    const removeBtn = document.getElementById('triage-snapshot-remove');
+    if (!preview || !imgEl || !inputSnap) return;
+
+    try {
+        const raw = sessionStorage.getItem('rendezvouya_triage_snapshot');
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed.dataUrl !== 'string' || !parsed.dataUrl.startsWith('data:image/png;base64,')) {
+            return;
+        }
+        imgEl.src = parsed.dataUrl;
+        inputSnap.value = parsed.dataUrl;
+        const zonesText = Array.isArray(parsed.zones) && parsed.zones.length
+            ? parsed.zones.join(', ')
+            : 'Zones sélectionnées dans le Studio 3D';
+        if (zonesEl) zonesEl.textContent = zonesText;
+        if (inputZones) inputZones.value = zonesText;
+        preview.classList.remove('is-hidden');
+
+        if (removeBtn) {
+            removeBtn.addEventListener('click', () => {
+                inputSnap.value = '';
+                if (inputZones) inputZones.value = '';
+                preview.classList.add('is-hidden');
+                sessionStorage.removeItem('rendezvouya_triage_snapshot');
+            });
+        }
+
+        const form = preview.closest('form');
+        if (form) {
+            form.addEventListener('submit', () => {
+                sessionStorage.removeItem('rendezvouya_triage_snapshot');
+            });
+        }
+    } catch (_e) {
+        // Ignore malformed storage
+    }
+});

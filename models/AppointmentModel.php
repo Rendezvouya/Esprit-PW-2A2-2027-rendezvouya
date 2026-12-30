@@ -22,6 +22,8 @@ class AppointmentModel
     private float $patientPayRest = 0.0;
     private string $status = 'confirmed';
     private string $notes = '';
+    private string $triageSnapshotPath = '';
+    private string $triageZones = '';
     private string $createdAt = '';
 
     public function getId(): int { return $this->id; }
@@ -69,6 +71,12 @@ class AppointmentModel
     public function getNotes(): string { return $this->notes; }
     public function setNotes(string $notes): void { $this->notes = $notes; }
 
+    public function getTriageSnapshotPath(): string { return $this->triageSnapshotPath; }
+    public function setTriageSnapshotPath(string $path): void { $this->triageSnapshotPath = $path; }
+
+    public function getTriageZones(): string { return $this->triageZones; }
+    public function setTriageZones(string $zones): void { $this->triageZones = $zones; }
+
     public function getCreatedAt(): string { return $this->createdAt; }
     public function setCreatedAt(string $createdAt): void { $this->createdAt = $createdAt; }
 
@@ -94,6 +102,8 @@ class AppointmentModel
         $rdv->setPatientPayRest((float) ($row['patient_pay_rest'] ?? 0.0));
         $rdv->setStatus((string) ($row['status'] ?? 'confirmed'));
         $rdv->setNotes((string) ($row['notes'] ?? ''));
+        $rdv->setTriageSnapshotPath((string) ($row['triage_snapshot_path'] ?? ''));
+        $rdv->setTriageZones((string) ($row['triage_zones'] ?? ''));
         $rdv->setCreatedAt((string) ($row['created_at'] ?? ''));
         return $rdv;
     }

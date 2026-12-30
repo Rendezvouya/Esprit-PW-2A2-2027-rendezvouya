@@ -308,7 +308,7 @@
         const height = dom.stage.clientHeight || 620;
 
         try {
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
         } catch (err) {
             showStageError('WebGL est indisponible sur cet appareil. Utilisez l\'assistant IA ci-contre.');
             return false;
@@ -1929,6 +1929,38 @@
             return;
         }
 
+        function savePainSnapshotToSession() {
+            try {
+                if (!renderer || !scene || !camera) return;
+                renderer.render(scene, camera);
+                const srcCanvas = renderer.domElement;
+                const maxW = 640;
+                const scale = Math.min(1, maxW / (srcCanvas.width || maxW));
+                const outW = Math.max(240, Math.round((srcCanvas.width || 640) * scale));
+                const outH = Math.max(240, Math.round((srcCanvas.height || 640) * scale));
+                const off = document.createElement('canvas');
+                off.width = outW;
+                off.height = outH;
+                const ctx = off.getContext('2d');
+                if (!ctx) return;
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(0, 0, outW, outH);
+                ctx.drawImage(srcCanvas, 0, 0, outW, outH);
+                const dataUrl = off.toDataURL('image/png');
+                const zones = Array.from(state.selectedParts ? state.selectedParts.values() : [])
+                    .map((p) => p.label || p.name || '')
+                    .filter(Boolean);
+                sessionStorage.setItem('rendezvouya_triage_snapshot', JSON.stringify({
+                    dataUrl,
+                    zones,
+                    capturedAt: Date.now(),
+                }));
+            } catch (_err) {
+                // Ignore storage quota or WebGL readback restrictions
+            }
+        }
+        savePainSnapshotToSession();
+
         doctors.slice(0, 6).forEach((doc) => {
             const id = doc.id ?? doc.doctor_id ?? '';
             const name = doc.display_name || doc.full_name || doc.name || 'Praticien Rendezvouya';
@@ -1970,6 +2002,9 @@
                 ? `index.php?action=doctor_profile&id=${encodeURIComponent(String(id))}&prefill_reason=${encodeURIComponent(buildPrefillReason(spec))}#reserver`
                 : `index.php?action=directory&specialty=${encodeURIComponent(specialty)}`;
             cta.innerHTML = '<i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Prendre RDV';
+            cta.addEventListener('click', () => {
+                savePainSnapshotToSession();
+            });
 
             card.appendChild(meta);
             card.appendChild(cta);

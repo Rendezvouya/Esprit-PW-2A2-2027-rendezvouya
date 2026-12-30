@@ -564,6 +564,9 @@ class FrontController extends Controller
         }
 
         $sim = $this->simulateCnam($doctor->getConsultationFee(), $cnamCard);
+        $this->ensureTriageColumns();
+        $triageSnapshotPath = $this->saveTriageSnapshot((string) ($post['triage_snapshot'] ?? ''));
+        $triageZones = mb_substr(trim((string) ($post['triage_zones'] ?? '')), 0, 400);
 
         // Vérification du créneau et insertion dans la même transaction : pas de double réservation
         $this->db->beginTransaction();
@@ -574,19 +577,21 @@ class FrontController extends Controller
         }
 
         $stmt = $this->db->prepare(
-            "INSERT INTO appointments (patient_id, doctor_id, appointment_date, appointment_time, visit_reason, cnam_card_type, estimated_reimbursement, patient_pay_rest, status, notes)
-             VALUES (:patient_id, :doctor_id, :dt, :tm, :reason, :card, :reimb, :rest, 'confirmed', :notes)"
+            "INSERT INTO appointments (patient_id, doctor_id, appointment_date, appointment_time, visit_reason, cnam_card_type, estimated_reimbursement, patient_pay_rest, status, notes, triage_snapshot_path, triage_zones)
+             VALUES (:patient_id, :doctor_id, :dt, :tm, :reason, :card, :reimb, :rest, 'confirmed', :notes, :triage_path, :triage_zones)"
         );
         $stmt->execute([
-            ':patient_id' => $patientId,
-            ':doctor_id'  => $doctorId,
-            ':dt'         => $date,
-            ':tm'         => $time,
-            ':reason'     => $reason,
-            ':card'       => $cnamCard,
-            ':reimb'      => $sim['reimbursement'],
-            ':rest'       => $sim['patient_pay'],
-            ':notes'      => trim(self::VISIT_TYPE_PREFIX . self::VISIT_TYPES[$visitType] . "\n" . $notes),
+            ':patient_id'   => $patientId,
+            ':doctor_id'    => $doctorId,
+            ':dt'           => $date,
+            ':tm'           => $time,
+            ':reason'       => $reason,
+            ':card'         => $cnamCard,
+            ':reimb'        => $sim['reimbursement'],
+            ':rest'         => $sim['patient_pay'],
+            ':notes'        => trim(self::VISIT_TYPE_PREFIX . self::VISIT_TYPES[$visitType] . "\n" . $notes),
+            ':triage_path'  => $triageSnapshotPath !== '' ? $triageSnapshotPath : null,
+            ':triage_zones' => $triageZones !== '' ? $triageZones : null,
         ]);
         $reference = AppointmentModel::formatReference((int) $this->db->lastInsertId());
         $this->db->commit();
@@ -595,13 +600,68 @@ class FrontController extends Controller
             $patientId,
             'RDV_BOOKED',
             'RDV ' . $reference . ' confirmé le ' . $date . ' à ' . $time . ' avec ' . $doctor->getDisplayName()
+                . ($triageSnapshotPath !== '' ? ' (capture 3D jointe)' : '')
         );
 
         return [
             'success' => true,
             'message' => 'Rendez-vous confirmé avec ' . $doctor->getDisplayName() . ' le ' . self::formatDateFr($date)
-                . " à {$time}. Votre référence : {$reference}.",
+                . " à {$time}. Votre référence : {$reference}."
+                . ($triageSnapshotPath !== '' ? ' La capture 3D de vos zones douloureuses a été transmise au médecin.' : ''),
         ];
+    }
+
+    /** Migration douce : garantit la présence des colonnes de capture 3D sur appointments. */
+    private function ensureTriageColumns(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+        try {
+            $cols = $this->db->query("SHOW COLUMNS FROM appointments LIKE 'triage_snapshot_path'")->fetchAll();
+            if (empty($cols)) {
+                $this->db->exec("ALTER TABLE appointments ADD COLUMN triage_snapshot_path VARCHAR(255) NULL DEFAULT NULL AFTER notes");
+            }
+            $cols2 = $this->db->query("SHOW COLUMNS FROM appointments LIKE 'triage_zones'")->fetchAll();
+            if (empty($cols2)) {
+                $this->db->exec("ALTER TABLE appointments ADD COLUMN triage_zones TEXT NULL DEFAULT NULL AFTER triage_snapshot_path");
+            }
+        } catch (Throwable $e) {
+            // Ignore si déjà présentes ou droits restreints
+        }
+    }
+
+    /** Valide et enregistre la capture PNG du Studio 3D (<= 2 Mo, magic bytes PNG vérifiés). */
+    private function saveTriageSnapshot(string $dataUrl): string
+    {
+        $dataUrl = trim($dataUrl);
+        if ($dataUrl === '' || !str_starts_with($dataUrl, 'data:image/png;base64,')) {
+            return '';
+        }
+        $b64 = substr($dataUrl, strlen('data:image/png;base64,'));
+        $raw = base64_decode($b64, true);
+        if ($raw === false || strlen($raw) < 64 || strlen($raw) > 2 * 1024 * 1024) {
+            return '';
+        }
+        if (substr($raw, 0, 8) !== "\x89PNG\r\n\x1a\n") {
+            return '';
+        }
+        $info = @getimagesizefromstring($raw);
+        if (!is_array($info) || ($info['mime'] ?? '') !== 'image/png') {
+            return '';
+        }
+        $dir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'triage';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        $filename = 'triage_' . date('Ymd_His') . '_' . bin2hex(random_bytes(5)) . '.png';
+        $fullPath = $dir . DIRECTORY_SEPARATOR . $filename;
+        if (@file_put_contents($fullPath, $raw) === false) {
+            return '';
+        }
+        return 'uploads/triage/' . $filename;
     }
 
     public function rescheduleAppointment(int $appointmentId, int $userId, array $post): array

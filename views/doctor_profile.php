@@ -326,6 +326,22 @@ foreach (array_slice(preg_split('/\s+/u', trim($doctor->getFullName() ?: 'MD')),
             <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
             <input type="hidden" name="doctor_id" value="<?= $doctor->getId() ?>">
             <input type="hidden" name="back" value="profile">
+            <input type="hidden" name="triage_snapshot" id="dp_triage_snapshot" value="">
+            <input type="hidden" name="triage_zones" id="dp_triage_zones" value="">
+
+            <div class="triage-attach-card is-hidden" id="triage-snapshot-preview" aria-live="polite">
+                <div class="triage-attach-head">
+                    <span class="badge badge-info"><i class="fa-solid fa-cube" aria-hidden="true"></i> Capture 3D jointe au médecin</span>
+                    <button type="button" class="triage-attach-remove" id="triage-snapshot-remove">Retirer</button>
+                </div>
+                <div class="triage-attach-body">
+                    <img id="triage-snapshot-img" src="" alt="Capture 3D des zones douloureuses sélectionnées">
+                    <div>
+                        <strong>Zones douloureuses transmises après confirmation :</strong>
+                        <p id="triage-snapshot-zones" class="muted"></p>
+                    </div>
+                </div>
+            </div>
 
             <fieldset class="booking-step form-group">
                 <legend><span class="step-num">1</span> Type de consultation</legend>
