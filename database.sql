@@ -717,8 +717,7 @@ CREATE TABLE IF NOT EXISTS `login_attempts` (
 
 -- ============================================================================
 -- [MODULE PHOTOS PRODUITS] Photo de chaque produit, importable seul sur une base
--- existante (voir config/auto_seed.php). Doit rester la dernière partie du fichier :
--- la colonne products.image indique que tout est importé.
+-- existante (voir config/auto_seed.php). La colonne products.image indique que cette partie est importée.
 -- ============================================================================
 ALTER TABLE `products`
   ADD COLUMN `image` VARCHAR(255) NOT NULL DEFAULT '' AFTER `description`;
@@ -727,3 +726,52 @@ UPDATE `products` SET `image` = 'assets/img/products/tensiometre-omron-m2.webp' 
 UPDATE `products` SET `image` = 'assets/img/products/oxymetre-de-pouls.webp' WHERE `sku` = 'RDV-OXY-02';
 UPDATE `products` SET `image` = 'assets/img/products/nebuliseur.webp' WHERE `sku` = 'RDV-NEB-03';
 UPDATE `products` SET `image` = 'assets/img/products/trousse-premiers-secours.png' WHERE `sku` = 'RDV-SEC-04';
+
+-- ============================================================================
+-- [MODULE DON DU SANG] blood_registrations JOIN blood_drives, importable seul sur une base
+-- existante (voir config/auto_seed.php). Aucun lien avec users : un donneur n'a pas de compte.
+-- blood_registrations reste la dernière table : sa présence indique que cette partie est importée.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS `blood_drives` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `title` VARCHAR(150) NOT NULL,
+  `governorate` VARCHAR(60) NOT NULL,
+  `address` VARCHAR(200) NOT NULL,
+  `drive_date` DATE NOT NULL,
+  `start_time` TIME NOT NULL,
+  `end_time` TIME NOT NULL,
+  `capacity` SMALLINT UNSIGNED NOT NULL,
+  `description` VARCHAR(500) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  KEY `idx_drive_date` (`drive_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Collectes fictives, signalées « (démonstration) ». Dates relatives au jour d'import : la démonstration a des collectes à venir, dont une complète, et une passée
+INSERT IGNORE INTO `blood_drives` (`id`, `title`, `governorate`, `address`, `drive_date`, `start_time`, `end_time`, `capacity`, `description`) VALUES
+(1, 'Collecte de la Cité Ennasr (démonstration)', 'Ariana', 'Maison de la Culture, Avenue Hédi Nouira, Ennasr 2', CURDATE() + INTERVAL 7 DAY, '09:00', '15:00', 40, 'Collecte ouverte à tous. Prenez un petit-déjeuner léger avant de venir.'),
+(2, 'Don du sang au Centre-ville (démonstration)', 'Tunis', 'Avenue Habib Bourguiba', CURDATE() + INTERVAL 14 DAY, '08:30', '13:30', 3, 'Petite unité mobile avec un nombre de places réduit.'),
+(3, 'Journée solidaire de Sousse (démonstration)', 'Sousse', 'Salle des fêtes, Boulevard du 14 Janvier', CURDATE() + INTERVAL 30 DAY, '10:00', '17:00', 60, 'Une collation est offerte après le don.'),
+(4, 'Collecte universitaire (démonstration)', 'Sfax', 'Campus universitaire, Route de Soukra', CURDATE() - INTERVAL 10 DAY, '09:00', '14:00', 50, 'Collecte pour les étudiants et le personnel.');
+
+CREATE TABLE IF NOT EXISTS `blood_registrations` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `drive_id` INT UNSIGNED NOT NULL,
+  `code` CHAR(8) NOT NULL,
+  `full_name` VARCHAR(120) NOT NULL,
+  `phone` CHAR(8) NOT NULL,
+  `birth_date` DATE NOT NULL,
+  `blood_group` ENUM('A+','A-','B+','B-','AB+','AB-','O+','O-','Inconnu') NOT NULL DEFAULT 'Inconnu',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_registration_code` (`code`),
+  UNIQUE KEY `uq_drive_phone` (`drive_id`, `phone`),
+  CONSTRAINT `fk_registration_drive` FOREIGN KEY (`drive_id`) REFERENCES `blood_drives` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `blood_registrations` (`drive_id`, `code`, `full_name`, `phone`, `birth_date`, `blood_group`) VALUES
+(1, 'DEMO2345', 'Salma Jaziri', '22111222', '1998-04-12', 'O+'),
+(1, 'DEMO2346', 'Mehdi Ayadi', '55222333', '1985-09-30', 'A-'),
+(2, 'DEMO2347', 'Ines Chaabane', '98333444', '2000-01-20', 'B+'),
+(2, 'DEMO2348', 'Walid Mejri', '24444555', '1979-11-05', 'O-'),
+(2, 'DEMO2349', 'Rim Baccouche', '53555666', '1992-07-17', 'Inconnu'),
+(4, 'DEMO2352', 'Oussama Ferjani', '29666777', '2001-03-08', 'AB+');
