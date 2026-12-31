@@ -31,7 +31,12 @@ final class Mailer
             return ['sent' => false, 'error' => 'SMTP non configuré (SMTP_USER / SMTP_PASS manquant).'];
         }
 
-        $socket = @stream_socket_client("tcp://{$host}:{$port}", $errno, $errstr, 12);
+        $socket = @stream_socket_client(($port === 465 ? 'ssl' : 'tcp') . "://{$host}:{$port}", $errno, $errstr, 5);
+        $useImplicitTls = ($port === 465);
+        if (!$socket && $port !== 465) {
+            $socket = @stream_socket_client("ssl://{$host}:465", $errno, $errstr, 8);
+            $useImplicitTls = true;
+        }
         if (!$socket) {
             return ['sent' => false, 'error' => "Connexion SMTP impossible : {$errstr} ({$errno})"];
         }
@@ -63,20 +68,22 @@ final class Mailer
                 fclose($socket);
                 return ['sent' => false, 'error' => 'EHLO refusé par le serveur SMTP.'];
             }
-            if (!$cmd('STARTTLS', 220)) {
-                fclose($socket);
-                return ['sent' => false, 'error' => 'STARTTLS refusé par le serveur SMTP.'];
-            }
-            $tlsMethod = defined('STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT')
-                ? (STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT') ? STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT : 0))
-                : STREAM_CRYPTO_METHOD_TLS_CLIENT;
-            if (!@stream_socket_enable_crypto($socket, true, $tlsMethod)) {
-                fclose($socket);
-                return ['sent' => false, 'error' => 'Échec du chiffrement TLS SMTP.'];
-            }
-            if (!$cmd('EHLO rendezvouya.tn', 250)) {
-                fclose($socket);
-                return ['sent' => false, 'error' => 'EHLO post-TLS refusé.'];
+            if (!$useImplicitTls) {
+                if (!$cmd('STARTTLS', 220)) {
+                    fclose($socket);
+                    return ['sent' => false, 'error' => 'STARTTLS refusé par le serveur SMTP.'];
+                }
+                $tlsMethod = defined('STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT')
+                    ? (STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT') ? STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT : 0))
+                    : STREAM_CRYPTO_METHOD_TLS_CLIENT;
+                if (!@stream_socket_enable_crypto($socket, true, $tlsMethod)) {
+                    fclose($socket);
+                    return ['sent' => false, 'error' => 'Échec du chiffrement TLS SMTP.'];
+                }
+                if (!$cmd('EHLO rendezvouya.tn', 250)) {
+                    fclose($socket);
+                    return ['sent' => false, 'error' => 'EHLO post-TLS refusé.'];
+                }
             }
             if (!$cmd('AUTH LOGIN', 334) || !$cmd(base64_encode($user), 334) || !$cmd(base64_encode($pass), 235)) {
                 fclose($socket);
