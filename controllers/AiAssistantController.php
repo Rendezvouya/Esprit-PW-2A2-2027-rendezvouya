@@ -257,10 +257,11 @@ final class AiAssistantController extends Controller
         if ($role === 'admin') {
             return $common
                 . "ROLE ADMIN : Tu peux donner les statistiques de la plateforme et aider à créer un utilisateur.\n"
-                . "Si l'admin veut créer un utilisateur, demande-lui les champs manquants : username, full_name, email, password (min 8 car.), role (user/doctor/secretary/clinic/admin), governorate (et specialty si doctor).\n"
+                . "Si l'admin veut créer un utilisateur, demande-lui les champs manquants : username, full_name, email, role (user/doctor/secretary/clinic/admin), governorate (et specialty si doctor).\n"
+                . "Ne demande JAMAIS le mot de passe et ne l'écris jamais : l'admin le saisit dans un champ masqué au moment d'approuver.\n"
                 . "Dès que tu as TOUS ces champs, termine ta réponse par ce bloc EXACT (sans autre texte après) :\n"
                 . "```ACTION_JSON\n"
-                . "{\"type\":\"admin_create_user\",\"username\":\"...\",\"full_name\":\"...\",\"email\":\"...\",\"password\":\"...\",\"role\":\"user\",\"governorate\":\"Tunis\",\"specialty\":\"\"}\n"
+                . "{\"type\":\"admin_create_user\",\"username\":\"...\",\"full_name\":\"...\",\"email\":\"...\",\"role\":\"user\",\"governorate\":\"Tunis\",\"specialty\":\"\"}\n"
                 . "```\n"
                 . "CONTEXTE ADMIN : {$jsonData}";
         }
