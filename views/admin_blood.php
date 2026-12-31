@@ -98,13 +98,13 @@ $upcoming = array_filter($drives, static fn (BloodDriveModel $d): bool => !$d->i
         </div>
         <div class="form-group">
             <label for="ad_end">Heure de fin *</label>
-            <input type="time" id="ad_end" name="end_time" value="<?= $e($dEnd) ?>" required>
+            <input type="time" id="ad_end" name="end_time" value="<?= $e($dEnd) ?>" required data-validate-after="ad_start">
             <small class="field-error" aria-live="polite"><?= $e((string) ($driveErrors['end_time'] ?? '')) ?></small>
         </div>
         <div class="form-group">
             <label for="ad_capacity">Nombre de places *</label>
             <input type="number" id="ad_capacity" name="capacity" value="<?= $e($dCapacity) ?>" required
-                   min="1" max="<?= BloodDriveController::MAX_CAPACITY ?>" data-validate-range="1,<?= BloodDriveController::MAX_CAPACITY ?>">
+                   min="1" max="<?= BloodDriveController::MAX_CAPACITY ?>" step="1" data-validate-type="integer" data-validate-range="1,<?= BloodDriveController::MAX_CAPACITY ?>">
             <small class="field-error" aria-live="polite"><?= $e((string) ($driveErrors['capacity'] ?? '')) ?></small>
         </div>
         <div class="form-group span-all">

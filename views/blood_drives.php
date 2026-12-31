@@ -101,13 +101,13 @@ $oldForm       = (string) ($old['form'] ?? '');
                 <div class="form-group">
                     <label for="bf_code">Code d'inscription *</label>
                     <input type="text" id="bf_code" name="code" value="<?= $e($oldForm === 'blood_find' ? (string) ($old['code'] ?? '') : '') ?>"
-                           required data-validate-minlen="8" data-validate-maxlen="8" maxlength="8" autocomplete="off" placeholder="8 caractères">
+                           required data-validate-type="code8" data-validate-minlen="8" data-validate-maxlen="8" maxlength="8" autocomplete="off" placeholder="8 caractères">
                     <small class="field-error" aria-live="polite"></small>
                 </div>
                 <div class="form-group">
                     <label for="bf_phone">Téléphone *</label>
                     <input type="tel" id="bf_phone" name="phone" value="<?= $e($oldForm === 'blood_find' ? (string) ($old['phone'] ?? '') : '') ?>"
-                           required data-validate-type="phone" autocomplete="tel-national" placeholder="8 chiffres">
+                           required inputmode="numeric" maxlength="12" data-validate-type="phone" autocomplete="tel-national" placeholder="8 chiffres">
                     <small class="field-error" aria-live="polite"></small>
                 </div>
             </div>

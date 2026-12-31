@@ -8,7 +8,8 @@ $donorName  = (string) ($donorOld['full_name'] ?? $donor?->getFullName() ?? '');
 $donorPhone = (string) ($donorOld['phone'] ?? $donor?->getPhone() ?? '');
 $donorBirth = (string) ($donorOld['birth_date'] ?? $donor?->getBirthDate() ?? '');
 $donorGroup = (string) ($donorOld['blood_group'] ?? $donor?->getBloodGroup() ?? 'Inconnu');
-$birthLimit = static fn (string $shift): string => date('Y-m-d', (int) strtotime((string) $donorDrive?->getDriveDate() . $shift));
+$refDate    = $donorDrive !== null ? $donorDrive->getDriveDate() : date('Y-m-d');
+$birthLimit = static fn (string $shift): string => date('Y-m-d', (int) strtotime($refDate . $shift));
 ?>
 <div class="form-group">
     <label for="<?= $idPrefix ?>_name">Nom complet *</label>
@@ -20,18 +21,16 @@ $birthLimit = static fn (string $shift): string => date('Y-m-d', (int) strtotime
 <div class="form-group">
     <label for="<?= $idPrefix ?>_phone">Téléphone *</label>
     <input type="tel" id="<?= $idPrefix ?>_phone" name="phone" value="<?= $e($donorPhone) ?>" autocomplete="tel-national"
-           required data-validate-type="phone" placeholder="8 chiffres">
+           inputmode="numeric" maxlength="12" required data-validate-type="phone" placeholder="8 chiffres">
     <small class="field-error" aria-live="polite"><?= $e((string) ($donorErrors['phone'] ?? '')) ?></small>
 </div>
 
 <div class="form-group">
     <label for="<?= $idPrefix ?>_birth">Date de naissance *</label>
     <input type="date" id="<?= $idPrefix ?>_birth" name="birth_date" value="<?= $e($donorBirth) ?>" required
-        <?php if ($donorDrive !== null): ?>
            data-validate-type="donor_birth"
            min="<?= $birthLimit(' -' . (BloodDriveController::MAX_AGE + 1) . ' years +1 day') ?>"
-           max="<?= $birthLimit(' -' . BloodDriveController::MIN_AGE . ' years') ?>"
-        <?php endif; ?>>
+           max="<?= $birthLimit(' -' . BloodDriveController::MIN_AGE . ' years') ?>">
     <small class="field-error" aria-live="polite"><?= $e((string) ($donorErrors['birth_date'] ?? '')) ?></small>
 </div>
 

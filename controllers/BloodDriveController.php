@@ -333,11 +333,11 @@ class BloodDriveController extends Controller
         if (preg_match('/\A[2-9][0-9]{7}\z/', $phone) !== 1) {
             $errors['phone'] = 'Téléphone invalide (8 chiffres, commençant par 2 à 9).';
         }
-        if (!self::isDate($birthDate) || $birthDate > $driveDate) {
+        if (!self::isDate($birthDate) || $birthDate > $driveDate || $birthDate > date('Y-m-d')) {
             $errors['birth_date'] = 'Date de naissance invalide.';
         } else {
-            $age = (new DateTimeImmutable($birthDate))->diff(new DateTimeImmutable($driveDate))->y;
-            if ($age < self::MIN_AGE || $age > self::MAX_AGE) {
+            $diff = (new DateTimeImmutable($birthDate))->diff(new DateTimeImmutable($driveDate));
+            if ($diff->invert !== 0 || $diff->y < self::MIN_AGE || $diff->y > self::MAX_AGE) {
                 $errors['birth_date'] = 'Le donneur doit avoir entre ' . self::MIN_AGE . ' et ' . self::MAX_AGE . ' ans le jour de la collecte.';
             }
         }
