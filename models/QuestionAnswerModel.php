@@ -18,6 +18,7 @@ class QuestionAnswerModel
         private string $doctorName = '',
         private string $doctorSpecialty = '',
         private string $questionTitle = '',
+        private string $authorRole = 'doctor',
     ) {
     }
 
@@ -48,6 +49,8 @@ class QuestionAnswerModel
     public function getQuestionTitle(): string { return $this->questionTitle; }
     public function setQuestionTitle(string $questionTitle): void { $this->questionTitle = $questionTitle; }
 
+    public function getAuthorRole(): string { return $this->authorRole; }
+
     public static function fromArray(array $row): self
     {
         return new self(
@@ -60,6 +63,7 @@ class QuestionAnswerModel
             doctorName: (string) ($row['doctor_name'] ?? ''),
             doctorSpecialty: (string) ($row['doctor_specialty'] ?? ''),
             questionTitle: (string) ($row['question_title'] ?? ''),
+            authorRole: (string) ($row['doctor_role'] ?? 'doctor'),
         );
     }
 }

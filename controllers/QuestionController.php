@@ -154,13 +154,36 @@ class QuestionController extends Controller
     public function getAnswers(int $questionId): array
     {
         $stmt = $this->db->prepare(
-            "SELECT qa.*, u.full_name AS doctor_name, u.specialty AS doctor_specialty, '' AS question_title
+            "SELECT qa.*, u.full_name AS doctor_name, u.specialty AS doctor_specialty, u.role AS doctor_role, '' AS question_title
              FROM question_answers qa JOIN users u ON u.id = qa.doctor_id
              WHERE qa.question_id = :qid AND qa.status = 'published'
              ORDER BY qa.created_at ASC"
         );
         $stmt->execute([':qid' => $questionId]);
         return array_map([QuestionAnswerModel::class, 'fromArray'], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** @param int[] $questionIds @return array<int, QuestionAnswerModel[]> */
+    public function getAnswersByQuestionIds(array $questionIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $questionIds), static fn (int $i): bool => $i > 0)));
+        if (empty($ids)) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $this->db->prepare(
+            "SELECT qa.*, u.full_name AS doctor_name, u.specialty AS doctor_specialty, u.role AS doctor_role, '' AS question_title
+             FROM question_answers qa JOIN users u ON u.id = qa.doctor_id
+             WHERE qa.question_id IN ({$placeholders}) AND qa.status = 'published'
+             ORDER BY qa.created_at ASC"
+        );
+        $stmt->execute($ids);
+        $grouped = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $ans = QuestionAnswerModel::fromArray($row);
+            $grouped[$ans->getQuestionId()][] = $ans;
+        }
+        return $grouped;
     }
 
     /** Crée ou modifie (question_id > 0) la question de l'auteur ; elle repasse en attente de validation. */
@@ -194,11 +217,11 @@ class QuestionController extends Controller
 
         $this->db->prepare(
             "INSERT INTO questions (user_id, specialty, title, body, medical_context, is_anonymous, status)
-             VALUES (:uid, :spec, :title, :body, :ctx, :anon, 'pending')"
+             VALUES (:uid, :spec, :title, :body, :ctx, :anon, 'published')"
         )->execute([':uid' => $userId, ':spec' => $specialty, ':title' => $title,
                     ':body' => $body, ':ctx' => $context, ':anon' => $isAnon]);
         $this->auth->logHistory($userId, 'QUESTION_CREATE', "Nouvelle question : {$title}");
-        return ['success' => true, 'message' => 'Votre question a été soumise. Elle sera publiée après validation.'];
+        return ['success' => true, 'message' => 'Votre publication a été partagée dans la communauté.'];
     }
 
     /** $userId = null : suppression par l'admin (sans vérifier l'auteur). */
@@ -225,8 +248,8 @@ class QuestionController extends Controller
         $questionId = (int) ($post['question_id'] ?? 0);
         $body       = trim((string) ($post['answer_body'] ?? ''));
 
-        if (mb_strlen($body) < 10) {
-            return ['success' => false, 'errors' => ['answer_body' => 'La réponse doit contenir au moins 10 caractères.']];
+        if (mb_strlen($body) < 3) {
+            return ['success' => false, 'errors' => ['answer_body' => 'Le commentaire doit contenir au moins 3 caractères.']];
         }
         if ($errors = self::checkFormat(['Réponse' => ['text', $body]])) {
             return ['success' => false, 'errors' => $errors];
@@ -266,8 +289,8 @@ class QuestionController extends Controller
         $this->db->prepare("UPDATE questions SET status = 'answered' WHERE id = :id")
             ->execute([':id' => $questionId]);
 
-        $this->auth->logHistory($doctorId, 'ANSWER_CREATE', "Réponse publiée sur la question #{$questionId}");
-        return ['success' => true, 'message' => 'Réponse publiée.'];
+        $this->auth->logHistory($doctorId, 'ANSWER_CREATE', "Commentaire publié sur la question #{$questionId}");
+        return ['success' => true, 'message' => 'Commentaire publié.'];
     }
 
     /** $doctorId = null : suppression par l'admin. */
@@ -394,8 +417,8 @@ class QuestionController extends Controller
         $body       = trim((string) ($post['answer_body'] ?? ''));
         $status     = (string) ($post['answer_status'] ?? 'published');
 
-        if (mb_strlen($body) < 10) {
-            return ['success' => false, 'errors' => ['answer_body' => 'La réponse doit contenir au moins 10 caractères.']];
+        if (mb_strlen($body) < 3) {
+            return ['success' => false, 'errors' => ['answer_body' => 'Le commentaire doit contenir au moins 3 caractères.']];
         }
         if ($errors = self::checkFormat(['Réponse' => ['text', $body]])) {
             return ['success' => false, 'errors' => $errors];

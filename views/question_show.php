@@ -83,18 +83,25 @@ $oldForm = (string) ($old['form'] ?? '');
         // Afficher le formulaire d'édition si :
         // - ?edit_answer=ID dans l'URL, ou
         // - le dernier POST a échoué sur ce formulaire (old['form'] = 'edit_answer' + old['answer_id'] = ce même ID)
-        $isEditing = ($currentRole === 'doctor' && $currentUserId === $ans->getDoctorId())
+        $isEditing = ($currentUserId > 0 && $currentUserId === $ans->getDoctorId())
             && ($editAnswer === $ans->getId()
                 || ($oldForm === 'edit_answer' && (int) ($old['answer_id'] ?? 0) === $ans->getId()));
+        $isDoc = $ans->getAuthorRole() === 'doctor';
         ?>
         <div class="answer">
             <div class="answer-author">
                 <strong>
-                    <a href="index.php?action=doctor_profile&id=<?= $ans->getDoctorId() ?>">
+                    <?php if ($isDoc): ?>
+                        <a href="index.php?action=doctor_profile&id=<?= $ans->getDoctorId() ?>">
+                            <?= $e($ans->getDoctorName()) ?>
+                        </a>
+                    <?php else: ?>
                         <?= $e($ans->getDoctorName()) ?>
-                    </a>
+                    <?php endif; ?>
                 </strong>
-                <span class="badge"><?= $e($ans->getDoctorSpecialty()) ?></span>
+                <?php if ($isDoc): ?>
+                    <span class="badge badge-success">✓ Médecin<?= $ans->getDoctorSpecialty() !== '' ? ' · ' . $e($ans->getDoctorSpecialty()) : '' ?></span>
+                <?php endif; ?>
                 <time class="muted" style="margin-left:auto"><?= $e(substr($ans->getCreatedAt(), 0, 10)) ?></time>
             </div>
 
@@ -106,8 +113,8 @@ $oldForm = (string) ($old['form'] ?? '');
                     <input type="hidden" name="question_id" value="<?= $question->getId() ?>">
                     <div class="form-group">
                         <label for="edit-ans-<?= $ans->getId() ?>">Modifier la réponse *</label>
-                        <textarea id="edit-ans-<?= $ans->getId() ?>" name="answer_body" rows="5"
-                            required data-validate-minlen="10" data-validate-maxlen="3000"
+                        <textarea id="edit-ans-<?= $ans->getId() ?>" name="answer_body" rows="4"
+                            required data-validate-minlen="3" data-validate-maxlen="3000"
                             ><?= $e($oldForm === 'edit_answer' ? (string) ($old['answer_body'] ?? '') : $ans->getBody()) ?></textarea>
                         <small class="field-error" aria-live="polite"><?= $e($oldForm === 'edit_answer' ? (string) ($errors['answer_body'] ?? '') : '') ?></small>
                     </div>
@@ -118,7 +125,7 @@ $oldForm = (string) ($old['form'] ?? '');
                 </form>
             <?php else: ?>
                 <div class="prose"><?= nl2br($e($ans->getBody())) ?></div>
-                <?php if ($currentRole === 'doctor' && $currentUserId === $ans->getDoctorId()): ?>
+                <?php if ($currentUserId > 0 && $currentUserId === $ans->getDoctorId()): ?>
                 <div class="action-row" style="margin-top:0.75rem">
                     <a href="index.php?action=question_show&id=<?= $question->getId() ?>&edit_answer=<?= $ans->getId() ?>"
                        class="btn btn-outline btn-sm">Modifier</a>
@@ -135,21 +142,20 @@ $oldForm = (string) ($old['form'] ?? '');
         </div>
     <?php endforeach; ?>
 
-    <!-- Formulaire de nouvelle réponse (médecins uniquement, questions published ou answered) -->
-    <?php if ($currentRole === 'doctor'
+    <?php if ($currentUserId > 0
             && in_array($question->getStatus(), ['published','answered'], true)
             && $editAnswer === 0 && $oldForm !== 'edit_answer'): ?>
         <div class="answer" style="border-top:2px solid var(--primary)">
-            <h3>Votre réponse</h3>
+            <h3>Ajouter un commentaire</h3>
             <form method="POST" action="index.php?action=answer_save" data-validate="true" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
                 <input type="hidden" name="form" value="new_answer">
                 <input type="hidden" name="question_id" value="<?= $question->getId() ?>">
                 <div class="form-group">
-                    <label for="new-answer-body">Réponse médicale *</label>
-                    <textarea id="new-answer-body" name="answer_body" rows="6"
-                        required data-validate-minlen="10" data-validate-maxlen="3000"
-                        placeholder="Rédigez une réponse médicale détaillée…"
+                    <label for="new-answer-body">Votre commentaire *</label>
+                    <textarea id="new-answer-body" name="answer_body" rows="4"
+                        required data-validate-minlen="3" data-validate-maxlen="3000"
+                        placeholder="Écrivez votre commentaire ou réponse…"
                         ><?= $e($oldForm === 'new_answer' ? (string) ($old['answer_body'] ?? '') : '') ?></textarea>
                     <small class="field-error" aria-live="polite"><?= $e($oldForm === 'new_answer' ? (string) ($errors['answer_body'] ?? '') : '') ?></small>
                 </div>

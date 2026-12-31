@@ -1336,13 +1336,16 @@ switch ($action) {
     // ========================================================================
     case 'questions':
         $showMine = $getText('mine') === '1' && $auth->isAuthenticated();
+        $feedQuestions = $questions->searchQuestions($getText('specialty'), $getText('q'), $getText('state'), $showMine ? $currentUserId : 0);
+        $qIds = array_map(static fn (QuestionModel $q): int => $q->getId(), $feedQuestions);
         $questions->render('questions', [
-            'pageTitle'   => 'Questions médicales — Rendezvouya',
-            'questions'   => $questions->searchQuestions($getText('specialty'), $getText('q'), $getText('state'), $showMine ? $currentUserId : 0),
-            'filterSpec'  => $getText('specialty'),
-            'filterQuery' => $getText('q'),
-            'filterState' => $getText('state'),
-            'showMine'    => $showMine,
+            'pageTitle'         => 'Communauté & Questions — Rendezvouya',
+            'questions'         => $feedQuestions,
+            'answersByQuestion' => $questions->getAnswersByQuestionIds($qIds),
+            'filterSpec'        => $getText('specialty'),
+            'filterQuery'       => $getText('q'),
+            'filterState'       => $getText('state'),
+            'showMine'          => $showMine,
         ] + $common, 'layout');
         break;
 
@@ -1376,35 +1379,38 @@ switch ($action) {
 
     case 'question_save':
         $auth->requireAuth();
-        $requirePost('index.php?action=question_form');
+        $requirePost('index.php?action=questions');
         $res = $questions->saveQuestion($_POST, $currentUserId);
         $editId = (int) ($_POST['question_id'] ?? 0);
-        $formUrl = 'index.php?action=question_form' . ($editId > 0 ? '&id=' . $editId : '');
-        $redirectWithFlash(!empty($res['success']) ? 'index.php?action=questions&mine=1' : $formUrl, $res);
+        $fromFeed = ($_POST['redirect_to'] ?? '') === 'questions';
+        $formUrl = $fromFeed ? 'index.php?action=questions' : 'index.php?action=question_form' . ($editId > 0 ? '&id=' . $editId : '');
+        $redirectWithFlash(!empty($res['success']) ? 'index.php?action=questions' : $formUrl, $res);
         break;
 
     case 'question_delete':
         $auth->requireAuth();
         $requirePost('index.php?action=questions');
-        $redirectWithFlash('index.php?action=questions&mine=1', $questions->deleteQuestion((int) ($_POST['question_id'] ?? 0), $currentUserId));
+        $redirectWithFlash('index.php?action=questions', $questions->deleteQuestion((int) ($_POST['question_id'] ?? 0), $currentUserId));
         break;
 
     case 'answer_save':
-        $auth->requireRole('doctor');
+        $auth->requireAuth();
         $requirePost('index.php?action=questions');
-        $redirectWithFlash(
-            'index.php?action=question_show&id=' . (int) ($_POST['question_id'] ?? 0),
-            $questions->saveAnswer($_POST, $currentUserId)
-        );
+        $qid = (int) ($_POST['question_id'] ?? 0);
+        $dest = ($_POST['redirect_to'] ?? '') === 'questions'
+            ? 'index.php?action=questions#post-' . $qid
+            : 'index.php?action=question_show&id=' . $qid;
+        $redirectWithFlash($dest, $questions->saveAnswer($_POST, $currentUserId));
         break;
 
     case 'answer_delete':
-        $auth->requireRole('doctor');
+        $auth->requireAuth();
         $requirePost('index.php?action=questions');
-        $redirectWithFlash(
-            'index.php?action=question_show&id=' . (int) ($_POST['question_id'] ?? 0),
-            $questions->deleteAnswer((int) ($_POST['answer_id'] ?? 0), $currentUserId)
-        );
+        $qid = (int) ($_POST['question_id'] ?? 0);
+        $dest = ($_POST['redirect_to'] ?? '') === 'questions'
+            ? 'index.php?action=questions#post-' . $qid
+            : 'index.php?action=question_show&id=' . $qid;
+        $redirectWithFlash($dest, $questions->deleteAnswer((int) ($_POST['answer_id'] ?? 0), $currentUserId));
         break;
 
     // --- Back Office ---
