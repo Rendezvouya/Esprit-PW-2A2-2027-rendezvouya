@@ -423,10 +423,12 @@ $statusLabels = [
                                 <option value="<?= (int) $pat['id'] ?>" <?= $isDocFiche && (string) ($old['patient_id'] ?? '') === (string) $pat['id'] ? 'selected' : '' ?>><?= $e($pat['full_name']) ?></option>
                             <?php endforeach; ?>
                         </select>
+                        <small class="field-error" aria-live="polite"></small>
                     </div>
                     <div class="form-group">
                         <label>Statut CNAM (vérifié)</label>
-                        <input type="text" name="cnam_status" value="<?= $isDocFiche ? $e($old['cnam_status'] ?? '') : '' ?>" placeholder="Ex: Carnet Jaune vérifié">
+                        <input type="text" name="cnam_status" maxlength="60" data-validate-maxlen="60" value="<?= $isDocFiche ? $e($old['cnam_status'] ?? '') : '' ?>" placeholder="Ex: Carnet Jaune vérifié">
+                        <small class="field-error" aria-live="polite"></small>
                     </div>
                     <div class="form-group">
                         <label>Groupe sanguin</label>
@@ -438,7 +440,8 @@ $statusLabels = [
                     </div>
                     <div class="form-group">
                         <label>Allergies</label>
-                        <input type="text" name="allergies" value="<?= $isDocFiche ? $e($old['allergies'] ?? '') : '' ?>" placeholder="Ex: Pénicilline...">
+                        <input type="text" name="allergies" maxlength="500" data-validate-maxlen="500" value="<?= $isDocFiche ? $e($old['allergies'] ?? '') : '' ?>" placeholder="Ex: Pénicilline...">
+                        <small class="field-error" aria-live="polite"></small>
                     </div>
                     <button type="submit" class="btn btn-primary btn-sm">Enregistrer</button>
                 </form>
@@ -515,23 +518,25 @@ $statusLabels = [
                     <input type="hidden" name="fiche_id" value="<?= (int) $selectedFiche['id'] ?>">
                     <div class="form-row-2">
                         <div class="form-group">
-                            <label>Date consultation</label>
-                            <input type="date" name="visit_date" value="<?= $isDocOrd ? $e($old['visit_date'] ?? date('Y-m-d')) : date('Y-m-d') ?>" required>
+                            <label>Date consultation *</label>
+                            <input type="date" name="visit_date" min="2000-01-01" max="<?= date('Y-m-d') ?>" data-validate-type="past_or_today" value="<?= $isDocOrd ? $e($old['visit_date'] ?? date('Y-m-d')) : date('Y-m-d') ?>" required>
+                            <small class="field-error" aria-live="polite"></small>
                         </div>
                         <div class="form-group">
                             <label>Constantes (TA, poids...)</label>
-                            <input type="text" name="vitals" value="<?= $isDocOrd ? $e($old['vitals'] ?? '') : '' ?>" placeholder="Ex: TA 12/8, 72 kg">
+                            <input type="text" name="vitals" maxlength="150" data-validate-maxlen="150" value="<?= $isDocOrd ? $e($old['vitals'] ?? '') : '' ?>" placeholder="Ex: TA 12/8, 72 kg">
+                            <small class="field-error" aria-live="polite"></small>
                         </div>
                     </div>
                     <div class="form-group">
                         <label>Diagnostic / Observation clinique *</label>
-                        <input type="text" name="diagnosis" value="<?= $isDocOrd ? $e($old['diagnosis'] ?? '') : '' ?>" placeholder="Ex: Rhinopharyngite aiguë..." required data-validate-minlen="3">
-                        <small class="field-error"></small>
+                        <input type="text" name="diagnosis" maxlength="500" value="<?= $isDocOrd ? $e($old['diagnosis'] ?? '') : '' ?>" placeholder="Ex: Rhinopharyngite aiguë..." required data-validate-minlen="3" data-validate-maxlen="500">
+                        <small class="field-error" aria-live="polite"></small>
                     </div>
                     <div class="form-group">
                         <label>Ordonnance *</label>
-                        <textarea name="ordonnance" rows="3" placeholder="Médicaments, posologie, examens à faire..." required data-validate-minlen="3"><?= $isDocOrd ? $e($old['ordonnance'] ?? '') : '' ?></textarea>
-                        <small class="field-error"></small>
+                        <textarea name="ordonnance" rows="3" maxlength="3000" placeholder="Médicaments, posologie, examens à faire..." required data-validate-minlen="3" data-validate-maxlen="3000"><?= $isDocOrd ? $e($old['ordonnance'] ?? '') : '' ?></textarea>
+                        <small class="field-error" aria-live="polite"></small>
                     </div>
                     <div>
                         <button type="submit" class="btn btn-primary">Enregistrer l'ordonnance</button>

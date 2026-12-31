@@ -482,7 +482,8 @@ class FrontController extends Controller
     private function isBookableDate(string $date): bool
     {
         $parsed = DateTime::createFromFormat('!Y-m-d', $date);
-        return $parsed !== false && $parsed->format('Y-m-d') === $date && $date >= date('Y-m-d');
+        $maxDate = date('Y-m-d', strtotime('+1 year'));
+        return $parsed !== false && $parsed->format('Y-m-d') === $date && $date >= date('Y-m-d') && $date <= $maxDate;
     }
 
     /**
@@ -547,6 +548,9 @@ class FrontController extends Controller
 
         $errors = [];
         $doctorId = (int) ($post['doctor_id'] ?? 0);
+        if ($doctorId > 0 && $doctorId === $patientId) {
+            return ['success' => false, 'errors' => ['Vous ne pouvez pas prendre rendez-vous avec votre propre compte médecin.']];
+        }
         $date = trim((string) ($post['appointment_date'] ?? ''));
         $time = trim((string) ($post['appointment_time'] ?? ''));
         $visitType = trim((string) ($post['visit_type'] ?? 'cabinet'));
@@ -1014,7 +1018,13 @@ class FrontController extends Controller
         $email = (string) $applicant?->getEmail();
         $phone = trim((string) ($post['applicant_phone'] ?? ''));
         $specialty = (string) $applicant?->getSpecialty();
-        $exp = (int) ($post['experience_years'] ?? 0);
+        $rawExp = trim((string) ($post['experience_years'] ?? '0'));
+        if ($rawExp === '' || !ctype_digit($rawExp)) {
+            $errors['experience_years'] = 'Les années d\'expérience doivent être un entier positif (0 à 50).';
+            $exp = 0;
+        } else {
+            $exp = (int) $rawExp;
+        }
         $motivation = trim((string) ($post['motivation'] ?? ''));
 
         $checkOffer = $this->db->prepare("SELECT id, title, specialty FROM clinic_offers WHERE id = :id AND status = 'open'");
@@ -1561,11 +1571,14 @@ class FrontController extends Controller
         $symptoms = trim((string) ($post['symptoms'] ?? ''));
         $ageGroup = trim((string) ($post['age_group'] ?? 'adult'));
 
-        if (mb_strlen($symptoms) < 4) {
+        if (mb_strlen($symptoms) < 4 || mb_strlen($symptoms) > 1000) {
             return [
                 'success' => false,
-                'errors'  => ['Décrivez vos symptômes en quelques mots (exemple : douleur poitrine, éruption cutanée, fièvre enfant, vision floue).'],
+                'errors'  => ['Décrivez vos symptômes entre 4 et 1000 caractères (exemple : douleur poitrine, éruption cutanée, fièvre enfant, vision floue).'],
             ];
+        }
+        if ($format = self::checkFormat(['Symptômes' => ['text', $symptoms, 1000]])) {
+            return ['success' => false, 'errors' => $format];
         }
 
         if (!in_array($ageGroup, ['adult', 'child', 'senior'], true)) {
@@ -2104,21 +2117,27 @@ class FrontController extends Controller
         $description = trim((string) ($post['description'] ?? ''));
 
         $errors = [];
-        if (mb_strlen($title) < 4) {
-            $errors[] = 'Le titre du poste est obligatoire (minimum 4 caractères).';
+        if (mb_strlen($title) < 4 || mb_strlen($title) > 150) {
+            $errors['title'] = 'Le titre du poste est obligatoire (4 à 150 caractères).';
+        } elseif ($f = self::checkFormat(['Intitulé du poste' => ['label', $title, 150]])) {
+            $errors['title'] = $f[0];
         }
-        if (mb_strlen($specialty) < 2) {
-            $errors[] = 'La spécialité recherchée est obligatoire.';
+        if (mb_strlen($specialty) < 2 || mb_strlen($specialty) > 100) {
+            $errors['specialty'] = 'La spécialité recherchée est obligatoire (2 à 100 caractères).';
+        } elseif ($f = self::checkFormat(['Spécialité' => ['label', $specialty, 100]])) {
+            $errors['specialty'] = $f[0];
         }
-        if (mb_strlen($description) < 10) {
-            $errors[] = 'La description du poste doit contenir au moins 10 caractères.';
+        if (!in_array($governorate, AuthController::ALLOWED_GOVERNORATES, true)) {
+            $errors['governorate'] = 'Choisissez un gouvernorat valide.';
+        }
+        if (mb_strlen($description) < 10 || mb_strlen($description) > 3000) {
+            $errors['description'] = 'La description du poste doit contenir entre 10 et 3000 caractères.';
+        } elseif ($f = self::checkFormat(['Description' => ['text', $description, 3000]])) {
+            $errors['description'] = $f[0];
         }
         array_push($errors, ...self::checkFormat([
-            'Intitulé du poste' => ['label', $title, 150],
-            'Spécialité' => ['label', $specialty, 100],
             'Type de contrat' => ['label', $contractType, 40],
             'Rémunération' => ['chars', $salaryRange, 80],
-            'Description' => ['text', $description, 3000],
         ]));
 
         if (!empty($errors)) {
@@ -2367,6 +2386,15 @@ class FrontController extends Controller
         if (!in_array($bloodGroup, AuthController::ALLOWED_BLOOD_GROUPS, true)) {
             $bloodGroup = '';
         }
+        $ficheErrors = self::checkFormat([
+            'Statut CNAM'          => ['label', $cnamStatus, 60],
+            'Allergies'            => ['text', $allergies, 500],
+            'Maladies chroniques'  => ['text', $chronic, 1000],
+            'Notes administratives'=> ['text', $adminNotes, 1000],
+        ]);
+        if ($ficheErrors !== []) {
+            return ['success' => false, 'errors' => $ficheErrors];
+        }
 
         $stmt = $this->db->prepare(
             'INSERT INTO patient_fiches (doctor_id, patient_id, cnam_status, blood_group, allergies, chronic_conditions, admin_notes, updated_by)
@@ -2409,18 +2437,22 @@ class FrontController extends Controller
         if ($ficheId <= 0) {
             $errors[] = 'Fiche patient invalide.';
         }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $visitDate)) {
-            $visitDate = date('Y-m-d');
+        if (preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $visitDate, $dm) !== 1
+            || !checkdate((int) $dm[2], (int) $dm[3], (int) $dm[1])
+            || $visitDate < '2000-01-01'
+            || $visitDate > date('Y-m-d')) {
+            $errors[] = 'Date de consultation invalide (format AAAA-MM-JJ, non future).';
         }
-        if (mb_strlen($diagnosis) < 3) {
-            $errors[] = 'Le diagnostic / motif clinique est requis (min 3 caractères).';
+        if (mb_strlen($diagnosis) < 3 || mb_strlen($diagnosis) > 500) {
+            $errors[] = 'Le diagnostic / motif clinique est requis (3 à 500 caractères).';
         }
-        if (mb_strlen($ordonnance) < 3) {
-            $errors[] = 'Le contenu de l\'ordonnance est requis (min 3 caractères).';
+        if (mb_strlen($ordonnance) < 3 || mb_strlen($ordonnance) > 3000) {
+            $errors[] = 'Le contenu de l\'ordonnance est requis (3 à 3000 caractères).';
         }
         array_push($errors, ...self::checkFormat([
-            'Diagnostic' => ['text', $diagnosis],
-            'Ordonnance' => ['text', $ordonnance],
+            'Constantes' => ['chars', $vitals, 150],
+            'Diagnostic' => ['text', $diagnosis, 500],
+            'Ordonnance' => ['text', $ordonnance, 3000],
         ]));
         if (!empty($errors)) {
             return ['success' => false, 'errors' => $errors];

@@ -63,19 +63,19 @@ $old = $old ?? [];
                     <div class="form-row-2">
                         <div class="form-group">
                             <label for="cand_phone_<?= $oid ?>">Téléphone *</label>
-                            <input type="tel" id="cand_phone_<?= $oid ?>" name="applicant_phone" placeholder="22345678" required data-validate-type="phone" value="<?= $isThis ? $e($old['applicant_phone'] ?? '') : '' ?>">
+                            <input type="tel" id="cand_phone_<?= $oid ?>" name="applicant_phone" placeholder="22345678" inputmode="numeric" maxlength="12" required data-validate-type="phone" value="<?= $isThis ? $e($old['applicant_phone'] ?? '') : '' ?>">
                             <small class="field-error" aria-live="polite"><?= $isThis ? $e($errors['applicant_phone'] ?? '') : '' ?></small>
                         </div>
                         <div class="form-group">
                             <label for="cand_exp_<?= $oid ?>">Années d'expérience *</label>
-                            <input type="number" id="cand_exp_<?= $oid ?>" name="experience_years" min="0" max="50" value="<?= $isThis ? $e($old['experience_years'] ?? '2') : '2' ?>" required>
+                            <input type="number" id="cand_exp_<?= $oid ?>" name="experience_years" min="0" max="50" step="1" data-validate-type="integer" data-validate-range="0,50" value="<?= $isThis ? $e($old['experience_years'] ?? '2') : '2' ?>" required>
                             <small class="field-error" aria-live="polite"><?= $isThis ? $e($errors['experience_years'] ?? '') : '' ?></small>
                         </div>
                     </div>
 
                     <div class="form-group">
                         <label for="cand_mot_<?= $oid ?>">Motivation *</label>
-                        <textarea id="cand_mot_<?= $oid ?>" name="motivation" rows="2" placeholder="Présentez brièvement votre parcours..." required data-validate-minlen="15"><?= $isThis ? $e($old['motivation'] ?? '') : '' ?></textarea>
+                        <textarea id="cand_mot_<?= $oid ?>" name="motivation" rows="2" maxlength="3000" placeholder="Présentez brièvement votre parcours..." required data-validate-minlen="15" data-validate-maxlen="3000"><?= $isThis ? $e($old['motivation'] ?? '') : '' ?></textarea>
                         <small class="field-error" aria-live="polite"><?= $isThis ? $e($errors['motivation'] ?? '') : '' ?></small>
                     </div>
 

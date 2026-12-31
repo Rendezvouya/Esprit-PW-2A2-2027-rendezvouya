@@ -298,14 +298,14 @@ $candStatusMap = [
 
             <div class="form-group">
                 <label for="co_title">Intitulé du poste *</label>
-                <input type="text" id="co_title" name="title" placeholder="Ex: Cardiologue Senior" required data-validate-minlen="4" value="<?= $isClinicOffer ? $e($old['title'] ?? '') : '' ?>">
+                <input type="text" id="co_title" name="title" placeholder="Ex: Cardiologue Senior" maxlength="150" required data-validate-minlen="4" data-validate-maxlen="150" value="<?= $isClinicOffer ? $e($old['title'] ?? '') : '' ?>">
                 <small class="field-error" aria-live="polite"><?= $isClinicOffer ? $e($errors['title'] ?? '') : '' ?></small>
             </div>
 
             <div class="form-row-2">
                 <div class="form-group">
                     <label for="co_spec">Spécialité *</label>
-                    <input type="text" id="co_spec" name="specialty" placeholder="Ex: Cardiologie" required data-validate-minlen="2" value="<?= $isClinicOffer ? $e($old['specialty'] ?? '') : '' ?>">
+                    <input type="text" id="co_spec" name="specialty" placeholder="Ex: Cardiologie" maxlength="100" required data-validate-minlen="2" data-validate-maxlen="100" value="<?= $isClinicOffer ? $e($old['specialty'] ?? '') : '' ?>">
                     <small class="field-error" aria-live="polite"><?= $isClinicOffer ? $e($errors['specialty'] ?? '') : '' ?></small>
                 </div>
                 <div class="form-group">
@@ -316,23 +316,26 @@ $candStatusMap = [
                             <option value="<?= $e($gov) ?>" <?= $selCoGov === $gov ? 'selected' : '' ?>><?= $e($gov) ?></option>
                         <?php endforeach; ?>
                     </select>
+                    <small class="field-error" aria-live="polite"><?= $isClinicOffer ? $e($errors['governorate'] ?? '') : '' ?></small>
                 </div>
             </div>
 
             <div class="form-row-2">
                 <div class="form-group">
                     <label for="co_contract">Type de contrat</label>
-                    <input type="text" id="co_contract" name="contract_type" value="<?= $isClinicOffer ? $e($old['contract_type'] ?? 'CDI Temps Plein') : 'CDI Temps Plein' ?>">
+                    <input type="text" id="co_contract" name="contract_type" maxlength="40" data-validate-maxlen="40" value="<?= $isClinicOffer ? $e($old['contract_type'] ?? 'CDI Temps Plein') : 'CDI Temps Plein' ?>">
+                    <small class="field-error" aria-live="polite"></small>
                 </div>
                 <div class="form-group">
                     <label for="co_salary">Rémunération</label>
-                    <input type="text" id="co_salary" name="salary_range" placeholder="Ex: 4 500 - 6 000 TND" value="<?= $isClinicOffer ? $e($old['salary_range'] ?? '') : '' ?>">
+                    <input type="text" id="co_salary" name="salary_range" maxlength="80" data-validate-maxlen="80" placeholder="Ex: 4 500 - 6 000 TND" value="<?= $isClinicOffer ? $e($old['salary_range'] ?? '') : '' ?>">
+                    <small class="field-error" aria-live="polite"></small>
                 </div>
             </div>
 
             <div class="form-group">
                 <label for="co_desc">Description du poste *</label>
-                <textarea id="co_desc" name="description" data-validate-type="text" rows="3" placeholder="Missions, gardes, plateau technique..." required data-validate-minlen="10"><?= $isClinicOffer ? $e($old['description'] ?? '') : '' ?></textarea>
+                <textarea id="co_desc" name="description" data-validate-type="text" rows="3" maxlength="3000" placeholder="Missions, gardes, plateau technique..." required data-validate-minlen="10" data-validate-maxlen="3000"><?= $isClinicOffer ? $e($old['description'] ?? '') : '' ?></textarea>
                 <small class="field-error" aria-live="polite"><?= $isClinicOffer ? $e($errors['description'] ?? '') : '' ?></small>
             </div>
 
