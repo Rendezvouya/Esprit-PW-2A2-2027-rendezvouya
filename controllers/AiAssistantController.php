@@ -115,8 +115,8 @@ final class AiAssistantController extends Controller
                 'allowed_roles'       => ['user', 'doctor', 'secretary', 'clinic', 'admin'],
                 'governorates'        => AuthController::ALLOWED_GOVERNORATES,
             ];
-        } else {
-            // Patient (user) ou Clinique : uniquement ses propres RDV + médecins recommandés (proches & mieux notés)
+        } elseif ($role !== 'clinic') { // une clinique ne prend pas de rendez-vous : aucun médecin à proposer
+            // Patient (user) : uniquement ses propres RDV + médecins recommandés (proches & mieux notés)
             $ownStmt = $this->db->prepare(
                 "SELECT a.appointment_date, a.appointment_time, a.visit_reason, a.status,
                         TRIM(CONCAT(d.doctor_title, ' ', d.full_name)) AS doctor_name, d.specialty
@@ -263,6 +263,11 @@ final class AiAssistantController extends Controller
                 . "{\"type\":\"admin_create_user\",\"username\":\"...\",\"full_name\":\"...\",\"email\":\"...\",\"password\":\"...\",\"role\":\"user\",\"governorate\":\"Tunis\",\"specialty\":\"\"}\n"
                 . "```\n"
                 . "CONTEXTE ADMIN : {$jsonData}";
+        }
+
+        if ($role === 'clinic') {
+            return $common
+                . "ROLE CLINIQUE : Un compte clinique ne peut PAS prendre de rendez-vous : n'en propose jamais. Pour ses offres et candidatures, oriente vers « Espace clinique » ; pour ses gardes, vers « Mes établissements ».";
         }
 
         return $common

@@ -189,6 +189,7 @@
                 const welcomeByRole = {
                     doctor: 'Bonjour Docteur ! Demandez-moi qui est votre prochain patient, vos RDV à venir ou vos statistiques cabinet.',
                     secretary: 'Bonjour ! Je peux vous donner l\'agenda du cabinet et les prochains rendez-vous.',
+                    clinic: 'Bonjour ! Posez-moi vos questions de santé ou sur l\'utilisation de Rendezvouya.',
                     admin: 'Bonjour Admin ! Demandez-moi les statistiques ou dites-moi "crée-moi un utilisateur" pour lancer la création guidée.',
                 };
                 addMessage(welcomeByRole[role] || 'Bonjour ! Décrivez-moi ce que vous ressentez : je vais trouver le médecin le plus proche et le mieux noté, puis préparer votre rendez-vous en 1 clic.', 'bot');
