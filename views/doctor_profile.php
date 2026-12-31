@@ -308,6 +308,10 @@ foreach (array_slice(preg_split('/\s+/u', trim($doctor->getFullName() ?: 'MD')),
         }
         $selectedDay = in_array($oldBooking['appointment_date'] ?? '', $days, true) ? $oldBooking['appointment_date'] : $days[1];
         ?>
+        <?php if (($currentRole ?? '') === 'clinic'): ?>
+            <h2 id="booking-title">Prendre rendez-vous</h2>
+            <p class="muted">Un compte clinique ne peut pas prendre de rendez-vous.</p>
+        <?php else: ?>
         <form method="POST" action="index.php?action=book_rdv" data-validate="true" novalidate class="booking-form">
             <div class="booking-head">
                 <div>
@@ -461,5 +465,6 @@ foreach (array_slice(preg_split('/\s+/u', trim($doctor->getFullName() ?: 'MD')),
                 </div>
             <?php endif; ?>
         </form>
+        <?php endif; ?>
     </aside>
 </div>
