@@ -282,7 +282,7 @@ $filterUrl = static fn (array $changes): string => 'index.php?' . http_build_que
 
                 <?php if (!$isLogged): ?>
                     <a href="index.php?action=login" class="btn btn-primary btn-block">Se connecter pour réserver</a>
-                <?php else: ?>
+                <?php elseif (($userRole ?? '') !== 'clinic'): // une clinique ne réserve pas ?>
                 <?php $oldBooking = (int) ($old['doctor_id'] ?? 0) === $docId ? $old : []; ?>
                 <details class="booking-disclosure" <?= !empty($oldBooking) ? 'open' : '' ?>>
                     <summary class="btn btn-primary btn-block" style="list-style:none;cursor:pointer;">
