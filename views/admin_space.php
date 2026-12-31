@@ -291,7 +291,9 @@ $flashSuccess = $flashSuccess ?? '';
                         <tr>
                             <td data-label="ID">#<?= $u->getId() ?></td>
                             <th scope="row">
-                                <?= $e($u->getDisplayName()) ?><br>
+                                <a href="index.php?action=user_profile&id=<?= $u->getId() ?>" style="color:inherit;text-decoration:underline;">
+                                    <?= $e($u->getDisplayName()) ?>
+                                </a><br>
                                 <small class="muted">@<?= $e($u->getUsername()) ?></small>
                             </th>
                             <td data-label="Contact"><?= $e($u->getEmail()) ?><br><small class="muted"><?= $e($u->getPhone() ?: '—') ?></small></td>

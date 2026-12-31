@@ -172,7 +172,13 @@ $fmtDate = static function (string $dt): string {
                     <div class="feed-author">
                         <span class="feed-avatar"><?= $e($initials($q->getAuthorName())) ?></span>
                         <div>
-                            <strong><?= $e($q->getAuthorName()) ?></strong>
+                            <?php if ($q->isAnonymous()): ?>
+                                <strong><?= $e($q->getAuthorName()) ?></strong>
+                            <?php else: ?>
+                                <a href="index.php?action=user_profile&id=<?= $q->getUserId() ?>" style="color:inherit;text-decoration:none;">
+                                    <strong><?= $e($q->getAuthorName()) ?></strong>
+                                </a>
+                            <?php endif; ?>
                             <div class="feed-meta"><?= $e($fmtDate($q->getCreatedAt())) ?> · <span class="badge"><?= $e($q->getSpecialty()) ?></span></div>
                         </div>
                     </div>
@@ -210,7 +216,9 @@ $fmtDate = static function (string $dt): string {
                                 <div class="feed-bubble <?= $isDoc ? 'feed-bubble--doc' : '' ?>">
                                     <div class="feed-bubble-head">
                                         <div>
-                                            <strong><?= $e($c->getDoctorName()) ?></strong>
+                                            <a href="index.php?action=<?= $isDoc ? 'doctor_profile' : 'user_profile' ?>&id=<?= $c->getDoctorId() ?>" style="color:inherit;text-decoration:none;">
+                                                <strong><?= $e($c->getDoctorName()) ?></strong>
+                                            </a>
                                             <?php if ($isDoc): ?>
                                                 <span class="badge badge-success" style="font-size:.72rem;margin-left:4px;">✓ Médecin<?= $c->getDoctorSpecialty() !== '' ? ' · ' . $e($c->getDoctorSpecialty()) : '' ?></span>
                                             <?php endif; ?>

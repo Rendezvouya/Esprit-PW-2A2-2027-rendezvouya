@@ -96,7 +96,9 @@ $oldForm = (string) ($old['form'] ?? '');
                             <?= $e($ans->getDoctorName()) ?>
                         </a>
                     <?php else: ?>
-                        <?= $e($ans->getDoctorName()) ?>
+                        <a href="index.php?action=user_profile&id=<?= $ans->getDoctorId() ?>">
+                            <?= $e($ans->getDoctorName()) ?>
+                        </a>
                     <?php endif; ?>
                 </strong>
                 <?php if ($isDoc): ?>

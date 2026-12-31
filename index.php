@@ -389,6 +389,32 @@ switch ($action) {
         echo json_encode($front->getDoctorScheduleSlots($docId, $doc->getSpecialty(), $date));
         exit;
 
+    case 'user_profile':
+        $targetId = (int) ($_GET['id'] ?? 0);
+        $profileUser = $targetId > 0 ? $auth->findById($targetId) : null;
+        if ($profileUser === null) {
+            $redirectWithFlash('index.php?action=home', ['errors' => ['Profil utilisateur introuvable.']]);
+        }
+        $isSelf = $currentUserId > 0 && $currentUserId === $profileUser->getId();
+        $canSeePrivate = $isSelf || $auth->hasRole('admin') || $auth->hasRole('doctor');
+        $employerDoctor = $profileUser->getEmployerDoctorId()
+            ? $auth->findById((int) $profileUser->getEmployerDoctorId())
+            : null;
+        $publicPosts = array_values(array_filter(
+            $questions->searchQuestions('', '', '', $profileUser->getId()),
+            static fn (QuestionModel $q): bool => !$q->isAnonymous() && in_array($q->getStatus(), ['published', 'answered', 'closed'], true)
+        ));
+        $front->render('user_profile', [
+            'pageTitle'      => $profileUser->getDisplayName() . ' — Profil Rendezvouya',
+            'currentPage'    => 'profile',
+            'profileUser'    => $profileUser,
+            'employerDoctor' => $employerDoctor,
+            'publicPosts'    => $publicPosts,
+            'canSeePrivate'  => $canSeePrivate,
+            'isSelf'         => $isSelf,
+        ] + $common, 'layout');
+        break;
+
     case 'doctor_profile':
         $docId = (int) ($_GET['id'] ?? 0);
         $doctor = $front->getDoctorById($docId);

@@ -326,7 +326,7 @@ $statusLabels = [
                             ?>
                             <tr data-search="<?= $e($searchBlob) ?>">
                                 <th scope="row">
-                                    <strong><bdi><?= $e($rdv->getPatientName()) ?></bdi></strong>
+                                    <a href="index.php?action=user_profile&id=<?= $rdv->getPatientId() ?>" style="color:inherit;text-decoration:underline;"><strong><bdi><?= $e($rdv->getPatientName()) ?></bdi></strong></a>
                                     <?php if ($rdv->getAppointmentDate() === $todayStr): ?>
                                         <span class="badge badge-danger" style="margin-left:0.35rem;">Aujourd'hui</span>
                                     <?php endif; ?>
