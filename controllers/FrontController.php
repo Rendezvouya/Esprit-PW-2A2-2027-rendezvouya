@@ -541,6 +541,10 @@ class FrontController extends Controller
 
     public function bookAppointment(int $patientId, array $post): array
     {
+        if ($this->auth->findById($patientId)?->getRole() === 'clinic') {
+            return ['success' => false, 'errors' => ['Un compte clinique ne peut pas prendre de rendez-vous.']];
+        }
+
         $errors = [];
         $doctorId = (int) ($post['doctor_id'] ?? 0);
         $date = trim((string) ($post['appointment_date'] ?? ''));

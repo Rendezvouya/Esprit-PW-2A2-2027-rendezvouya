@@ -40,6 +40,7 @@ Chaque binôme d'entités est relié par clé étrangère (`FOREIGN KEY ... ON D
    - **Anti-double réservation** : blocage automatique si le médecin possède déjà un RDV non annulé sur le même couple `(appointment_date, appointment_time)` (vérifié à la création ET lors de la reprogrammation). La vérification et l'écriture sont dans une même transaction, avec `SELECT ... FOR UPDATE` sur la ligne du médecin : si deux patients valident en même temps, un seul obtient le créneau.
    - **Créneaux** : ils suivent la durée de la spécialité (20 à 60 min), et un créneau déjà passé est refusé. Un rendez-vous annulé ou terminé ne peut plus être déplacé.
    - **Type de visite** : cabinet, téléconsultation ou domicile, limité aux services cochés par le médecin. Il est écrit en première ligne de `appointments.notes`.
+   - **Compte clinique** : ne peut pas prendre de rendez-vous (refus dans `bookAppointment()`, formulaire masqué).
    - **Référence** : `RDV-000042`, calculée depuis l'id (`AppointmentModel::getReference()`), sans colonne en base.
    - **Export agenda** (`appointment_ics`) : fichier `.ics` réservé au patient, au médecin du rendez-vous et à l'admin. Le motif et les notes n'y figurent pas.
 3. **Contraintes E-Commerce & Stock (`FrontController` / `AdminController` / `OrderController`)** :
