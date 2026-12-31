@@ -401,11 +401,31 @@ class AuthController extends Controller
             return ['success' => false, 'errors' => $errors];
         }
 
-        $this->db->prepare('UPDATE users SET password = :pw WHERE id = :uid')
-            ->execute([':pw' => password_hash($password, PASSWORD_DEFAULT), ':uid' => (int) $row['user_id']]);
+        $this->db->beginTransaction();
+        try {
+            $markUsed = $this->db->prepare(
+                'UPDATE password_resets SET used_at = NOW() WHERE id = :id AND used_at IS NULL'
+            );
+            $markUsed->execute([':id' => (int) $row['id']]);
+            if ($markUsed->rowCount() === 0) {
+                $this->db->rollBack();
+                return ['success' => false, 'errors' => ['Ce lien de réinitialisation a déjà été utilisé.']];
+            }
 
-        $this->db->prepare('UPDATE password_resets SET used_at = NOW() WHERE id = :id')
-            ->execute([':id' => (int) $row['id']]);
+            $this->db->prepare('UPDATE users SET password = :pw WHERE id = :uid')
+                ->execute([':pw' => password_hash($password, PASSWORD_DEFAULT), ':uid' => (int) $row['user_id']]);
+
+            // Invalider les éventuels autres liens ouverts pour ce compte
+            $this->db->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = :uid AND used_at IS NULL')
+                ->execute([':uid' => (int) $row['user_id']]);
+
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            return ['success' => false, 'errors' => ['Erreur lors de la réinitialisation du mot de passe.']];
+        }
 
         $this->logHistory((int) $row['user_id'], 'PASSWORD_RESET_DONE', 'Mot de passe réinitialisé via lien email SMTP');
         return ['success' => true, 'message' => 'Votre mot de passe a été modifié. Vous pouvez vous connecter.'];
@@ -676,7 +696,7 @@ class AuthController extends Controller
         $password = (string) ($post['password'] ?? '');
         $role = trim((string) ($post['role'] ?? 'user'));
         $doctorTitle = trim((string) ($post['doctor_title'] ?? 'Dr.'));
-        $phone = trim((string) ($post['phone'] ?? ''));
+        $phone = (string) preg_replace('/[\s-]+/', '', trim((string) ($post['phone'] ?? '')));
         $governorate = trim((string) ($post['governorate'] ?? 'Tunis'));
         $specialty = trim((string) ($post['specialty'] ?? ''));
         $cnamMode = trim((string) ($post['cnam_mode'] ?? 'Conventionné CNAM'));
@@ -770,7 +790,7 @@ class AuthController extends Controller
         $email = trim((string) ($post['email'] ?? $existing->getEmail()));
         $role = trim((string) ($post['role'] ?? $existing->getRole()));
         $doctorTitle = trim((string) ($post['doctor_title'] ?? $existing->getDoctorTitle()));
-        $phone = trim((string) ($post['phone'] ?? ''));
+        $phone = (string) preg_replace('/[\s-]+/', '', trim((string) ($post['phone'] ?? '')));
 
         if ($role === 'doctor') {
             if (!in_array($doctorTitle, self::ALLOWED_DOCTOR_TITLES, true)) {
@@ -779,7 +799,6 @@ class AuthController extends Controller
             $fullName = $this->stripDoctorPrefix($fullName);
         } else {
             $doctorTitle = '';
-            $fee = 0.0;
         }
         $governorate = trim((string) ($post['governorate'] ?? 'Tunis'));
         $specialty = trim((string) ($post['specialty'] ?? ''));
@@ -798,12 +817,16 @@ class AuthController extends Controller
         if ($phone !== '' && !preg_match('/^[2-9][0-9]{7}$/', $phone)) {
             $errors[] = 'Téléphone invalide (8 chiffres, commençant par 2 à 9).';
         }
+        $nameType = $role === 'clinic' ? 'label' : 'name';
         array_push($errors, ...self::checkFormat([
-            'Nom complet' => ['name', $fullName === $existing->getFullName() ? '' : $fullName, 120],
+            'Nom complet' => [$nameType, $fullName === $existing->getFullName() ? '' : $fullName, 120],
             'Spécialité' => ['label', $specialty, 100],
         ]));
         if (!in_array($role, self::ALLOWED_ROLES, true)) {
             $errors[] = 'Rôle invalide.';
+        }
+        if ($role === 'doctor' && $specialty === '') {
+            $errors[] = 'La spécialité est obligatoire pour un compte médecin.';
         }
         if ($existing->getRole() === 'admin' && $role !== 'admin' && $this->countByRole('admin') <= 1) {
             $errors[] = 'Impossible de rétrograder le dernier administrateur du système.';
@@ -915,8 +938,24 @@ class AuthController extends Controller
         $bio = trim((string) ($post['bio'] ?? $existing->getBio()));
         $latRaw = trim((string) ($post['latitude'] ?? ''));
         $lngRaw = trim((string) ($post['longitude'] ?? ''));
-        $latitude = $latRaw !== '' && is_numeric($latRaw) ? (float) $latRaw : $existing->getLatitude();
-        $longitude = $lngRaw !== '' && is_numeric($lngRaw) ? (float) $lngRaw : $existing->getLongitude();
+        $latitude = $existing->getLatitude();
+        $longitude = $existing->getLongitude();
+        if ($latRaw === '' && $lngRaw === '') {
+            if (array_key_exists('latitude', $post) && array_key_exists('longitude', $post)) {
+                $latitude = null;
+                $longitude = null;
+            }
+        } elseif ($latRaw === '' || $lngRaw === '') {
+            $errors[] = 'Renseignez la latitude et la longitude ensemble (ou laissez les deux champs vides).';
+        } elseif (!is_numeric($latRaw) || !is_numeric($lngRaw)) {
+            $errors[] = 'Coordonnées GPS invalides : saisissez des nombres valides.';
+        } else {
+            $latitude = (float) $latRaw;
+            $longitude = (float) $lngRaw;
+            if (!is_finite($latitude) || !is_finite($longitude) || abs($latitude) > 90 || abs($longitude) > 180) {
+                $errors[] = 'Coordonnées GPS hors limites (latitude -90..90, longitude -180..180).';
+            }
+        }
 
         $doctorTitle = $existing->getRole() === 'doctor'
             ? trim((string) ($post['doctor_title'] ?? ($existing->getDoctorTitle() ?: 'Dr.')))
@@ -958,15 +997,13 @@ class AuthController extends Controller
         if (mb_strlen($address) > 255) {
             $errors[] = 'L\'adresse ne doit pas dépasser 255 caractères.';
         }
+        $profileNameType = $existing->getRole() === 'clinic' ? 'label' : 'name';
         array_push($errors, ...self::checkFormat([
-            'Nom complet' => ['name', $fullName === $existing->getFullName() ? '' : $fullName, 120],
-            'Adresse' => ['label', $address],
-            'Biographie' => ['text', $bio],
+            'Nom complet' => [$profileNameType, $fullName === $existing->getFullName() ? '' : $fullName, 120],
+            'Adresse' => ['label', $address, 255],
+            'Biographie' => ['text', $bio, 1500],
         ]));
-        if (abs($latitude ?? 0.0) > 90 || abs($longitude ?? 0.0) > 180) {
-            $errors[] = 'Coordonnées GPS invalides.';
-        }
-        $cleanPhone = preg_replace('/\s+/', '', $phone);
+        $cleanPhone = (string) preg_replace('/[\s-]+/', '', $phone);
         if ($cleanPhone !== '' && !preg_match('/^[2-9][0-9]{7}$/', $cleanPhone)) {
             $errors[] = 'Le numéro de téléphone tunisien doit comporter 8 chiffres et commencer par 2 à 9.';
         }
@@ -1212,8 +1249,8 @@ class AuthController extends Controller
             'Intitulé' => ['label', $title, 150],
             'Établissement' => ['label', $institution, 150],
         ]));
-        if ($year !== '' && !preg_match('/\A(19|20)[0-9]{2}\z/', $year)) {
-            $errors[] = 'Année invalide (4 chiffres).';
+        if ($year !== '' && (!preg_match('/\A[0-9]{4}\z/', $year) || (int) $year < 1950 || (int) $year > (int) date('Y'))) {
+            $errors[] = 'Année invalide (entre 1950 et ' . date('Y') . ').';
         }
         if (!isset($files['cert_image']) || !is_array($files['cert_image']) || ($files['cert_image']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             $errors[] = 'Veuillez sélectionner une image (JPG, PNG ou WEBP) du certificat.';
@@ -1377,10 +1414,10 @@ class AuthController extends Controller
         if ($target === null) {
             return ['success' => false, 'errors' => ['Aucun compte trouvé avec cet email. Créez-lui un compte ci-contre.']];
         }
-        if ($target->getRole() !== 'secretary' && $target->getRole() !== 'user') {
-            return ['success' => false, 'errors' => ['Ce compte appartient à un médecin, une clinique ou un administrateur et ne peut pas être assigné comme secrétaire.']];
+        if ($target->getRole() !== 'secretary') {
+            return ['success' => false, 'errors' => ['Seul un compte secrétaire existant et disponible peut être rattaché directement par email. Pour une nouvelle secrétaire, créez son compte ci-contre.']];
         }
-        if ($target->getRole() === 'secretary' && $target->getEmployerDoctorId() !== null && $target->getEmployerDoctorId() !== $doctorId) {
+        if ($target->getEmployerDoctorId() !== null && $target->getEmployerDoctorId() !== $doctorId) {
             return ['success' => false, 'errors' => ['Cette secrétaire est déjà rattachée à un autre cabinet.']];
         }
 
