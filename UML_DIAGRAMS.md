@@ -2,7 +2,7 @@
 
 Ce document présente les diagrammes UML corrigés conformément aux remarques d'encadrement :
 1. **Diagramme de Cas d'Utilisation (Use Case Diagram)** corrigé : frontière système explicite, séparation stricte **Front Office / Back Office**, relations `<<include>>` obligatoires vers `S'authentifier` et `<<extend>>` pour les actions optionnelles (simulation CNAM, alerte urgence SAMU 190, changement de mot de passe).
-2. **Diagramme de Classes (Class Diagram)** aligné à 100 % sur le code PHP MVC (`Database` Singleton, 14 `Models` purs, 8 `Controllers` et leur classe mère).
+2. **Diagramme de Classes (Class Diagram)** aligné à 100 % sur le code PHP MVC (`Database` Singleton, 18 `Models` purs, 11 `Controllers` et leur classe mère).
 
 ---
 
@@ -218,6 +218,14 @@ classDiagram
         +finishPayment(OrderModel $order) array
         +getOrderPage(?int $userId, int $page, string $search, string $status) array
         +deleteOrder(int $id) array
+    }
+
+    class AiAssistantController {
+        -PDO $db
+        -AuthController $auth
+        +getRoleContext(UserModel $user, FrontController $front) array
+        +executeApprovedAction(UserModel $user, array $payload, FrontController $front) array
+        -buildSystemPrompt(array $ctx) string
     }
 
     class AdminController {
@@ -559,6 +567,7 @@ classDiagram
     Controller <|-- PassportController
     Controller <|-- FrontController
     Controller <|-- AdminController
+    Controller <|-- AiAssistantController
 
     AuthController --> Database : utilise
     FrontController --> Database : utilise
@@ -572,6 +581,9 @@ classDiagram
     MedicationController --> Database : utilise
     ReviewController --> Database : utilise
     PassportController --> Database : utilise
+    AiAssistantController --> Database : utilise
+    AiAssistantController --> AuthController : crée un compte (admin)
+    AiAssistantController --> FrontController : créneaux et réservation
 
     UserModel "1" -- "0..*" QuestionModel : pose
     QuestionModel "1" -- "0..*" QuestionAnswerModel : reçoit
