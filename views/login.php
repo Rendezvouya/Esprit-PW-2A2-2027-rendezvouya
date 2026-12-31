@@ -94,6 +94,7 @@ $accountChanged = isset($_GET['changed']);
                 <li><strong>Patient :</strong> <code>patient@rendezvouya.tn</code></li>
                 <li><strong>Médecin (Pr.) :</strong> <code>amira.khelifi@rendezvouya.tn</code></li>
                 <li><strong>Médecin (Dr.) :</strong> <code>karim.trabelsi@rendezvouya.tn</code></li>
+                <li><strong>Secrétaire :</strong> <code>secretaire@rendezvouya.tn</code></li>
                 <li><strong>Clinique :</strong> <code>clinique@rendezvouya.tn</code></li>
             </ul>
         </div>

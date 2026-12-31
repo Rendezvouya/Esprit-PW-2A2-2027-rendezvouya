@@ -284,6 +284,10 @@ $filterUrl = static fn (array $changes): string => 'index.php?' . http_build_que
                     <a href="index.php?action=login" class="btn btn-primary btn-block">Se connecter pour réserver</a>
                 <?php else: ?>
                 <?php $oldBooking = (int) ($old['doctor_id'] ?? 0) === $docId ? $old : []; ?>
+                <details class="booking-disclosure" <?= !empty($oldBooking) ? 'open' : '' ?>>
+                    <summary class="btn btn-primary btn-block" style="list-style:none;cursor:pointer;">
+                        <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Prendre rendez-vous
+                    </summary>
                 <form method="POST" action="index.php?action=book_rdv" class="booking-panel form-stack" data-validate="true" novalidate>
                     <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                     <input type="hidden" name="doctor_id" value="<?= $docId ?>">
@@ -311,9 +315,10 @@ $filterUrl = static fn (array $changes): string => 'index.php?' . http_build_que
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-block">
-                        <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Confirmer le rendez-vous
+                        <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Confirmer le rendez-vous
                     </button>
                 </form>
+                </details>
                 <?php endif; ?>
             </article>
         <?php endforeach; ?>

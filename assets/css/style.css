@@ -45,13 +45,14 @@
 
 html {
     scroll-behavior: smooth;
+    font-size: 14.5px;
 }
 
 body {
     margin: 0;
     font-family: var(--font-body);
-    font-size: 0.97rem;
-    line-height: 1.6;
+    font-size: 0.95rem;
+    line-height: 1.55;
     color: var(--text);
     background-color: var(--bg);
 }
@@ -100,14 +101,23 @@ a:hover {
 }
 
 .container {
-    /* Toute la largeur de l'écran, avec une marge de 1rem (mobile) à 3rem (grand écran) */
-    width: calc(100% - 2 * clamp(1rem, 2.5vw, 3rem));
+    width: min(1240px, calc(100% - 2 * clamp(1rem, 2.5vw, 2.5rem)));
     margin-inline: auto;
 }
 
 .main-content {
-    padding-block: 2rem 3.5rem;
+    padding-block: 1.4rem 2.5rem;
     min-height: calc(100vh - 140px);
+}
+
+.booking-disclosure > summary::-webkit-details-marker {
+    display: none;
+}
+
+.booking-disclosure[open] > summary {
+    background: var(--surface-subtle);
+    color: var(--text);
+    border: 1px solid var(--border);
 }
 
 /* --- Barre de navigation --- */
