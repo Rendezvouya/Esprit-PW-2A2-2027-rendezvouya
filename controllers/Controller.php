@@ -61,8 +61,10 @@ abstract class Controller
                 continue;
             }
             if ($type === 'name' && preg_match("/\A[\p{L}\p{M} .'’-]+\z/u", $value) !== 1) {
-                $errors[] = "{$label} : lettres, espaces, points, tirets et apostrophes uniquement.";
-            } elseif (in_array($type, ['label', 'chars'], true) && preg_match('/[<>{}\[\]\\\\|^~$`=*_@!?#;]/', $value) === 1) {
+                $errors[] = "{$label} : lettres, espaces, points, tirets et apostrophes uniquement (aucun chiffre ni caractère spécial).";
+            } elseif ($type === 'contact_name' && preg_match("/\A[\p{L}\p{M} .'’()-]+\z/u", $value) !== 1) {
+                $errors[] = "{$label} : lettres, espaces, parenthèses, tirets et apostrophes uniquement (aucun chiffre ni caractère spécial).";
+            } elseif (in_array($type, ['label', 'chars'], true) && preg_match('/[<>{}\[\]\\\\|^~$`=*_@!?#;"%]/', $value) === 1) {
                 $errors[] = "{$label} : caractères spéciaux non autorisés (< > @ # $ * ! ? ...).";
             } elseif ($type !== 'chars' && $letters < ($type === 'text' ? 3 : 2)) {
                 $errors[] = "{$label} : écrivez au moins " . ($type === 'text' ? 3 : 2) . ' lettres.';
@@ -75,10 +77,10 @@ abstract class Controller
         return $errors;
     }
 
-    /** 8 caractères au moins, dont une majuscule, une minuscule et un chiffre. */
+    /** 8 à 128 caractères, dont une majuscule, une minuscule et un chiffre. */
     public static function isStrongPassword(string $password): bool
     {
-        return strlen($password) >= 8 && preg_match('/(?=.*\p{Lu})(?=.*\p{Ll})(?=.*[0-9])/us', $password) === 1;
+        return strlen($password) >= 8 && strlen($password) <= 128 && preg_match('/(?=.*\p{Lu})(?=.*\p{Ll})(?=.*[0-9])/us', $password) === 1;
     }
 
     /**

@@ -32,7 +32,7 @@ $old = $old ?? [];
 
             <div class="form-group">
                 <label for="ai_symptoms">Symptômes *</label>
-                <textarea id="ai_symptoms" name="symptoms" rows="4" placeholder="Ex: palpitations, fièvre enfant, douleur oreille, éruption cutanée..." required data-validate-minlen="4"><?= $e($old['symptoms'] ?? '') ?></textarea>
+                <textarea id="ai_symptoms" name="symptoms" rows="4" maxlength="1000" placeholder="Ex: palpitations, fièvre enfant, douleur oreille, éruption cutanée..." required data-validate-type="text" data-validate-minlen="4" data-validate-maxlen="1000"><?= $e($old['symptoms'] ?? '') ?></textarea>
                 <small class="field-error" aria-live="polite"></small>
             </div>
 

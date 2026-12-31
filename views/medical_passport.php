@@ -59,7 +59,7 @@ $textFields = [
             <?php foreach ($textFields as $name => [$label, $placeholder]): ?>
                 <div class="form-group">
                     <label for="mp_<?= $name ?>"><?= $e($label) ?></label>
-                    <textarea id="mp_<?= $name ?>" name="<?= $name ?>" rows="2" data-validate-maxlen="<?= $maxText ?>"
+                    <textarea id="mp_<?= $name ?>" name="<?= $name ?>" rows="2" maxlength="<?= $maxText ?>" data-validate-maxlen="<?= $maxText ?>"
                               placeholder="<?= $e($placeholder) ?>"><?= $e($values[$name]) ?></textarea>
                     <small class="field-error" aria-live="polite"></small>
                 </div>
@@ -69,13 +69,13 @@ $textFields = [
                 <div class="form-group">
                     <label for="mp_contact">Contact d'urgence *</label>
                     <input type="text" id="mp_contact" name="emergency_contact_name" value="<?= $e($values['emergency_contact_name']) ?>"
-                           placeholder="Ex : Leila Ben Ali (mère)" required data-validate-minlen="3" data-validate-maxlen="80">
+                           placeholder="Ex : Leila Ben Ali (mère)" maxlength="80" required data-validate-type="contact_name" data-validate-minlen="3" data-validate-maxlen="80">
                     <small class="field-error" aria-live="polite"></small>
                 </div>
                 <div class="form-group">
                     <label for="mp_phone">Téléphone du contact *</label>
                     <input type="tel" id="mp_phone" name="emergency_contact_phone" value="<?= $e($values['emergency_contact_phone']) ?>"
-                           placeholder="Ex : 22 345 678" inputmode="numeric" required data-validate-type="phone">
+                           placeholder="Ex : 22 345 678" inputmode="numeric" maxlength="12" required data-validate-type="phone">
                     <small class="field-error" aria-live="polite"></small>
                 </div>
             </div>

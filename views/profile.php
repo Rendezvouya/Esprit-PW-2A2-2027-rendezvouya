@@ -214,7 +214,8 @@ $sessionMin = (int) ($sessionMinutes ?? 30);
                     <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
                         <div class="form-group" style="flex:1;min-width:220px;">
                             <label for="prof_avatar">Photo de profil (optionnel — JPG, PNG, WEBP, max 2 Mo)</label>
-                            <input type="file" id="prof_avatar" name="avatar" accept="image/jpeg,image/png,image/webp">
+                            <input type="file" id="prof_avatar" name="avatar" accept="image/jpeg,image/png,image/webp" data-validate-type="image">
+                            <small class="field-error" aria-live="polite"></small>
                         </div>
                     </div>
 
@@ -261,13 +262,13 @@ $sessionMin = (int) ($sessionMinutes ?? 30);
                 <div class="form-row-2">
                     <div class="form-group">
                         <label for="prof_fullname"><?= $user->getRole() === 'clinic' ? 'Nom de la clinique *' : 'Nom complet *' ?></label>
-                        <input type="text" id="prof_fullname" name="full_name" value="<?= $isProf ? $e($old['full_name'] ?? $user->getFullName()) : $e($user->getFullName()) ?>" required data-validate-minlen="3" data-validate-maxlen="120">
+                        <input type="text" id="prof_fullname" name="full_name" value="<?= $isProf ? $e($old['full_name'] ?? $user->getFullName()) : $e($user->getFullName()) ?>" maxlength="120" required <?= $user->getRole() === 'clinic' ? 'data-validate-type="label"' : 'data-validate-type="name"' ?> data-validate-minlen="3" data-validate-maxlen="120">
                         <small class="field-error" aria-live="polite"></small>
                     </div>
 
                     <div class="form-group">
                         <label for="prof_phone">Téléphone (8 chiffres)</label>
-                        <input type="tel" id="prof_phone" name="phone" value="<?= $isProf ? $e($old['phone'] ?? $user->getPhone()) : $e($user->getPhone()) ?>" placeholder="22345678" data-validate-type="phone_optional">
+                        <input type="tel" id="prof_phone" name="phone" value="<?= $isProf ? $e($old['phone'] ?? $user->getPhone()) : $e($user->getPhone()) ?>" placeholder="22345678" inputmode="numeric" maxlength="12" data-validate-type="phone_optional">
                         <small class="field-error" aria-live="polite"></small>
                     </div>
                 </div>
@@ -275,7 +276,7 @@ $sessionMin = (int) ($sessionMinutes ?? 30);
                 <div class="form-row-2">
                     <div class="form-group">
                         <label for="prof_email">Adresse Email *</label>
-                        <input type="email" id="prof_email" name="email" value="<?= $isProf ? $e($old['email'] ?? $user->getEmail()) : $e($user->getEmail()) ?>" required data-validate-type="email" data-validate-maxlen="120">
+                        <input type="email" id="prof_email" name="email" value="<?= $isProf ? $e($old['email'] ?? $user->getEmail()) : $e($user->getEmail()) ?>" maxlength="120" required data-validate-type="email" data-validate-maxlen="120">
                         <small class="field-error" aria-live="polite"></small>
                     </div>
 
@@ -305,7 +306,7 @@ $sessionMin = (int) ($sessionMinutes ?? 30);
 
                         <div class="form-group">
                             <label for="prof_address">Adresse du cabinet (optionnel)</label>
-                            <input type="text" id="prof_address" name="address" value="<?= $isProf ? $e($old['address'] ?? $user->getAddress()) : $e($user->getAddress()) ?>" placeholder="Ex: Centre Urbain Nord, Tunis" data-validate-maxlen="255">
+                            <input type="text" id="prof_address" name="address" value="<?= $isProf ? $e($old['address'] ?? $user->getAddress()) : $e($user->getAddress()) ?>" placeholder="Ex: Centre Urbain Nord, Tunis" maxlength="255" data-validate-maxlen="255">
                             <small class="field-error" aria-live="polite"></small>
                         </div>
                     </div>
@@ -313,13 +314,13 @@ $sessionMin = (int) ($sessionMinutes ?? 30);
                     <div class="form-row-2">
                         <div class="form-group">
                             <label for="prof_lat">Latitude GPS (optionnel pour la carte)</label>
-                            <input type="text" id="prof_lat" name="latitude" value="<?= $isProf ? $e($old['latitude'] ?? ($user->getLatitude() !== null ? (string) $user->getLatitude() : '')) : $e($user->getLatitude() !== null ? (string) $user->getLatitude() : '') ?>" placeholder="36.846500" data-validate-range="-90,90">
+                            <input type="text" id="prof_lat" name="latitude" value="<?= $isProf ? $e($old['latitude'] ?? ($user->getLatitude() !== null ? (string) $user->getLatitude() : '')) : $e($user->getLatitude() !== null ? (string) $user->getLatitude() : '') ?>" placeholder="36.846500" data-validate-range="-90,90" data-validate-pair="prof_lng">
                             <small class="field-error" aria-live="polite"></small>
                         </div>
                         <div class="form-group">
                             <label for="prof_lng">Longitude GPS (optionnel pour la carte)</label>
                             <div style="display:flex;gap:0.5rem;">
-                                <input type="text" id="prof_lng" name="longitude" value="<?= $isProf ? $e($old['longitude'] ?? ($user->getLongitude() !== null ? (string) $user->getLongitude() : '')) : $e($user->getLongitude() !== null ? (string) $user->getLongitude() : '') ?>" placeholder="10.197200" data-validate-range="-180,180">
+                                <input type="text" id="prof_lng" name="longitude" value="<?= $isProf ? $e($old['longitude'] ?? ($user->getLongitude() !== null ? (string) $user->getLongitude() : '')) : $e($user->getLongitude() !== null ? (string) $user->getLongitude() : '') ?>" placeholder="10.197200" data-validate-range="-180,180" data-validate-pair="prof_lat">
                                 <button type="button" id="btn-use-my-coords" class="btn btn-outline btn-sm" style="white-space:nowrap;">
                                     <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Ma position
                                 </button>
@@ -330,7 +331,8 @@ $sessionMin = (int) ($sessionMinutes ?? 30);
 
                     <div class="form-group">
                         <label for="prof_bio">À propos / Parcours professionnel (optionnel)</label>
-                        <textarea id="prof_bio" name="bio" rows="3" placeholder="Présentez votre parcours, vos spécialisations, votre expérience hospitalière..."><?= $isProf ? $e($old['bio'] ?? $user->getBio()) : $e($user->getBio()) ?></textarea>
+                        <textarea id="prof_bio" name="bio" rows="3" maxlength="1500" data-validate-maxlen="1500" placeholder="Présentez votre parcours, vos spécialisations, votre expérience hospitalière..."><?= $isProf ? $e($old['bio'] ?? $user->getBio()) : $e($user->getBio()) ?></textarea>
+                        <small class="field-error" aria-live="polite"></small>
                     </div>
                 <?php endif; ?>
 
@@ -391,22 +393,24 @@ $sessionMin = (int) ($sessionMinutes ?? 30);
                     <div class="form-row-2">
                         <div class="form-group">
                             <label for="cert_title">Intitulé du diplôme / certificat *</label>
-                            <input type="text" id="cert_title" name="cert_title" value="<?= $isCert ? $e($old['cert_title'] ?? '') : '' ?>" placeholder="Ex: Doctorat d'État en Médecine" required data-validate-minlen="3">
+                            <input type="text" id="cert_title" name="cert_title" value="<?= $isCert ? $e($old['cert_title'] ?? '') : '' ?>" placeholder="Ex: Doctorat d'État en Médecine" maxlength="150" required data-validate-minlen="3" data-validate-maxlen="150">
                             <small class="field-error" aria-live="polite"></small>
                         </div>
                         <div class="form-group">
                             <label for="cert_inst">Université / Organisme</label>
-                            <input type="text" id="cert_inst" name="cert_institution" value="<?= $isCert ? $e($old['cert_institution'] ?? '') : '' ?>" placeholder="Ex: Faculté de Médecine de Tunis">
+                            <input type="text" id="cert_inst" name="cert_institution" value="<?= $isCert ? $e($old['cert_institution'] ?? '') : '' ?>" placeholder="Ex: Faculté de Médecine de Tunis" maxlength="150" data-validate-maxlen="150">
+                            <small class="field-error" aria-live="polite"></small>
                         </div>
                     </div>
                     <div class="form-row-2">
                         <div class="form-group">
                             <label for="cert_year">Année d'obtention</label>
-                            <input type="text" id="cert_year" name="cert_year" value="<?= $isCert ? $e($old['cert_year'] ?? '') : '' ?>" placeholder="Ex: 2019">
+                            <input type="text" id="cert_year" name="cert_year" value="<?= $isCert ? $e($old['cert_year'] ?? '') : '' ?>" placeholder="Ex: 2019" inputmode="numeric" maxlength="4" data-validate-type="integer" data-validate-range="1950,<?= date('Y') ?>">
+                            <small class="field-error" aria-live="polite"></small>
                         </div>
                         <div class="form-group">
                             <label for="cert_img">Image du certificat (JPG, PNG, WEBP, max 2 Mo) *</label>
-                            <input type="file" id="cert_img" name="cert_image" accept="image/jpeg,image/png,image/webp" required>
+                            <input type="file" id="cert_img" name="cert_image" accept="image/jpeg,image/png,image/webp" required data-validate-type="image">
                             <small class="field-error" aria-live="polite"></small>
                         </div>
                     </div>

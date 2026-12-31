@@ -32,8 +32,10 @@ $govs = $governorates ?? ['Tunis', 'Ariana', 'Sousse', 'Sfax'];
                         value="<?= $e($old['username'] ?? '') ?>"
                         placeholder="ex: youssef_benali"
                         autocomplete="username"
+                        maxlength="50"
                         required
                         data-validate-type="username"
+                        data-validate-maxlen="50"
                     >
                     <small class="field-error" aria-live="polite"></small>
                 </div>
@@ -47,8 +49,11 @@ $govs = $governorates ?? ['Tunis', 'Ariana', 'Sousse', 'Sfax'];
                         value="<?= $e($old['full_name'] ?? '') ?>"
                         placeholder="ex: Youssef Ben Ali"
                         autocomplete="name"
+                        maxlength="120"
                         required
+                        data-validate-type="name"
                         data-validate-minlen="3"
+                        data-validate-maxlen="120"
                     >
                     <small class="field-error" aria-live="polite"></small>
                 </div>
@@ -64,8 +69,10 @@ $govs = $governorates ?? ['Tunis', 'Ariana', 'Sousse', 'Sfax'];
                         value="<?= $e($old['email'] ?? '') ?>"
                         placeholder="youssef@email.tn"
                         autocomplete="email"
+                        maxlength="120"
                         required
                         data-validate-type="email"
+                        data-validate-maxlen="120"
                     >
                     <small class="field-error" aria-live="polite"></small>
                 </div>
@@ -79,6 +86,8 @@ $govs = $governorates ?? ['Tunis', 'Ariana', 'Sousse', 'Sfax'];
                         value="<?= $e($old['phone'] ?? '') ?>"
                         placeholder="22345678"
                         autocomplete="tel"
+                        inputmode="numeric"
+                        maxlength="12"
                         data-validate-type="phone_optional"
                     >
                     <small class="field-error" aria-live="polite"></small>
@@ -103,8 +112,10 @@ $govs = $governorates ?? ['Tunis', 'Ariana', 'Sousse', 'Sfax'];
                         id="reg_password"
                         name="password"
                         autocomplete="new-password"
+                        maxlength="128"
                         required
                         data-validate-type="password"
+                        data-validate-maxlen="128"
                     >
                     <small class="field-error" aria-live="polite"></small>
                 </div>
@@ -116,6 +127,7 @@ $govs = $governorates ?? ['Tunis', 'Ariana', 'Sousse', 'Sfax'];
                         id="reg_confirm"
                         name="password_confirm"
                         autocomplete="new-password"
+                        maxlength="128"
                         required
                         data-validate-match="reg_password"
                     >
