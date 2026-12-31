@@ -136,7 +136,8 @@
     @page { margin: 15mm; }
 
     .fo-navbar, .fo-footer, .spinner-overlay, .page-header, .alert,
-    .passport-form, .passport-actions, .passport-note { display: none !important; }
+    .passport-form, .passport-actions, .passport-note,
+    .a11y-fab, .a11y-drawer, .rdv-ai-widget { display: none !important; }
 
     body, .main-content, .container { margin: 0; padding: 0; background: #fff; }
     .passport-columns { display: block; }
