@@ -137,7 +137,10 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
                                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken ?? '') ?>">
                                 <input type="hidden" name="product_id" value="<?= $prod->getId() ?>">
                                 <?= $filterFields ?>
-                                <input type="number" name="qty" value="1" min="1" max="<?= $canAdd ?>" required data-validate-range="1,<?= $canAdd ?>" aria-label="Quantité, <?= $e($prod->getName()) ?>" class="co-qty-input">
+                                <div class="form-group" style="margin:0;">
+                                    <input type="number" name="qty" value="1" min="1" max="<?= $canAdd ?>" step="1" required data-validate-type="integer" data-validate-range="1,<?= $canAdd ?>" aria-label="Quantité, <?= $e($prod->getName()) ?>" class="co-qty-input">
+                                    <small class="field-error" aria-live="polite"></small>
+                                </div>
                                 <button type="submit" class="btn btn-primary btn-sm">Ajouter au panier</button>
                                 <small class="form-hint"><?= $inCart > 0 ? $inCart . ' dans le panier, ' : '' ?><?= FrontController::MAX_PER_PRODUCT ?> maximum</small>
                             </form>
@@ -235,12 +238,12 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
                 <div class="form-row-2">
                     <div class="form-group">
                         <label for="chk_name">Nom complet *</label>
-                        <input type="text" id="chk_name" name="customer_name" autocomplete="name" maxlength="120" required data-validate-minlen="3" value="<?= $field('customer_name', $user?->getFullName()) ?>">
+                        <input type="text" id="chk_name" name="customer_name" autocomplete="name" maxlength="120" required data-validate-type="name" data-validate-minlen="3" data-validate-maxlen="120" value="<?= $field('customer_name', $user?->getFullName()) ?>">
                         <small class="field-error" aria-live="polite"><?= $e($errors['customer_name'] ?? '') ?></small>
                     </div>
                     <div class="form-group">
                         <label for="chk_phone">Téléphone *</label>
-                        <input type="tel" id="chk_phone" name="customer_phone" placeholder="22345678" autocomplete="tel-national" required data-validate-type="phone" value="<?= $field('customer_phone', $user?->getPhone()) ?>">
+                        <input type="tel" id="chk_phone" name="customer_phone" placeholder="22345678" inputmode="numeric" maxlength="12" autocomplete="tel-national" required data-validate-type="phone" value="<?= $field('customer_phone', $user?->getPhone()) ?>">
                         <small class="field-error" aria-live="polite"><?= $e($errors['customer_phone'] ?? '') ?></small>
                     </div>
                 </div>
@@ -249,7 +252,7 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
                     <legend>Adresse de livraison</legend>
                     <div class="form-group">
                         <label for="chk_addr">Adresse *</label>
-                        <input type="text" id="chk_addr" name="delivery_address" autocomplete="street-address" maxlength="255" required data-validate-minlen="8" value="<?= $field('delivery_address', $user?->getAddress()) ?>">
+                        <input type="text" id="chk_addr" name="delivery_address" autocomplete="street-address" maxlength="255" required data-validate-minlen="8" data-validate-maxlen="255" value="<?= $field('delivery_address', $user?->getAddress()) ?>">
                         <small class="field-error" aria-live="polite"><?= $e($errors['delivery_address'] ?? '') ?></small>
                     </div>
                     <div class="form-group">
@@ -290,7 +293,7 @@ $startStep = array_filter(array_keys($errors), 'is_string') !== [] ? 2 : 1;
                     <p class="co-warning"><strong>Simulation : ne saisissez pas une vraie carte.</strong> Utilisez 4242 4242 4242 4242, une date future et 123. Rien n'est enregistré.</p>
                     <div class="form-group">
                         <label for="chk_holder">Titulaire *</label>
-                        <input type="text" id="chk_holder" name="card_holder" autocomplete="off" required data-validate-minlen="3">
+                        <input type="text" id="chk_holder" name="card_holder" placeholder="Ex : Youssef Ben Ali" autocomplete="off" maxlength="120" required data-validate-type="name" data-validate-minlen="3" data-validate-maxlen="120" value="<?= $e($old['card_holder'] ?? '') ?>">
                         <small class="field-error" aria-live="polite"><?= $e($errors['card_holder'] ?? '') ?></small>
                     </div>
                     <div class="form-group">

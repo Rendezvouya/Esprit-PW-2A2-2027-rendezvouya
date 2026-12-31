@@ -1298,11 +1298,16 @@ class FrontController extends Controller
         return array_diff_key(self::PAYMENT_METHODS, [Flouci::isConfigured() ? 'card' : 'flouci' => true]);
     }
 
-    /** « 12/28 » : format MM/AA et mois non dépassé (une carte reste valable jusqu'à la fin du mois). */
+    /** « 12/28 » : format MM/AA, mois non dépassé et année plausible (<= +15 ans). */
     public static function isCardExpiryValid(string $expiry, ?string $currentMonth = null): bool
     {
-        return preg_match('/\A(0[1-9]|1[0-2])\/([0-9]{2})\z/', $expiry, $parts) === 1
-            && '20' . $parts[2] . '-' . $parts[1] >= ($currentMonth ?? date('Y-m'));
+        if (preg_match('/\A(0[1-9]|1[0-2])\/([0-9]{2})\z/', $expiry, $parts) !== 1) {
+            return false;
+        }
+        $now = $currentMonth ?? date('Y-m');
+        $year = (int) ('20' . $parts[2]);
+        $maxYear = (int) substr($now, 0, 4) + 15;
+        return $year <= $maxYear && ('20' . $parts[2] . '-' . $parts[1]) >= $now;
     }
 
     /**
@@ -1401,8 +1406,11 @@ class FrontController extends Controller
         }
 
         if ($paymentMethod === 'card') {
-            if (mb_strlen(trim((string) ($post['card_holder'] ?? ''))) < 3) {
-                $errors['card_holder'] = 'Le nom du titulaire de la carte est obligatoire.';
+            $cardHolder = trim((string) ($post['card_holder'] ?? ''));
+            if (mb_strlen($cardHolder) < 3 || mb_strlen($cardHolder) > 120) {
+                $errors['card_holder'] = 'Le nom du titulaire de la carte est obligatoire (3 à 120 caractères).';
+            } elseif ($format = self::checkFormat(['Titulaire de la carte' => ['name', $cardHolder]])) {
+                $errors['card_holder'] = $format[0];
             }
             if (!self::isCardNumberValid((string) ($post['card_number'] ?? ''))) {
                 $errors['card_number'] = 'Numéro de carte invalide : vérifiez les chiffres.';
