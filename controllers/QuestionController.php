@@ -420,7 +420,15 @@ class QuestionController extends Controller
             return ['success' => true, 'message' => 'Réponse modifiée.'];
         }
 
-        // Création : vérifie que le médecin existe
+        // Création : vérifie que la question et le médecin existent
+        if ($questionId <= 0) {
+            return ['success' => false, 'errors' => ['question_id' => 'Question invalide.']];
+        }
+        $qStmt = $this->db->prepare('SELECT id FROM questions WHERE id = :id');
+        $qStmt->execute([':id' => $questionId]);
+        if ($qStmt->fetch() === false) {
+            return ['success' => false, 'errors' => ['question_id' => 'Question introuvable.']];
+        }
         if ($doctorId <= 0) {
             return ['success' => false, 'errors' => ['doctor_id' => 'Veuillez choisir un médecin.']];
         }
@@ -460,9 +468,15 @@ class QuestionController extends Controller
         );
         $stmt->execute([':id' => $questionId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        if ($row !== false && $row['status'] === 'answered' && (int) $row['cnt'] === 0) {
-            $this->db->prepare("UPDATE questions SET status = 'published' WHERE id = :id")
-                ->execute([':id' => $questionId]);
+        if ($row !== false) {
+            $cnt = (int) $row['cnt'];
+            if ($row['status'] === 'answered' && $cnt === 0) {
+                $this->db->prepare("UPDATE questions SET status = 'published' WHERE id = :id")
+                    ->execute([':id' => $questionId]);
+            } elseif ($row['status'] === 'published' && $cnt > 0) {
+                $this->db->prepare("UPDATE questions SET status = 'answered' WHERE id = :id")
+                    ->execute([':id' => $questionId]);
+            }
         }
     }
 
@@ -488,9 +502,12 @@ class QuestionController extends Controller
     private function validateQuestion(string $specialty, string $title, string $body, string $context): array
     {
         $validSpecs = [
-            'Médecine Générale', 'Cardiologie', 'Dermatologie', 'Pédiatrie', 'Ophtalmologie',
-            'ORL', 'Gynécologie', 'Orthopédie', 'Gastro-entérologie', 'Endocrinologie',
-            'Psychiatrie', 'Neurologie', 'Psychothérapie',
+            'Médecine Générale', 'Cardiologie', 'Dentiste', 'Dermatologie', 'Pédiatrie',
+            'Ophtalmologie', 'ORL', 'Gynécologie', 'Orthopédie', 'Neurologie',
+            'Pneumologie', 'Gastro-entérologie', 'Endocrinologie', 'Urologie',
+            'Rhumatologie', 'Néphrologie', 'Psychiatrie', 'Psychothérapie',
+            'Radiologie', 'Kinésithérapie', 'Nutrition', 'Chirurgie Générale',
+            'Oncologie', 'Allergologie',
         ];
         $errors = [];
         if (!in_array($specialty, $validSpecs, true)) {
@@ -503,10 +520,12 @@ class QuestionController extends Controller
         }
         if (mb_strlen($body) < 20) {
             $errors['body'] = 'La question doit contenir au moins 20 caractères.';
+        } elseif (mb_strlen($body) > 3000) {
+            $errors['body'] = 'La question ne peut pas dépasser 3000 caractères.';
         }
         array_push($errors, ...self::checkFormat([
             'Titre' => ['text', $title],
-            'Question' => ['text', $body],
+            'Question' => ['text', $body, 3000],
             'Contexte médical' => ['text', $context],
         ]));
         if (mb_strlen($context) > 500) {

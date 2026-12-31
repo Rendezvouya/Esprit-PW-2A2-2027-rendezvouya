@@ -302,7 +302,7 @@ class ReviewController extends Controller
         }
         $stmt = $this->db->prepare('SELECT doctor_id FROM favorites WHERE user_id = :user_id');
         $stmt->execute([':user_id' => $userId]);
-        return array_column($stmt->fetchAll(), 'doctor_id');
+        return array_map('intval', array_column($stmt->fetchAll(), 'doctor_id'));
     }
 
     /** @return UserModel[] Médecins favoris avec colonnes de notation. */

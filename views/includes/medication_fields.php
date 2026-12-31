@@ -81,8 +81,13 @@ $err = static fn (string $field): string => (string) ($errors[$field] ?? '');
 
 <div class="form-group">
     <label for="<?= $formKey ?>_form">Forme galénique *</label>
+    <?php
+    $formNameVal = ($old['form'] ?? '') === $formKey
+        ? (string) ($old['form_name'] ?? '')
+        : ($medication !== null ? $medication->getForm() : '');
+    ?>
     <input type="text" id="<?= $formKey ?>_form" name="form_name"
-           value="<?= $e($val('form')) ?>"
+           value="<?= $e($formNameVal) ?>"
            placeholder="ex : Comprimé, Sirop, Pommade…"
            required maxlength="60"
            data-validate-maxlen="60">
@@ -141,20 +146,20 @@ $err = static fn (string $field): string => (string) ($errors[$field] ?? '');
 <div class="form-group span-all">
     <label for="<?= $formKey ?>_ind">Indications *</label>
     <textarea id="<?= $formKey ?>_ind" name="indications"
-              rows="4" required><?= $e($val('indications')) ?></textarea>
+              rows="4" maxlength="3000" required data-validate-minlen="5" data-validate-maxlen="3000"><?= $e($val('indications')) ?></textarea>
     <small class="field-error" aria-live="polite"><?= $e($err('indications')) ?></small>
 </div>
 
 <div class="form-group span-all">
     <label for="<?= $formKey ?>_cont">Contre-indications *</label>
     <textarea id="<?= $formKey ?>_cont" name="contraindications"
-              rows="4" required><?= $e($val('contraindications')) ?></textarea>
+              rows="4" maxlength="3000" required data-validate-minlen="5" data-validate-maxlen="3000"><?= $e($val('contraindications')) ?></textarea>
     <small class="field-error" aria-live="polite"><?= $e($err('contraindications')) ?></small>
 </div>
 
 <div class="form-group span-all">
     <label for="<?= $formKey ?>_side">Effets indésirables *</label>
     <textarea id="<?= $formKey ?>_side" name="side_effects"
-              rows="4" required><?= $e($val('side_effects')) ?></textarea>
+              rows="4" maxlength="3000" required data-validate-minlen="5" data-validate-maxlen="3000"><?= $e($val('side_effects')) ?></textarea>
     <small class="field-error" aria-live="polite"><?= $e($err('side_effects')) ?></small>
 </div>

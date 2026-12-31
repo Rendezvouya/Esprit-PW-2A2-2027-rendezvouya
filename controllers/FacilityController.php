@@ -230,6 +230,7 @@ class FacilityController extends Controller
         array_push($errors, ...self::checkFormat([
             'Nom' => ['label', $name],
             'Adresse' => ['label', $address],
+            'Horaires' => ['chars', $openingHours, 120],
             'Description' => ['text', $description],
         ]));
         if (mb_strlen($openingHours) > 120) {
@@ -237,20 +238,24 @@ class FacilityController extends Controller
         }
 
         $latitude = null;
-        if ($latRaw !== '') {
-            if (!is_numeric($latRaw) || (float) $latRaw < -90 || (float) $latRaw > 90) {
-                $errors['latitude'] = 'La latitude doit être comprise entre -90 et 90.';
-            } else {
-                $latitude = (float) $latRaw;
-            }
-        }
-
         $longitude = null;
-        if ($lngRaw !== '') {
-            if (!is_numeric($lngRaw) || (float) $lngRaw < -180 || (float) $lngRaw > 180) {
-                $errors['longitude'] = 'La longitude doit être comprise entre -180 et 180.';
-            } else {
-                $longitude = (float) $lngRaw;
+        if (($latRaw !== '') xor ($lngRaw !== '')) {
+            $errors['latitude'] = 'Renseignez la latitude et la longitude ensemble.';
+            $errors['longitude'] = 'Renseignez la latitude et la longitude ensemble.';
+        } else {
+            if ($latRaw !== '') {
+                if (!is_numeric($latRaw) || !is_finite((float) $latRaw) || (float) $latRaw < -90 || (float) $latRaw > 90) {
+                    $errors['latitude'] = 'La latitude doit être comprise entre -90 et 90.';
+                } else {
+                    $latitude = (float) $latRaw;
+                }
+            }
+            if ($lngRaw !== '') {
+                if (!is_numeric($lngRaw) || !is_finite((float) $lngRaw) || (float) $lngRaw < -180 || (float) $lngRaw > 180) {
+                    $errors['longitude'] = 'La longitude doit être comprise entre -180 et 180.';
+                } else {
+                    $longitude = (float) $lngRaw;
+                }
             }
         }
 
@@ -423,10 +428,12 @@ class FacilityController extends Controller
             }
         }
 
-        // Validation de la date (AAAA-MM-JJ)
+        // Validation de la date (AAAA-MM-JJ) : pas de date passée en création
         $parsedDate = DateTimeImmutable::createFromFormat('Y-m-d', $dutyDate);
         if ($dutyDate === '' || $parsedDate === false || $parsedDate->format('Y-m-d') !== $dutyDate) {
             $errors['duty_date'] = 'Date de garde invalide (format AAAA-MM-JJ requis).';
+        } elseif ($dutyId === 0 && $dutyDate < date('Y-m-d')) {
+            $errors['duty_date'] = 'La date d\'une nouvelle garde ne peut pas être dans le passé.';
         }
 
         if (!array_key_exists($dutyType, self::DUTY_TYPES)) {
@@ -441,9 +448,22 @@ class FacilityController extends Controller
             $errors['end_time'] = 'Heure de fin invalide (format HH:MM).';
         }
 
+        if (!isset($errors['start_time'], $errors['end_time'])) {
+            $sCmp = substr($startTime, 0, 5);
+            $eCmp = substr($endTime, 0, 5);
+            if ($sCmp === $eCmp) {
+                $errors['end_time'] = 'L\'heure de fin doit être différente de l\'heure de début.';
+            } elseif ($dutyType !== 'nuit' && $eCmp < $sCmp) {
+                $errors['end_time'] = 'Pour une garde de jour, l\'heure de fin doit être postérieure à l\'heure de début.';
+            }
+        }
+
         if (mb_strlen($notes) > 200) {
             $errors['notes'] = 'Les notes ne peuvent pas dépasser 200 caractères.';
         }
+        array_push($errors, ...self::checkFormat([
+            'Notes' => ['text', $notes, 200],
+        ]));
 
         if ($errors !== []) {
             return ['success' => false, 'errors' => $errors];

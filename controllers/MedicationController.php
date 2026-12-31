@@ -358,18 +358,26 @@ class MedicationController extends Controller
             'Dosage' => ['chars', $dosage],
             'Forme galénique' => ['label', $form],
             'Laboratoire' => ['label', $lab],
-            'Indications' => ['text', $indications],
+            'Indications' => ['text', $indications, 3000],
+            'Contre-indications' => ['text', $contraind, 3000],
+            'Effets indésirables' => ['text', $sideEffects, 3000],
         ]));
-        if ($indications === '') {
-            $errors['indications'] = 'Les indications sont obligatoires.';
+        if (mb_strlen($indications) < 5) {
+            $errors['indications'] = 'Les indications sont obligatoires (minimum 5 caractères).';
+        } elseif (mb_strlen($indications) > 3000) {
+            $errors['indications'] = 'Les indications ne peuvent pas dépasser 3000 caractères.';
         }
 
-        if ($contraind === '') {
-            $errors['contraindications'] = 'Les contre-indications sont obligatoires.';
+        if (mb_strlen($contraind) < 5) {
+            $errors['contraindications'] = 'Les contre-indications sont obligatoires (minimum 5 caractères).';
+        } elseif (mb_strlen($contraind) > 3000) {
+            $errors['contraindications'] = 'Les contre-indications ne peuvent pas dépasser 3000 caractères.';
         }
 
-        if ($sideEffects === '') {
-            $errors['side_effects'] = 'Les effets indésirables sont obligatoires.';
+        if (mb_strlen($sideEffects) < 5) {
+            $errors['side_effects'] = 'Les effets indésirables sont obligatoires (minimum 5 caractères).';
+        } elseif (mb_strlen($sideEffects) > 3000) {
+            $errors['side_effects'] = 'Les effets indésirables ne peuvent pas dépasser 3000 caractères.';
         }
 
         // La catégorie doit exister
