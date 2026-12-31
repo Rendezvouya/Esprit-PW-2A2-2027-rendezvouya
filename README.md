@@ -1,6 +1,10 @@
 # Rendezvouya — Plateforme Médicale PHP MVC (ESPRIT 2A)
 
-Application web de gestion médicale en Tunisie développée en **PHP 8+**, architecture **MVC 3 couches**, **POO** et **PDO (MySQL)**, compatible **XAMPP** (Suivi 2 — Technologies Web 2A).
+Application web de gestion médicale en Tunisie développée en **PHP 8+**, architecture **MVC 3 couches**, **POO** et **PDO (MySQL)**, compatible **XAMPP** (ESPRIT — Projet Technologies Web 2A 2026–2027).
+
+**Dépôt GitHub :** `https://github.com/Rendezvouya/Esprit-PW-2A2-2027-rendezvouya`
+
+**Points forts :** 199 médecins dans **24 spécialités** et **24 gouvernorats**, Studio Anatomie 3D avec **capture envoyée au médecin** lors de la réservation, **mini-carte Google Maps** sur chaque profil médecin, **Hub d'accessibilité inclusive** (sous-titres en direct, synthèse vocale, contraste élevé, dyslexie), **Rendezvouya AI**, **Don du sang (CNTS)**, et conformité stricte **CNOM** (zéro note publique de médecin) & **INPDP**.
 
 ---
 
@@ -41,11 +45,12 @@ La page d'accueil réunit ces recherches dans une barre à quatre onglets (méde
 ## 2. Architecture MVC du projet
 
 ```text
-Projet Web 2627/
+Esprit-PW-2A2-2027-rendezvouya/
 ├── index.php                     # Front Controller (?action=...), sessions, timeout 30 min, CSRF, routage par rôle
 ├── database.sql                  # Schéma MySQL InnoDB (27 tables + données de démonstration UTF-8)
 ├── database_doctors_seed.sql     # Médecins supplémentaires dans les 24 gouvernorats (optionnel)
 ├── README.md                     # Documentation (installation, configuration, exécution)
+├── docs/                         # Flyer interactif standalone (interactive-flyer.html) & Affiches A3 FR/EN
 ├── config/
 │   ├── database.php              # Singleton PDO (Database::getConnexion())
 │   └── auto_seed.php             # Import automatique : base vide, ou ajout des nouveaux modules
@@ -126,15 +131,18 @@ Projet Web 2627/
 - **En-têtes HTTP** : `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` et une `Content-Security-Policy` qui liste les seules origines externes autorisées (Google Fonts, cdnjs, unpkg, OpenStreetMap, Turnstile).
 - **Anonymat des questions** : le vrai nom est remplacé dans la requête SQL (`CASE WHEN is_anonymous`), il n'arrive jamais dans la vue publique.
 - **Base de données (PDO)** : 100 % des requêtes utilisent `PDO::prepare()` + `execute()` avec `ATTR_EMULATE_PREPARES => false`.
-- **Paiement simulé** : le format de la carte est contrôlé en JS puis en PHP. Le numéro, la date et le CVV ne sont écrits ni en base, ni dans `$_SESSION`.
-- **Double validation** : Validation côté client en JavaScript (`assets/js/validation.js`) doublée d'une validation côté serveur en PHP dans les contrôleurs.
+- **Paiement simulé** : le format de la carte (numéro 16 chiffres, expiration `MM/AA` bornée à +15 ans, CVV 3 chiffres, titulaire strictement alphabétique sans chiffres ni caractères spéciaux) est contrôlé en JS puis en PHP. Le numéro, la date et le CVV ne sont écrits ni en base, ni dans `$_SESSION`.
+- **Double validation** : Validation côté client en JavaScript (`assets/js/validation.js`) doublée d'une validation côté serveur en PHP (`Controller::checkFormat`, bornes numériques, cohérence horaire et dates, paires GPS) dans tous les contrôleurs.
 
 ---
 
 ## 4. Installation, Configuration & Exécution (XAMPP)
 
 1. **Placer le projet dans XAMPP** :
-   - Copier le dossier dans `C:\xampp\htdocs\Projet Web 2627`.
+   - Cloner le dépôt dans `C:\xampp\htdocs\Esprit-PW-2A2-2027-rendezvouya` :
+     ```bash
+     git clone https://github.com/Rendezvouya/Esprit-PW-2A2-2027-rendezvouya.git
+     ```
 2. **Démarrer les services** :
    - Ouvrir **XAMPP Control Panel** et démarrer **Apache** (port 80) et **MySQL** (port 3306).
 3. **Importer la base de données** :
@@ -154,7 +162,8 @@ Projet Web 2627/
    - Facultatif : `GEMINI_API_KEY` (variable d'environnement ou `config/secrets.php`) enrichit les textes de l'IA. Sans clé, le moteur PHP local répond seul. Le Secrétaire IA n'envoie à Gemini que des nombres de rendez-vous, sans nom ni motif.
    - Facultatif : `FLOUCI_PUBLIC_KEY` et `FLOUCI_PRIVATE_KEY` (mêmes endroits) remplacent la carte simulée par la page de paiement Flouci. Ne mettez jamais ces clés sur GitHub.
 5. **Lancer l'application** :
-   - Ouvrir dans le navigateur : **`http://localhost/Projet%20Web%202627/`**
+   - Ouvrir dans le navigateur : **`http://localhost/Esprit-PW-2A2-2027-rendezvouya/`**
+   - Flyer interactif standalone : **`docs/interactive-flyer.html`** · Affiches A3 : **`docs/commercial-poster.html`** & **`docs/commercial-poster-en.html`**
 
 ---
 

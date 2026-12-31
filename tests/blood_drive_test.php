@@ -24,6 +24,7 @@ $cases = [
     '66 ans le jour même'      => $check('1961-06-15') === ['birth_date'],
     'date inexistante'         => $check('2000-02-30') === ['birth_date'],
     'né après la collecte'     => $check('2030-01-01') === ['birth_date'],
+    'né dans le futur'         => array_keys(BloodDriveController::checkDonor('Salma Jaziri', '22111222', date('Y-m-d', strtotime('+1 year')), 'O+', date('Y-m-d', strtotime('+25 years')))) === ['birth_date'],
     'nom avec chiffres'        => $check('2000-01-01', 'Salma123') === ['full_name'],
     'téléphone invalide'       => $check('2000-01-01', 'Salma Jaziri', '12345678') === ['phone'],
     'groupe sanguin inexistant' => $check('2000-01-01', 'Salma Jaziri', '22111222', 'Z+') === ['blood_group'],

@@ -15,6 +15,9 @@ require_once __DIR__ . '/../controllers/Controller.php';
 $cases = [
     ['name', 'Amira Ben Salah', true], ['name', "Zoé D'Angelo-Trabelsi", true], ['name', 'محمد العربي', true], ['name', '', true],
     ['name', 'Ali123', false], ['name', 'Ali @#', false], ['name', '<b>Ali</b>', false], ['name', '---', false], ['name', 'Aaaaaaa', false],
+    ['name', 'Amira!', false], ['name', 'Jean/Paul', false], ['name', 'Ahmed_Ben', false], ['name', 'Sami.K', false],
+    ['contact_name', 'Sami Ben Ali (Frère)', true], ['contact_name', "Lina D'Angelo-Trabelsi", true], ['contact_name', 'أميرة بن صالح', true],
+    ['contact_name', 'Sami 22111222', false], ['contact_name', 'Ali @#', false], ['contact_name', '<b>Sami</b>', false],
     ['label', 'Infirmier(ère) Bloc Opératoire', true], ['label', '14 Avenue Habib Bourguiba, Tunis', true], ['label', 'Soins & Santé', true],
     ['label', 'Poste $$$', false], ['label', 'Titre <script>', false], ['label', 'a\\b', false], ['label', '12345', false],
     ['chars', '4 500 - 6 000 TND', true], ['chars', '1000 mg', true], ['chars', '1200', true], ['chars', '100 $', false],
@@ -32,7 +35,7 @@ if (Controller::checkFormat(['Champ' => ['label', 'abcdef', 5]]) === []) {
     $failures++;
     echo "ECHEC longueur maximale\n";
 }
-foreach (['Password1' => true, 'Éàbcdef1' => true, 'password1' => false, 'PASSWORD1' => false, 'Password' => false, 'Pass1' => false] as $password => $accepted) {
+foreach (['Password1' => true, 'Éàbcdef1' => true, 'password1' => false, 'PASSWORD1' => false, 'Password' => false, 'Pass1' => false, str_repeat('Aa1', 45) => false] as $password => $accepted) {
     if (Controller::isStrongPassword($password) !== $accepted) {
         $failures++;
         echo "ECHEC mot de passe {$password}\n";
