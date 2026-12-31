@@ -10,7 +10,7 @@
 **Q : Comment est structurée votre architecture MVC ? Pourquoi un seul point d'entrée (`index.php`) ?**
 - **Front Controller (`index.php`)** : Point d'entrée unique (`?action=...`). Il centralise **avant tout routage** le durcissement des cookies de session, les en-têtes HTTP (`CSP`, `X-Frame-Options: DENY`, `nosniff`), le timeout d'inactivité (30 min = `1800s`), la vérification CSRF sur 100 % des `POST`, et le pattern **PRG (Post/Redirect/Get)** avec messages flash (`flash_success`, `flash_errors`, `flash_old`).
 - **Models (`models/*.php`)** : 16 entités POO pures (`UserModel`, `AppointmentModel`, `FacilityModel`, `PharmacyDutyModel`, `MedicationModel`, `QuestionModel`, `QuestionAnswerModel`, `ReviewModel`, etc.) avec attributs `private`, getters/setters typés et hydratation `fromArray()`. **Aucune requête SQL ni HTML dans les entités.**
-- **Controllers (`controllers/*.php`)** : 8 contrôleurs (`AuthController`, `FrontController`, `AdminController`, `QuestionController`, `FacilityController`, `MedicationController`, `ReviewController`, `PassportController`) héritant de `Controller.php`. Ils gèrent la logique métier, la validation PHP, le RBAC et les requêtes PDO préparées.
+- **Controllers (`controllers/*.php`)** : 11 contrôleurs (`AuthController`, `FrontController`, `AdminController`, `QuestionController`, `FacilityController`, `MedicationController`, `ReviewController`, `PassportController`, `OrderController`, `BloodDriveController`, `AiAssistantController`) héritant de `Controller.php`. Ils gèrent la logique métier, la validation PHP, le RBAC et les requêtes PDO préparées.
 - **Views (`views/*.php`)** : Rendu HTML uniquement (`layout.php` pour le Front Office, `layout_admin.php` pour le Back Office). Aucune logique métier ni SQL dans les vues.
 
 ---
@@ -123,9 +123,8 @@
 
 ---
 
-## 11. Quatre Innovations (Bal des Projets)
+## 11. Trois Innovations (Bal des Projets)
 
-- **Vérificateur d'interactions** (`MedicationController::findInteraction()`) : la matrice est côté serveur ; le JS envoie seulement les identifiants à `api_drug_interactions`. Une molécule absente de la matrice donne « Non vérifiable », **jamais** « Aucune interaction ». Test : `php tests/interaction_test.php`.
 - **Passeport ICE** (`PassportController`, `assets/js/qr-svg.js`) : relation 1-1 (`user_id UNIQUE`) et `INSERT ... ON DUPLICATE KEY UPDATE`. Le QR code est calculé dans le navigateur (Reed-Solomon, 8 masques) : aucune donnée de santé n'est envoyée à un service externe. Test : `node tests/qr_test.js`.
 - **Comparateur & triage 3D → RDV** (`assets/js/comparator.js`) : `<dialog>` natif (focus et touche Échap gérés par le navigateur), sélection gardée dans `sessionStorage`. Le triage passe `prefill_reason`, limité à 150 caractères et échappé dans `doctor_profile.php`.
 - **Statistiques & CSV** (`AdminController::getAnalytics()`, `streamCsv()`) : agrégats SQL, graphiques SVG sans bibliothèque (CSP respectée). `csvCell()` ajoute `'` devant `=`, `+`, `-`, `@` : Excel affiche le texte au lieu d'exécuter la formule. Test : `php tests/csv_test.php`.
