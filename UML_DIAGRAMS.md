@@ -15,7 +15,7 @@ Ce document présente les diagrammes UML corrigés conformément aux remarques d
 | **3. Clinique / Offre** | Postuler aux Offres, Superviser Offres | `ClinicOfferModel`, `CandidatureModel` | `FrontController::submitCandidature()`, `AdminController::createClinicOffer()` |
 | **4. Produit / Catégorie** | Consulter le catalogue, Gérer Produits et Catégories | `ProductModel`, `ProductCategoryModel` | `FrontController::getProductPage()`, `AdminController::createProduct()`, `createCategory()` |
 | **5. Panier / Paiement** | Commander, Payer (Flouci), Annuler, Retirer avec un code, Imprimer le reçu | `OrderModel`, `OrderLineModel` | `FrontController::checkoutOrder()`, `OrderController::updateOrderStatus()`, `confirmPickup()`, `startPayment()` |
-| **6. Chat IA + Secrétaire IA** | Décrire ses symptômes, Interroger le Secrétaire IA, Préparer un rappel | `AppointmentModel` (table `ai_consultations`) | `FrontController::analyzeSymptomsAndOrient()`, `askSecretaryAi()` |
+| **6. Chat IA + Secrétaire IA + Rendezvouya AI** | Décrire ses symptômes, Interroger le Secrétaire IA, Préparer un rappel, Dialoguer avec Rendezvouya AI et approuver son action | `AppointmentModel` (table `ai_consultations`), `UserModel` | `FrontController::analyzeSymptomsAndOrient()`, `askSecretaryAi()`, `AiAssistantController::getRoleContext()`, `executeApprovedAction()` |
 
 ---
 
@@ -55,6 +55,8 @@ flowchart LR
             UC_RECEIPT(("Imprimer le reçu<br/>avec QR code"))
             UC_AI(("Décrire Symptômes<br/>au Chat IA"))
             UC_SECIA(("Interroger le<br/>Secrétaire IA"))
+            UC_BUBBLE(("Dialoguer avec<br/>Rendezvouya AI"))
+            UC_APPROVE(("Approuver l'action proposée<br/>(patient : RDV, admin : compte)"))
             UC_REMIND(("Préparer un rappel<br/>SMS / WhatsApp / Email"))
             UC_SAMU(("Afficher Alerte<br/>Urgence SAMU 190"))
             UC_GARDE(("Trouver une pharmacie<br/>de garde"))
@@ -87,14 +89,17 @@ flowchart LR
     P --> UC_DIR
     P --> UC_STORE
     P --> UC_AI
+    P --> UC_BUBBLE
     P --> UC_ASK
     P --> UC_REVIEW
     P --> UC_FAV
     M --> UC_OFFER
+    M --> UC_BUBBLE
     M --> UC_DIR
     M --> UC_ANSWER
     M --> UC_OWN
     S --> UC_SECIA
+    S --> UC_BUBBLE
 
     UC_FICHE -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
     UC_DIR -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
@@ -102,6 +107,8 @@ flowchart LR
     UC_STORE -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
     UC_AI -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
     UC_SECIA -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
+    UC_BUBBLE -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
+    UC_APPROVE -.->|"&lt;&lt;extend&gt;&gt;"| UC_BUBBLE
 
     UC_ASK -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
     UC_ANSWER -.->|"&lt;&lt;include&gt;&gt;"| UC_AUTH
@@ -116,6 +123,7 @@ flowchart LR
     UC_RECEIPT -.->|"&lt;&lt;extend&gt;&gt;"| UC_STORE
 
     A --> UC_CRUD_USER
+    A --> UC_BUBBLE
     A --> UC_ADMIN_MOD
     A --> UC_ADMIN_QA
     A --> UC_ADMIN_REF
