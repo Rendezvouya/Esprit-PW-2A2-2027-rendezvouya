@@ -68,4 +68,4 @@ $aiRole = htmlspecialchars((string) ($_SESSION['role'] ?? 'guest'), ENT_QUOTES, 
 .rdv-ai-form{display:flex;gap:.45rem;padding:.65rem;border-top:1px solid #e2e8f0;background:#fff}
 .rdv-ai-form input{flex:1;padding:.5rem .7rem;border:1px solid #cbd5e1;border-radius:8px;font-size:.86rem}
 </style>
-<script src="<?= htmlspecialchars($aiBasePath, ENT_QUOTES, 'UTF-8') ?>/assets/js/ai-chat.js?v=3"></script>
+<script src="<?= htmlspecialchars($aiBasePath, ENT_QUOTES, 'UTF-8') ?>/assets/js/ai-chat.js?v=4"></script>

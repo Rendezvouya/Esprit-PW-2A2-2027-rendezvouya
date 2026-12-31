@@ -65,6 +65,7 @@
         title.className = 'rdv-ai-card-title';
 
         const details = document.createElement('div');
+        let passwordInput = null; // le mot de passe va au serveur PHP, jamais au modèle IA
         if (action.type === 'book_rdv') {
             title.textContent = 'Proposition de rendez-vous — À approuver';
             details.innerHTML =
@@ -76,7 +77,10 @@
             details.innerHTML =
                 `<div><strong>Utilisateur :</strong> ${escapeHtml(action.full_name || '')} (@${escapeHtml(action.username || '')})</div>` +
                 `<div><strong>Email :</strong> ${escapeHtml(action.email || '')}</div>` +
-                `<div><strong>Rôle / Ville :</strong> ${escapeHtml(action.role || 'user')} · ${escapeHtml(action.governorate || 'Tunis')}</div>`;
+                `<div><strong>Rôle / Ville :</strong> ${escapeHtml(action.role || 'user')} · ${escapeHtml(action.governorate || 'Tunis')}</div>` +
+                '<label>Mot de passe initial * <input type="password" class="form-control" minlength="8" autocomplete="new-password" required></label>' +
+                '<small>8 caractères minimum, avec une majuscule, une minuscule et un chiffre.</small>';
+            passwordInput = details.querySelector('input');
         } else {
             return;
         }
@@ -100,6 +104,7 @@
         });
 
         approveBtn.addEventListener('click', async () => {
+            if (passwordInput && !passwordInput.reportValidity()) return;
             approveBtn.disabled = true;
             approveBtn.textContent = 'Envoi...';
             try {
@@ -110,10 +115,11 @@
                         'Content-Type': 'application/json',
                         'X-CSRF-Token': csrfToken,
                     },
-                    body: JSON.stringify(Object.assign({ csrf_token: csrfToken }, action)),
+                    body: JSON.stringify(Object.assign({ csrf_token: csrfToken }, action, passwordInput ? { password: passwordInput.value } : {})),
                 });
                 const data = await res.json();
                 if (data.success) {
+                    if (passwordInput) details.querySelectorAll('label, small').forEach((node) => node.remove());
                     actionsRow.innerHTML = '';
                     const ok = document.createElement('div');
                     ok.style.color = '#15803d';
