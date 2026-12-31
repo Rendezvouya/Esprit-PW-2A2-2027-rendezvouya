@@ -1194,6 +1194,10 @@ switch ($action) {
 
     case 'cabinet_save_fiche':
         $auth->requireAuth();
+        if ($method !== 'POST') {
+            header('Location: index.php?action=' . (($_SESSION['role'] ?? '') === 'secretary' ? 'secretary_space' : 'doctor_space&tab=fiches'));
+            exit;
+        }
         $role = (string) ($_SESSION['role'] ?? '');
         $uid = (int) $_SESSION['user_id'];
         if ($role === 'doctor') {
@@ -1977,6 +1981,11 @@ switch ($action) {
 
     case 'api_ai_triage':
         header('Content-Type: application/json; charset=utf-8');
+        if ($method !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['error' => 'Méthode POST requise.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
         $payload = is_array($jsonBody) ? $jsonBody : null;
         if ($payload === null) {
             $rawInput = file_get_contents('php://input');
@@ -2005,9 +2014,14 @@ switch ($action) {
 
     case 'api_ai_execute':
         header('Content-Type: application/json; charset=utf-8');
-        if ($method !== 'POST' || !$auth->isAuthenticated()) {
+        if ($method !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['success' => false, 'errors' => ['Méthode POST requise.']], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if (!$auth->isAuthenticated()) {
             http_response_code(401);
-            echo json_encode(['success' => false, 'errors' => ['Authentification POST requise.']], JSON_UNESCAPED_UNICODE);
+            echo json_encode(['success' => false, 'errors' => ['Authentification requise.']], JSON_UNESCAPED_UNICODE);
             exit;
         }
         $currentUser = $auth->findById((int) $_SESSION['user_id']);

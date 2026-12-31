@@ -67,7 +67,10 @@ final class Mailer
                 fclose($socket);
                 return ['sent' => false, 'error' => 'STARTTLS refusé par le serveur SMTP.'];
             }
-            if (!@stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+            $tlsMethod = defined('STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT')
+                ? (STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT') ? STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT : 0))
+                : STREAM_CRYPTO_METHOD_TLS_CLIENT;
+            if (!@stream_socket_enable_crypto($socket, true, $tlsMethod)) {
                 fclose($socket);
                 return ['sent' => false, 'error' => 'Échec du chiffrement TLS SMTP.'];
             }
@@ -78,6 +81,10 @@ final class Mailer
             if (!$cmd('AUTH LOGIN', 334) || !$cmd(base64_encode($user), 334) || !$cmd(base64_encode($pass), 235)) {
                 fclose($socket);
                 return ['sent' => false, 'error' => 'Authentification SMTP refusée (vérifiez le mot de passe d\'application Gmail).'];
+            }
+            if (preg_match('/[\r\n]/', $user) === 1 || preg_match('/[\r\n]/', $toEmail) === 1 || !filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
+                fclose($socket);
+                return ['sent' => false, 'error' => 'Adresse email SMTP invalide.'];
             }
             if (!$cmd("MAIL FROM:<{$user}>", 250) || !$cmd("RCPT TO:<{$toEmail}>", 250) || !$cmd('DATA', 354)) {
                 fclose($socket);

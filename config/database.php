@@ -23,9 +23,9 @@ final class Database
             $port = app_env('DB_PORT') ?: (app_env('MYSQLPORT') ?: '3306');
             $dbname = app_env('DB_NAME') ?: (app_env('MYSQLDATABASE') ?: 'rendezvouya_db');
             $user = app_env('DB_USER') ?: (app_env('MYSQLUSER') ?: 'root');
-            $pass = getenv('DB_PASS') !== false
-                ? (string) getenv('DB_PASS')
-                : (getenv('MYSQLPASSWORD') !== false ? (string) getenv('MYSQLPASSWORD') : '');
+            $pass = app_env('DB_PASS') !== ''
+                ? app_env('DB_PASS')
+                : app_env('MYSQLPASSWORD');
 
             $mysqlUrl = app_env('MYSQL_URL') ?: app_env('DATABASE_URL');
             if ($mysqlUrl !== '' && str_starts_with($mysqlUrl, 'mysql://')) {

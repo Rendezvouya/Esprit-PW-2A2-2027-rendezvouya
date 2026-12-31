@@ -77,22 +77,30 @@ final class Flouci
     /** @return array<string, mixed>|null */
     private static function call(string $method, string $path, array $body = []): ?array
     {
+        if (!function_exists('curl_init')) {
+            return null;
+        }
         $curl = curl_init(self::API . $path);
+        if ($curl === false) {
+            return null;
+        }
+        $protoOpt = defined('CURLOPT_PROTOCOLS_STR')
+            ? [CURLOPT_PROTOCOLS_STR => 'https']
+            : [CURLOPT_PROTOCOLS => CURLPROTO_HTTPS];
         curl_setopt_array($curl, [
             CURLOPT_CUSTOMREQUEST  => $method,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 4,
             CURLOPT_TIMEOUT        => 10,
-            CURLOPT_PROTOCOLS      => CURLPROTO_HTTPS,
             CURLOPT_HTTPHEADER     => [
                 'Authorization: Bearer ' . app_env('FLOUCI_PUBLIC_KEY') . ':' . app_env('FLOUCI_PRIVATE_KEY'),
                 'Content-Type: application/json',
             ],
-        ] + ($method === 'POST' ? [CURLOPT_POSTFIELDS => (string) json_encode($body, JSON_UNESCAPED_SLASHES)] : []));
+        ] + $protoOpt + ($method === 'POST' ? [CURLOPT_POSTFIELDS => (string) json_encode($body, JSON_UNESCAPED_SLASHES)] : []));
         $raw = curl_exec($curl);
         $code = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
         $error = curl_error($curl);
-        curl_close($curl);
+        unset($curl);
 
         $response = is_string($raw) ? json_decode($raw, true) : null;
         if ($code !== 200 || !is_array($response)) {
