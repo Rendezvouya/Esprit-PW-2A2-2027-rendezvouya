@@ -292,7 +292,9 @@
                     renderCaptions(interim);
                 };
 
+                var hadError = false;
                 recognition.onerror = function (event) {
+                    hadError = true;
                     if (statusBadge) {
                         statusBadge.classList.remove('is-listening');
                         statusBadge.textContent = 'Erreur micro : ' + (event.error || 'inconnue');
@@ -305,8 +307,11 @@
                     stopBtn.disabled = true;
                     if (statusBadge) {
                         statusBadge.classList.remove('is-listening');
-                        statusBadge.textContent = 'En pause';
+                        if (!hadError) {
+                            statusBadge.textContent = 'En pause';
+                        }
                     }
+                    hadError = false;
                 };
 
                 startBtn.addEventListener('click', function () {

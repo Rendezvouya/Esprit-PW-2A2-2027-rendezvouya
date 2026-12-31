@@ -257,7 +257,8 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         updateDistances({ lat: serverLat, lng: serverLng }, serverHasGps);
-        if (!serverHasGps) {
+        const currentPageNum = Number(new URLSearchParams(window.location.search).get('page') || '1');
+        if (!serverHasGps && currentPageNum <= 1) {
             locateUser(false);
         }
 

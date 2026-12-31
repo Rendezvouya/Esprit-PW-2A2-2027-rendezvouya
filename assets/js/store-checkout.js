@@ -14,14 +14,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // 1. ETAPES
     // ------------------------------------------------------------------
     const showStep = (step, moveFocus) => {
+        const stepNum = Number(step);
         panels.forEach((panel) => { panel.hidden = panel.dataset.step !== step; });
         checkout.querySelectorAll('[data-step-mark]').forEach((mark) => {
-            mark.toggleAttribute('data-done', mark.dataset.stepMark < step);
+            mark.toggleAttribute('data-done', Number(mark.dataset.stepMark) < stepNum);
             if (mark.dataset.stepMark === step) mark.setAttribute('aria-current', 'step');
             else mark.removeAttribute('aria-current');
         });
         if (moveFocus) {
-            checkout.querySelector(`[data-step="${step}"] .co-title`).focus({ preventScroll: true });
+            checkout.querySelector(`[data-step="${step}"] .co-title`)?.focus({ preventScroll: true });
             checkout.scrollIntoView({ block: 'start' });
         }
     };
@@ -49,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('co-fee').textContent = fee > 0 ? formatTnd(fee) : 'Offerte';
         document.getElementById('co-total').textContent = formatTnd(Number(sums.dataset.subtotal) + fee);
     };
-    form.elements.payment_method.forEach((radio) => radio.addEventListener('change', updatePayment));
+    form.querySelectorAll('input[name="payment_method"]').forEach((radio) => radio.addEventListener('change', updatePayment));
     updatePayment();
 
     // ------------------------------------------------------------------

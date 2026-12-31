@@ -11,14 +11,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const phoneLink = document.getElementById('ice-phone');
     const status = document.getElementById('ice-status');
 
-    const valueOf = (name) => form.elements[name].value.trim().replace(/\s+/g, ' ');
+    const valueOf = (name) => (form.elements[name] ? form.elements[name].value.trim().replace(/\s+/g, ' ') : '');
 
     // Sans accents latins, le texte s'affiche correctement sur tous les lecteurs de QR code
     const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/Œ/g, 'OE');
 
     const render = () => {
         const phone = valueOf('emergency_contact_phone').replace(/\D/g, '');
-        const phoneIsValid = phone.length === 8;
+        const phoneIsValid = /^[2-9][0-9]{7}$/.test(phone);
 
         card.querySelectorAll('[data-ice]').forEach((node) => {
             node.textContent = valueOf(node.dataset.ice) || EMPTY;

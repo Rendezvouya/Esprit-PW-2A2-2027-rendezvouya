@@ -190,6 +190,7 @@
                 messagesEl.appendChild(loginLink);
                 form.style.display = 'none';
             } else if (!online) {
+                initialized = false;
                 addMessage('Rendezvouya AI est actuellement hors ligne. Lancez le raccourci "Rendezvouya AI" sur votre PC pour activer votre modèle local Qwen 3.5.', 'bot');
             } else {
                 const welcomeByRole = {
@@ -198,7 +199,7 @@
                     clinic: 'Bonjour ! Posez-moi vos questions de santé ou sur l\'utilisation de Rendezvouya.',
                     admin: 'Bonjour Admin ! Demandez-moi les statistiques ou dites-moi "crée-moi un utilisateur" pour lancer la création guidée.',
                 };
-                addMessage(welcomeByRole[role] || 'Bonjour ! Décrivez-moi ce que vous ressentez : je vais trouver le médecin le plus proche et le mieux noté, puis préparer votre rendez-vous en 1 clic.', 'bot');
+                addMessage(welcomeByRole[role] || 'Bonjour ! Décrivez-moi ce que vous ressentez : je vais trouver le médecin inscrit au CNOM le plus proche, puis préparer votre rendez-vous en 1 clic.', 'bot');
             }
         }
         input.focus();
@@ -216,6 +217,14 @@
     closeBtn.addEventListener('click', () => {
         panel.setAttribute('hidden', '');
         fab.setAttribute('aria-expanded', 'false');
+    });
+
+    document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && !panel.hasAttribute('hidden')) {
+            panel.setAttribute('hidden', '');
+            fab.setAttribute('aria-expanded', 'false');
+            fab.focus();
+        }
     });
 
     form.addEventListener('submit', async (e) => {
@@ -277,6 +286,9 @@
                 renderApprovalCard(action);
             }
         } catch (err) {
+            if (history.length && history[history.length - 1].role === 'user') {
+                history.pop();
+            }
             thinking.textContent = 'Erreur de connexion avec Rendezvouya AI local (vérifiez que la fenêtre Rendezvouya AI est ouverte).';
         } finally {
             sendBtn.disabled = false;

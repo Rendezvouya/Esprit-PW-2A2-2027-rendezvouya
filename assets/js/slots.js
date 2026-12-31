@@ -13,10 +13,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const updateSummary = (form) => {
         const summary = form.querySelector('.js-booking-summary');
         if (!summary) return;
-        const time = form.elements.appointment_time.value;
-        const day = form.querySelector('input[name="appointment_date"]:checked').dataset.label;
-        const type = form.querySelector('input[name="visit_type"]:checked').dataset.label;
-        summary.textContent = time ? `${day} à ${time}, ${type}` : 'Choisissez un créneau libre.';
+        const time = form.elements.appointment_time ? form.elements.appointment_time.value : '';
+        const checkedDay = form.querySelector('input[name="appointment_date"]:checked');
+        const day = checkedDay?.dataset?.label || form.elements.appointment_date?.value || '';
+        const checkedType = form.querySelector('input[name="visit_type"]:checked');
+        const type = checkedType?.dataset?.label || '';
+        summary.textContent = time ? `${day} à ${time}${type ? ', ' + type : ''}` : 'Choisissez un créneau libre.';
     };
 
     const loadSlots = async (picker, form) => {
@@ -52,6 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 `index.php?action=doctor_slots&doctor_id=${encodeURIComponent(picker.dataset.doctorId)}&date=${encodeURIComponent(dateVal)}`,
                 { credentials: 'same-origin' }
             );
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
             const data = await resp.json();
             // L'utilisateur a changé de date pendant le chargement : cette réponse est périmée
             if (form.elements.appointment_date.value !== dateVal) return;
