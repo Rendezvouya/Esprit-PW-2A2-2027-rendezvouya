@@ -33,17 +33,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Mêmes règles que Controller::checkFormat() ; le type vient du nom du champ, ou de data-validate-type
     const FORMAT_BY_NAME = {
-        full_name: 'name', applicant_name: 'name', customer_name: 'name',
-        emergency_contact_name: 'label', title: 'label', clinic_name: 'label', specialty: 'label', contract_type: 'label',
+        full_name: 'name', applicant_name: 'name', customer_name: 'name', card_holder: 'name',
+        emergency_contact_name: 'contact_name',
+        title: 'label', clinic_name: 'label', specialty: 'label', contract_type: 'label', cnam_status: 'label',
         address: 'label', delivery_address: 'label', cert_title: 'label', cert_institution: 'label', active_ingredient: 'label', laboratory: 'label', form_name: 'label', cat_name: 'label',
-        salary_range: 'chars', dosage: 'chars',
+        salary_range: 'chars', dosage: 'chars', opening_hours: 'chars', vitals: 'chars',
         visit_reason: 'text', motivation: 'text', bio: 'text', diagnosis: 'text', ordonnance: 'text', comment: 'text',
-        body: 'text', answer_body: 'text', medical_context: 'text', indications: 'text', cat_description: 'text',
+        body: 'text', answer_body: 'text', medical_context: 'text', indications: 'text', contraindications: 'text', side_effects: 'text',
+        cat_description: 'text', symptoms: 'text', allergies: 'text', chronic_conditions: 'text', current_medications: 'text', admin_notes: 'text', notes: 'text',
     };
     const validateFormat = (type, val) => {
         const minLetters = type === 'text' ? 3 : 2;
-        if (type === 'name' && !/^[\p{L}\p{M} .'’-]+$/u.test(val)) return 'Lettres, espaces, points, tirets et apostrophes uniquement.';
-        if ((type === 'label' || type === 'chars') && /[<>{}[\]\\|^~$`=*_@!?#;]/.test(val)) return 'Caractères spéciaux non autorisés (< > @ # $ * ! ? ...).';
+        if (type === 'name' && !/^[\p{L}\p{M} .'’-]+$/u.test(val)) return 'Nom invalide : lettres, espaces, tirets et apostrophes uniquement (aucun chiffre ni caractère spécial).';
+        if (type === 'contact_name' && !/^[\p{L}\p{M} .'’()-]+$/u.test(val)) return 'Nom de contact invalide : lettres, espaces, parenthèses, tirets et apostrophes uniquement (aucun chiffre ni caractère spécial).';
+        if ((type === 'label' || type === 'chars') && /[<>{}[\]\\|^~$`=*_@!?#;"%]/.test(val)) return 'Caractères spéciaux non autorisés (< > @ # $ * ! ? ...).';
         if (type !== 'chars' && (val.match(/\p{L}/gu) || []).length < minLetters) return `Écrivez au moins ${minLetters} lettres.`;
         if (/(\p{L})\1{4,}/iu.test(val)) return 'Une même lettre est répétée trop de fois.';
         return '';
@@ -74,21 +77,27 @@ document.addEventListener('DOMContentLoaded', () => {
             setFieldError(input, '3 à 50 caractères sans espaces (lettres, chiffres, _ ou -).');
             return false;
         }
-        if (vType === 'phone' && !/^[2-9][0-9]{7}$/.test(val.replace(/\s+/g, ''))) {
+        const cleanPhone = val.replace(/[\s-]+/g, '');
+        if (vType === 'phone' && !/^[2-9][0-9]{7}$/.test(cleanPhone)) {
             setFieldError(input, 'Numéro tunisien invalide (8 chiffres, commençant par 2 à 9).');
             return false;
         }
-        if (vType === 'phone_optional' && val !== '' && !/^[2-9][0-9]{7}$/.test(val.replace(/\s+/g, ''))) {
+        if (vType === 'phone_optional' && val !== '' && !/^[2-9][0-9]{7}$/.test(cleanPhone)) {
             setFieldError(input, 'Téléphone invalide (8 chiffres, commençant par 2 à 9).');
             return false;
         }
-        if (vType === 'password' && val !== '' && !/^(?=.*\p{Lu})(?=.*\p{Ll})(?=.*[0-9]).{8,}$/u.test(input.value)) {
-            setFieldError(input, '8 caractères minimum, dont une majuscule, une minuscule et un chiffre.');
-            return false;
+        if (vType === 'password' && val !== '') {
+            if (input.value.length > 128) {
+                setFieldError(input, '128 caractères maximum pour le mot de passe.');
+                return false;
+            }
+            if (!/^(?=.*\p{Lu})(?=.*\p{Ll})(?=.*[0-9]).{8,}$/u.test(input.value)) {
+                setFieldError(input, '8 caractères minimum, dont une majuscule, une minuscule et un chiffre.');
+                return false;
+            }
         }
-        const format = ['name', 'label', 'chars', 'text'].includes(vType) ? vType : FORMAT_BY_NAME[input.name];
-        // Une valeur déjà enregistrée et non modifiée reste acceptée
-        if (format && val !== '' && input.type !== 'hidden' && input.tagName !== 'SELECT' && (input.value !== input.defaultValue || format !== 'name')) {
+        const format = ['name', 'contact_name', 'label', 'chars', 'text'].includes(vType) ? vType : FORMAT_BY_NAME[input.name];
+        if (format && val !== '' && input.type !== 'hidden' && input.tagName !== 'SELECT') {
             const message = validateFormat(format, val);
             if (message) {
                 setFieldError(input, message);
@@ -96,22 +105,38 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         if (vType === 'future_date' && val !== '') {
-            const today = new Date().toLocaleDateString('en-CA'); // format AAAA-MM-JJ, heure locale
+            const today = new Date().toLocaleDateString('en-CA');
             if (val < today) {
                 setFieldError(input, 'Veuillez choisir aujourd\'hui ou une date future.');
                 return false;
             }
+            const maxYear = new Date().getFullYear() + 2;
+            if (val > `${maxYear}-12-31`) {
+                setFieldError(input, `Veuillez choisir une date raisonnable (au plus tard en ${maxYear}).`);
+                return false;
+            }
+        }
+        if (vType === 'past_or_today' && val !== '') {
+            const today = new Date().toLocaleDateString('en-CA');
+            if (val > today || val < '1900-01-01') {
+                setFieldError(input, 'La date ne peut pas être dans le futur (entre 1900 et aujourd\'hui).');
+                return false;
+            }
         }
 
-        // Donneur de sang : bornes calculées par PHP pour la date de la collecte (dates AAAA-MM-JJ)
-        if (vType === 'donor_birth' && val !== '' && (val < input.min || val > input.max)) {
-            setFieldError(input, 'Le donneur doit avoir entre 18 et 65 ans le jour de la collecte.');
-            return false;
+        // Donneur de sang : 18 à 65 ans le jour de la collecte (fallback sur aujourd'hui si min/max absents)
+        if (vType === 'donor_birth' && val !== '') {
+            const now = new Date();
+            const minDate = input.min || `${now.getFullYear() - 65}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            const maxDate = input.max || `${now.getFullYear() - 18}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            if (val < minDate || val > maxDate) {
+                setFieldError(input, 'Le donneur doit avoir entre 18 et 65 ans le jour de la collecte.');
+                return false;
+            }
         }
 
         // Carte simulée : mêmes règles que FrontController::checkoutOrder()
         if (vType === 'card_number') {
-            // Clé de Luhn : même règle que FrontController::isCardNumberValid()
             const digits = val.replace(/[\s-]+/g, '');
             const sum = [...digits].reverse().reduce((total, digit, i) => {
                 const value = Number(digit) * (i % 2 === 0 ? 1 : 2);
@@ -128,13 +153,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 setFieldError(input, 'Format MM/AA requis.');
                 return false;
             }
-            if (`20${year}-${month}` < new Date().toLocaleDateString('en-CA').slice(0, 7)) {
+            const nowYm = new Date().toLocaleDateString('en-CA').slice(0, 7);
+            const expYear = Number(`20${year}`);
+            if (`20${year}-${month}` < nowYm) {
                 setFieldError(input, 'Cette carte est expirée.');
+                return false;
+            }
+            if (expYear > new Date().getFullYear() + 15) {
+                setFieldError(input, 'Année d\'expiration irréaliste.');
                 return false;
             }
         }
         if (vType === 'card_cvv' && !/^[0-9]{3,4}$/.test(val)) {
             setFieldError(input, '3 ou 4 chiffres requis.');
+            return false;
+        }
+        if (vType === 'code6' && val !== '' && !/^[0-9]{6}$/.test(val.replace(/\s+/g, ''))) {
+            setFieldError(input, 'Code de retrait invalide (6 chiffres requis).');
+            return false;
+        }
+        if (vType === 'code8' && val !== '' && !/^[A-Za-z0-9]{8}$/.test(val)) {
+            setFieldError(input, 'Code invalide (8 caractères alphanumériques).');
             return false;
         }
 
@@ -144,7 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return false;
         }
         if (vType === 'integer' && val !== '' && !/^[0-9]+$/.test(val)) {
-            setFieldError(input, 'Écrivez un nombre entier, sans virgule.');
+            setFieldError(input, 'Écrivez un nombre entier positif, sans virgule.');
             return false;
         }
         if (vType === 'image' && input.files.length > 0) {
@@ -165,18 +204,54 @@ document.addEventListener('DOMContentLoaded', () => {
             return false;
         }
 
-        const maxLen = Number(input.dataset.validateMaxlen || 0);
+        const maxLen = Number(input.dataset.validateMaxlen || (input.maxLength > 0 ? input.maxLength : 0));
         if (maxLen > 0 && val.length > maxLen) {
             setFieldError(input, `Maximum ${maxLen} caractères (actuellement ${val.length}).`);
             return false;
         }
 
-        // Coordonnées GPS : data-validate-range="-90,90"
-        if (input.dataset.validateRange && val !== '') {
-            const [min, max] = input.dataset.validateRange.split(',').map(Number);
+        // Bornes numériques : data-validate-range ou fallback sur min/max natifs de type="number"
+        if (val !== '' && (input.dataset.validateRange || (input.type === 'number' && (input.min !== '' || input.max !== '')))) {
             const number = Number(val);
-            if (Number.isNaN(number) || number < min || number > max) {
-                setFieldError(input, `Valeur attendue entre ${min} et ${max}.`);
+            const [rMin, rMax] = input.dataset.validateRange
+                ? input.dataset.validateRange.split(',').map(Number)
+                : [input.min !== '' ? Number(input.min) : -Infinity, input.max !== '' ? Number(input.max) : Infinity];
+            if (Number.isNaN(number) || number < rMin || number > rMax) {
+                if (Number.isFinite(rMin) && Number.isFinite(rMax)) {
+                    setFieldError(input, `Valeur attendue entre ${rMin} et ${rMax}.`);
+                } else if (Number.isFinite(rMin)) {
+                    setFieldError(input, `Valeur minimale : ${rMin}.`);
+                } else {
+                    setFieldError(input, `Valeur maximale : ${rMax}.`);
+                }
+                return false;
+            }
+        }
+
+        // Ordre horaire : data-validate-after="id_heure_debut"
+        if (input.dataset.validateAfter && val !== '') {
+            const startEl = document.getElementById(input.dataset.validateAfter);
+            const startVal = startEl ? startEl.value.trim() : '';
+            if (startVal !== '') {
+                const allowOvernightId = input.dataset.validateOvernightSelect || '';
+                const overnightSel = allowOvernightId ? document.getElementById(allowOvernightId) : null;
+                const isOvernight = overnightSel && overnightSel.value === 'nuit';
+                if (val === startVal) {
+                    setFieldError(input, 'L\'heure de fin doit être différente de l\'heure de début.');
+                    return false;
+                }
+                if (!isOvernight && val < startVal) {
+                    setFieldError(input, 'L\'heure de fin doit être postérieure à l\'heure de début.');
+                    return false;
+                }
+            }
+        }
+
+        // Coordonnées GPS appairées : data-validate-pair="id_autre_coord"
+        if (input.dataset.validatePair) {
+            const other = document.getElementById(input.dataset.validatePair);
+            if (other && other.value.trim() !== '' && val === '') {
+                setFieldError(input, 'Renseignez les deux coordonnées GPS (latitude et longitude) ensemble.');
                 return false;
             }
         }
@@ -206,6 +281,11 @@ document.addEventListener('DOMContentLoaded', () => {
             input.addEventListener('input', () => {
                 if (touched || input.classList.contains('input-invalid')) {
                     validateInput(input);
+                }
+                if (input.id) {
+                    form.querySelectorAll(`[data-validate-match="${input.id}"]`).forEach((dep) => {
+                        if (dep.value !== '') validateInput(dep);
+                    });
                 }
             });
         });
