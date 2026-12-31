@@ -15,11 +15,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const indicator = document.querySelector('.search-indicator');
 
     const selectTab = (activeTab) => {
+        if (!activeTab) return;
         tabs.forEach((tab) => {
             const isActive = tab === activeTab;
             tab.setAttribute('aria-selected', String(isActive));
             tab.tabIndex = isActive ? 0 : -1;
-            document.getElementById(tab.getAttribute('aria-controls')).hidden = !isActive;
+            const panel = document.getElementById(tab.getAttribute('aria-controls') || '');
+            if (panel) panel.hidden = !isActive;
         });
         // Le trait mesure 100px : on le déplace et on l'étire à la largeur de l'onglet
         indicator.style.transform = `translateX(${activeTab.offsetLeft}px) scaleX(${activeTab.offsetWidth / 100})`;
@@ -37,8 +39,10 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
         selectTab(tabs[0]);
-        // Les polices web changent la largeur des onglets une fois chargées
-        document.fonts.ready.then(() => selectTab(tabs.find((tab) => tab.tabIndex === 0)));
+        // Les polices web et le redimensionnement changent la largeur des onglets
+        const syncActiveTab = () => selectTab(tabs.find((tab) => tab.tabIndex === 0) || tabs[0]);
+        document.fonts.ready.then(syncActiveTab);
+        window.addEventListener('resize', syncActiveTab);
     }
 
     // ------------------------------------------------------------------
@@ -74,6 +78,10 @@ document.addEventListener('DOMContentLoaded', () => {
             button.disabled = true;
             try {
                 const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+                if (response.redirected && response.url.includes('action=login')) {
+                    window.location.href = response.url;
+                    return;
+                }
                 if (!response.ok) throw new Error('Réponse ' + response.status);
                 const isFavorite = button.getAttribute('aria-pressed') !== 'true';
                 button.setAttribute('aria-pressed', String(isFavorite));
@@ -229,8 +237,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const form = preview.closest('form');
         if (form) {
-            form.addEventListener('submit', () => {
-                sessionStorage.removeItem('rendezvouya_triage_snapshot');
+            form.addEventListener('submit', (event) => {
+                if (!event.defaultPrevented) {
+                    sessionStorage.removeItem('rendezvouya_triage_snapshot');
+                }
             });
         }
     } catch (_e) {

@@ -743,9 +743,19 @@
         }
     }
 
+    function disposeHighlightMaterial(mesh) {
+        if (mesh && mesh.userData && mesh.userData.highlightMat) {
+            if (typeof mesh.userData.highlightMat.dispose === 'function') {
+                mesh.userData.highlightMat.dispose();
+            }
+            mesh.userData.highlightMat = null;
+        }
+    }
+
     function applyHighlight(mesh, mode) {
         if (!mesh) return;
         removeSelectOutline(mesh);
+        disposeHighlightMaterial(mesh);
         if (mode === 'none') {
             mesh.material = getRestMaterial(mesh);
             mesh.renderOrder = 0;
@@ -753,6 +763,7 @@
         }
         const base = getRestMaterial(mesh);
         const clone = base.clone();
+        mesh.userData.highlightMat = clone;
         if (mode === 'select') {
             // High-contrast surgical gold-crimson glow so selected parts pop clearly even over red muscles or ghost-glass bones
             if (clone.color) clone.color.setHex(0xffe066);
@@ -1053,6 +1064,7 @@
             }
         });
         peeledMeshes.clear();
+        syncLayerVisibility();
         applyMuscleBuildUp(state.muscleLevel);
         updatePeelUI();
     }
@@ -1905,10 +1917,43 @@
         return prefix + (subject.length > room ? subject.slice(0, room - 1).trimEnd() + '…' : subject) + suffix;
     }
 
+    function savePainSnapshotToSession() {
+        try {
+            if (!renderer || !scene || !camera) return;
+            renderer.render(scene, camera);
+            const srcCanvas = renderer.domElement;
+            const maxW = 640;
+            const scale = Math.min(1, maxW / (srcCanvas.width || maxW));
+            const outW = Math.max(240, Math.round((srcCanvas.width || 640) * scale));
+            const outH = Math.max(240, Math.round((srcCanvas.height || 640) * scale));
+            const off = document.createElement('canvas');
+            off.width = outW;
+            off.height = outH;
+            const ctx = off.getContext('2d');
+            if (!ctx) return;
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, outW, outH);
+            ctx.drawImage(srcCanvas, 0, 0, outW, outH);
+            const dataUrl = off.toDataURL('image/png');
+            const zones = Array.from(selectedMeshes)
+                .map((m) => (m && m.userData ? (m.userData.displayName || m.userData.frLabel || m.name) : ''))
+                .filter(Boolean);
+            sessionStorage.setItem('rendezvouya_triage_snapshot', JSON.stringify({
+                dataUrl,
+                zones,
+                capturedAt: Date.now(),
+            }));
+        } catch (_err) {
+            // Ignore storage quota or WebGL readback restrictions
+        }
+    }
+
     function renderRecommendedDoctors(doctors, specialty) {
         if (!dom.doctorsCard || !dom.doctorsList) return;
         dom.doctorsCard.style.display = 'block';
         dom.doctorsList.innerHTML = '';
+
+        savePainSnapshotToSession();
 
         if (!doctors || !doctors.length) {
             const empty = document.createElement('div');
@@ -1923,43 +1968,14 @@
             dirLink.href = `index.php?action=directory&specialty=${encodeURIComponent(specialty)}`;
             dirLink.innerHTML = '<i class="fa-solid fa-user-doctor" aria-hidden="true"></i> ';
             dirLink.appendChild(document.createTextNode(`Voir l'annuaire (${specialty})`));
+            dirLink.addEventListener('click', () => {
+                savePainSnapshotToSession();
+            });
             empty.appendChild(dirLink);
 
             dom.doctorsList.appendChild(empty);
             return;
         }
-
-        function savePainSnapshotToSession() {
-            try {
-                if (!renderer || !scene || !camera) return;
-                renderer.render(scene, camera);
-                const srcCanvas = renderer.domElement;
-                const maxW = 640;
-                const scale = Math.min(1, maxW / (srcCanvas.width || maxW));
-                const outW = Math.max(240, Math.round((srcCanvas.width || 640) * scale));
-                const outH = Math.max(240, Math.round((srcCanvas.height || 640) * scale));
-                const off = document.createElement('canvas');
-                off.width = outW;
-                off.height = outH;
-                const ctx = off.getContext('2d');
-                if (!ctx) return;
-                ctx.fillStyle = '#0f172a';
-                ctx.fillRect(0, 0, outW, outH);
-                ctx.drawImage(srcCanvas, 0, 0, outW, outH);
-                const dataUrl = off.toDataURL('image/png');
-                const zones = Array.from(state.selectedParts ? state.selectedParts.values() : [])
-                    .map((p) => p.label || p.name || '')
-                    .filter(Boolean);
-                sessionStorage.setItem('rendezvouya_triage_snapshot', JSON.stringify({
-                    dataUrl,
-                    zones,
-                    capturedAt: Date.now(),
-                }));
-            } catch (_err) {
-                // Ignore storage quota or WebGL readback restrictions
-            }
-        }
-        savePainSnapshotToSession();
 
         doctors.slice(0, 6).forEach((doc) => {
             const id = doc.id ?? doc.doctor_id ?? '';
@@ -1982,7 +1998,7 @@
             const sub = document.createElement('p');
             sub.className = 'bm-doctor-sub';
             const subParts = [spec, gov];
-            if (fee !== null && fee !== '') subParts.push(`${fee} DT`);
+            if (fee !== null && fee !== '') subParts.push(`${fee} TND`);
             sub.textContent = subParts.join(' · ');
             meta.appendChild(sub);
 
