@@ -27,6 +27,7 @@ const EXTRAS_MARKER = '-- [MODULE COMPLEMENTS]';
 const PHOTOS_MARKER = '-- [MODULE PHOTOS PRODUITS]';
 const BLOOD_MARKER = '-- [MODULE DON DU SANG]';
 const ORDERS_MARKER = '-- [MODULE COMMANDES]';
+const BLOOD_CENTERS_MARKER = '-- [MODULE CENTRES SANG]';
 
 try {
     $pdo = Database::getConnexion();
@@ -70,6 +71,9 @@ try {
     } elseif (!$pdo->query("SHOW COLUMNS FROM orders LIKE 'paid_at'")->fetchColumn()) {
         echo "[auto_seed] Base existante : ajout du code de retrait et du paiement Flouci...\n";
         $scripts = [(string) strstr($schema, ORDERS_MARKER)];
+    } elseif (!$hasTable('blood_centers')) {
+        echo "[auto_seed] Base existante : ajout des centres de transfusion sanguine...\n";
+        $scripts = [(string) strstr($schema, BLOOD_CENTERS_MARKER)];
     } else {
         $fixDemoTexts();
         echo "[auto_seed] Base déjà à jour.\n";
@@ -85,7 +89,7 @@ try {
         $pdo->exec($sql);
     }
 
-    if (!$pdo->query("SHOW COLUMNS FROM orders LIKE 'paid_at'")->fetchColumn()) { // dernière partie de database.sql
+    if (!$hasTable('blood_centers')) { // dernière partie de database.sql
         throw new RuntimeException('import incomplet, vérifiez database.sql');
     }
     $fixDemoTexts();

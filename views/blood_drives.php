@@ -2,9 +2,11 @@
 $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8');
 
 /** @var BloodDriveModel[] $drives */
+/** @var BloodCenterModel[] $centers */
 /** @var ?BloodDriveModel $selectedDrive collecte choisie pour s'inscrire */
 /** @var ?BloodRegistrationModel $registration inscription ouverte par le donneur */
 $drives        = $drives ?? [];
+$centers       = $centers ?? [];
 $selectedDrive = $selectedDrive ?? null;
 $registration  = $registration ?? null;
 $filterGov     = (string) ($filterGov ?? '');
@@ -31,6 +33,9 @@ $oldForm       = (string) ($old['form'] ?? '');
             <strong><?= $e($myDrive->getTitle()) ?></strong><br>
             <?= $e($myDrive->getSchedule()) ?><br>
             <?= $e($myDrive->getAddress()) ?>, <?= $e($myDrive->getGovernorate()) ?>
+            <?php if ($myDrive->getCenterName() !== ''): ?>
+                <br><span class="muted">Organisé par : <?= $e($myDrive->getCenterName()) ?><?= $myDrive->getCenterPhone() !== '' ? ' (' . $e($myDrive->getCenterPhone()) . ')' : '' ?></span>
+            <?php endif; ?>
         </p>
         <p class="alert alert-info">
             Votre code : <strong class="mono"><?= $e($registration->getCode()) ?></strong>.
@@ -148,6 +153,9 @@ $oldForm       = (string) ($old['form'] ?? '');
                 <p>
                     <i class="fa-solid fa-calendar-day" aria-hidden="true"></i> <?= $e($drive->getSchedule()) ?><br>
                     <i class="fa-solid fa-location-dot" aria-hidden="true"></i> <?= $e($drive->getAddress()) ?>, <?= $e($drive->getGovernorate()) ?>
+                    <?php if ($drive->getCenterName() !== ''): ?>
+                        <br><i class="fa-solid fa-hospital" aria-hidden="true"></i> <?= $e($drive->getCenterName()) ?>
+                    <?php endif; ?>
                 </p>
                 <?php if ($drive->getDescription() !== ''): ?>
                     <p class="muted"><?= $e($drive->getDescription()) ?></p>
@@ -173,23 +181,25 @@ $oldForm       = (string) ($old['form'] ?? '');
     </p>
     <div id="facilities-map" class="mini-map mb-20" role="region" aria-label="Carte des centres de transfusion sanguine"></div>
     <div class="grid-3 grid-cards" id="facility-list">
-        <?php foreach (BloodDriveController::CENTERS as $center): ?>
+        <?php foreach ($centers as $center): ?>
             <article class="card item-card"
-                     data-lat="<?= $center['lat'] ?>" data-lng="<?= $center['lng'] ?>"
-                     data-name="<?= $e($center['name']) ?>" data-type="clinic" data-type-label="Centre de transfusion"
-                     data-gov="<?= $e($center['gov']) ?>" data-addr="<?= $e($center['address']) ?>" data-phone="<?= $e($center['phone']) ?>">
-                <h3><?= $e($center['name']) ?></h3>
-                <p class="muted"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <?= $e($center['address']) ?></p>
+                     data-lat="<?= $e((string) ($center->getLatitude() ?? '')) ?>" data-lng="<?= $e((string) ($center->getLongitude() ?? '')) ?>"
+                     data-name="<?= $e($center->getName()) ?>" data-type="clinic" data-type-label="Centre de transfusion"
+                     data-gov="<?= $e($center->getGovernorate()) ?>" data-addr="<?= $e($center->getAddress()) ?>" data-phone="<?= $e($center->getPhone()) ?>">
+                <h3><?= $e($center->getName()) ?></h3>
+                <p class="muted"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <?= $e($center->getAddress()) ?></p>
                 <div class="action-row">
-                    <?php if ($center['phone'] !== ''): ?>
-                        <a href="tel:+216<?= str_replace(' ', '', $center['phone']) ?>" class="btn btn-outline btn-sm mono">
-                            <i class="fa-solid fa-phone" aria-hidden="true"></i> <?= $e($center['phone']) ?>
+                    <?php if ($center->getPhone() !== ''): ?>
+                        <a href="tel:+216<?= str_replace(' ', '', $center->getPhone()) ?>" class="btn btn-outline btn-sm mono">
+                            <i class="fa-solid fa-phone" aria-hidden="true"></i> <?= $e($center->getPhone()) ?>
                         </a>
                     <?php endif; ?>
-                    <a href="<?= $e($center['url']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm"
-                       aria-label="Page officielle : <?= $e($center['name']) ?>">
-                        <?= $center['phone'] !== '' ? 'Page officielle' : 'Téléphones sur cnts.tn' ?>
-                    </a>
+                    <?php if ($center->getUrl() !== ''): ?>
+                        <a href="<?= $e($center->getUrl()) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm"
+                           aria-label="Page officielle : <?= $e($center->getName()) ?>">
+                            <?= $center->getPhone() !== '' ? 'Page officielle' : 'Téléphones sur cnts.tn' ?>
+                        </a>
+                    <?php endif; ?>
                 </div>
             </article>
         <?php endforeach; ?>

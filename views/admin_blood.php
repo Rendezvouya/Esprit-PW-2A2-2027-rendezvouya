@@ -1,12 +1,16 @@
 <?php
 $e = static fn (?string $val): string => htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8');
 
+/** @var BloodCenterModel[] $centers */
 /** @var BloodDriveModel[] $drives */
 /** @var BloodRegistrationModel[] $registrations */
+/** @var ?BloodCenterModel $editCenter */
 /** @var ?BloodDriveModel $editDrive */
 /** @var ?BloodRegistrationModel $editRegistration */
+$centers          = $centers ?? [];
 $drives           = $drives ?? [];
 $registrations    = $registrations ?? [];
+$editCenter       = $editCenter ?? null;
 $editDrive        = $editDrive ?? null;
 $editRegistration = $editRegistration ?? null;
 $filterDrive      = (int) ($filterDrive ?? 0);
@@ -17,11 +21,14 @@ $old              = $old ?? [];
 $pageHeading      = (string) ($pageHeading ?? 'Don du sang');
 
 // Isolation des erreurs et valeurs rejetées par formulaire
-$driveOld    = ($old['form'] ?? '') === 'admin_blood_drive' ? $old    : [];
-$driveErrors = ($old['form'] ?? '') === 'admin_blood_drive' ? $errors : [];
-$regOld      = ($old['form'] ?? '') === 'admin_blood_registration' ? $old    : [];
-$regErrors   = ($old['form'] ?? '') === 'admin_blood_registration' ? $errors : [];
+$centerOld    = ($old['form'] ?? '') === 'admin_blood_center' ? $old    : [];
+$centerErrors = ($old['form'] ?? '') === 'admin_blood_center' ? $errors : [];
+$driveOld     = ($old['form'] ?? '') === 'admin_blood_drive' ? $old    : [];
+$driveErrors  = ($old['form'] ?? '') === 'admin_blood_drive' ? $errors : [];
+$regOld       = ($old['form'] ?? '') === 'admin_blood_registration' ? $old    : [];
+$regErrors    = ($old['form'] ?? '') === 'admin_blood_registration' ? $errors : [];
 
+$dCenterId = (int) ($driveOld['center_id']   ?? $editDrive?->getCenterId()    ?? 0);
 $dTitle    = (string) ($driveOld['title']       ?? $editDrive?->getTitle()       ?? '');
 $dGov      = (string) ($driveOld['governorate'] ?? $editDrive?->getGovernorate() ?? 'Tunis');
 $dAddress  = (string) ($driveOld['address']     ?? $editDrive?->getAddress()     ?? '');
@@ -69,6 +76,18 @@ $upcoming = array_filter($drives, static fn (BloodDriveModel $d): bool => !$d->i
             <input type="text" id="ad_title" name="title" value="<?= $e($dTitle) ?>"
                    required data-validate-minlen="4" data-validate-maxlen="150" maxlength="150">
             <small class="field-error" aria-live="polite"><?= $e((string) ($driveErrors['title'] ?? '')) ?></small>
+        </div>
+        <div class="form-group">
+            <label for="ad_center">Centre CNTS organisateur</label>
+            <select id="ad_center" name="center_id">
+                <option value="0">— Aucun centre rattaché —</option>
+                <?php foreach ($centers as $c): ?>
+                    <option value="<?= $c->getId() ?>" <?= $dCenterId === $c->getId() ? 'selected' : '' ?>>
+                        <?= $e($c->getName()) ?> (<?= $e($c->getGovernorate()) ?>)
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <small class="field-error" aria-live="polite"><?= $e((string) ($driveErrors['center_id'] ?? '')) ?></small>
         </div>
         <div class="form-group">
             <label for="ad_gov">Gouvernorat *</label>
@@ -142,7 +161,12 @@ $upcoming = array_filter($drives, static fn (BloodDriveModel $d): bool => !$d->i
         <?php endif; ?>
         <?php foreach ($drives as $drive): ?>
             <tr>
-                <td data-label="Collecte"><strong><?= $e($drive->getTitle()) ?></strong></td>
+                <td data-label="Collecte">
+                    <strong><?= $e($drive->getTitle()) ?></strong>
+                    <?php if ($drive->getCenterName() !== ''): ?>
+                        <div class="muted" style="font-size:.82rem;"><?= $e($drive->getCenterName()) ?></div>
+                    <?php endif; ?>
+                </td>
                 <td data-label="Lieu"><?= $e($drive->getGovernorate()) ?></td>
                 <td data-label="Date"><?= $e($drive->getSchedule()) ?></td>
                 <td data-label="Inscrits" class="mono"><?= $drive->getRegisteredCount() ?> / <?= $drive->getCapacity() ?></td>
@@ -271,3 +295,96 @@ $upcoming = array_filter($drives, static fn (BloodDriveModel $d): bool => !$d->i
         </table>
     </div>
 </section>
+
+<!-- ===== CENTRES DE TRANSFUSION (CNTS) ===== -->
+<?php
+$cName  = (string) ($centerOld['name']        ?? $editCenter?->getName()        ?? '');
+$cGov   = (string) ($centerOld['governorate'] ?? $editCenter?->getGovernorate() ?? 'Tunis');
+$cAddr  = (string) ($centerOld['address']     ?? $editCenter?->getAddress()     ?? '');
+$cPhone = (string) ($centerOld['phone']       ?? $editCenter?->getPhone()       ?? '');
+$cUrl   = (string) ($centerOld['url']         ?? $editCenter?->getUrl()         ?? '');
+?>
+<section class="admin-card mb-24" id="centers">
+    <div class="admin-card-header">
+        <h2><?= $editCenter !== null ? 'Modifier le centre CNTS #' . $editCenter->getId() : 'Ajouter un centre de transfusion (CNTS)' ?></h2>
+    </div>
+    <form method="POST" action="index.php?action=admin_blood_center_save" class="admin-form-grid" data-validate="true" novalidate>
+        <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
+        <input type="hidden" name="form" value="admin_blood_center">
+        <input type="hidden" name="center_id" value="<?= $editCenter?->getId() ?? 0 ?>">
+
+        <div class="form-group">
+            <label for="ac_name">Nom du centre *</label>
+            <input type="text" id="ac_name" name="name" value="<?= $e($cName) ?>" required data-validate-minlen="4" maxlength="150">
+            <small class="field-error" aria-live="polite"><?= $e((string) ($centerErrors['name'] ?? '')) ?></small>
+        </div>
+        <div class="form-group">
+            <label for="ac_gov">Gouvernorat *</label>
+            <select id="ac_gov" name="governorate" required>
+                <?php foreach ($governorates as $gov): ?>
+                    <option value="<?= $e($gov) ?>" <?= $cGov === $gov ? 'selected' : '' ?>><?= $e($gov) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <small class="field-error" aria-live="polite"><?= $e((string) ($centerErrors['governorate'] ?? '')) ?></small>
+        </div>
+        <div class="form-group">
+            <label for="ac_addr">Adresse *</label>
+            <input type="text" id="ac_addr" name="address" value="<?= $e($cAddr) ?>" required data-validate-minlen="5" maxlength="200">
+            <small class="field-error" aria-live="polite"><?= $e((string) ($centerErrors['address'] ?? '')) ?></small>
+        </div>
+        <div class="form-group">
+            <label for="ac_phone">Téléphone</label>
+            <input type="tel" id="ac_phone" name="phone" value="<?= $e($cPhone) ?>" maxlength="20" placeholder="71 573 884">
+            <small class="field-error" aria-live="polite"><?= $e((string) ($centerErrors['phone'] ?? '')) ?></small>
+        </div>
+        <div class="form-group span-all">
+            <label for="ac_url">Lien officiel (cnts.tn)</label>
+            <input type="url" id="ac_url" name="url" value="<?= $e($cUrl) ?>" maxlength="255" placeholder="http://www.cnts.tn/...">
+            <small class="field-error" aria-live="polite"><?= $e((string) ($centerErrors['url'] ?? '')) ?></small>
+        </div>
+        <div class="form-group span-all">
+            <div class="action-row">
+                <button type="submit" class="btn btn-primary"><?= $editCenter !== null ? 'Enregistrer' : 'Ajouter le centre' ?></button>
+                <?php if ($editCenter !== null): ?>
+                    <a href="index.php?action=admin_blood#centers" class="btn btn-outline">Annuler</a>
+                <?php endif; ?>
+            </div>
+        </div>
+    </form>
+</section>
+
+<div class="table-wrapper mb-32">
+    <table>
+        <thead>
+            <tr>
+                <th>Centre CNTS</th>
+                <th>Gouvernorat</th>
+                <th>Téléphone</th>
+                <th>Collectes liées</th>
+                <th class="table-actions">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        <?php if (empty($centers)): ?>
+            <tr><td colspan="5" class="muted">Aucun centre.</td></tr>
+        <?php endif; ?>
+        <?php foreach ($centers as $c): ?>
+            <tr>
+                <td data-label="Centre"><strong><?= $e($c->getName()) ?></strong><div class="muted" style="font-size:.82rem;"><?= $e($c->getAddress()) ?></div></td>
+                <td data-label="Gouvernorat"><?= $e($c->getGovernorate()) ?></td>
+                <td data-label="Téléphone" class="mono"><?= $e($c->getPhone() ?: '—') ?></td>
+                <td data-label="Collectes liées" class="mono"><?= $c->getDriveCount() ?></td>
+                <td class="table-actions">
+                    <a href="index.php?action=admin_blood&edit_center=<?= $c->getId() ?>#centers" class="btn btn-outline btn-sm">Modifier</a>
+                    <form method="POST" action="index.php?action=admin_blood_center_delete" style="display:inline"
+                          data-confirm="Supprimer le centre « <?= $e($c->getName()) ?> » ?" data-validate="true" novalidate>
+                        <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
+                        <input type="hidden" name="center_id" value="<?= $c->getId() ?>">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>

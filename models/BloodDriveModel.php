@@ -17,8 +17,10 @@ class BloodDriveModel
         private string $endTime = '',
         private int $capacity = 0,
         private string $description = '',
-        // Calculé par la jointure avec blood_registrations
         private int $registeredCount = 0,
+        private ?int $centerId = null,
+        private string $centerName = '',
+        private string $centerPhone = '',
     ) {
     }
 
@@ -51,6 +53,12 @@ class BloodDriveModel
 
     public function getRegisteredCount(): int { return $this->registeredCount; }
 
+    public function getCenterId(): ?int { return $this->centerId; }
+    public function setCenterId(?int $centerId): void { $this->centerId = $centerId; }
+
+    public function getCenterName(): string { return $this->centerName; }
+    public function getCenterPhone(): string { return $this->centerPhone; }
+
     public function getPlacesLeft(): int { return max(0, $this->capacity - $this->registeredCount); }
 
     /** « 14/01/2027 de 09:00 à 15:00 » */
@@ -78,6 +86,9 @@ class BloodDriveModel
             (int) ($row['capacity'] ?? 0),
             (string) ($row['description'] ?? ''),
             (int) ($row['registered_count'] ?? 0),
+            isset($row['center_id']) && $row['center_id'] !== '' ? (int) $row['center_id'] : null,
+            (string) ($row['center_name'] ?? ''),
+            (string) ($row['center_phone'] ?? ''),
         );
     }
 }

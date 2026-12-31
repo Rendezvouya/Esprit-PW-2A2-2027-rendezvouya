@@ -1583,6 +1583,7 @@ switch ($action) {
         $bloodDrives->render('blood_drives', [
             'pageTitle'     => 'Don du sang — Rendezvouya',
             'drives'        => $bloodDrives->getDrives($getText('governorate'), true),
+            'centers'       => $bloodDrives->getCenters(),
             'selectedDrive' => $selectedDrive !== null && !$selectedDrive->isOver() ? $selectedDrive : null,
             'registration'  => $bloodDrives->findRegistration((int) ($_SESSION['blood_registration_id'] ?? 0)),
             'filterGov'     => $getText('governorate'),
@@ -1626,14 +1627,30 @@ switch ($action) {
         $auth->requireRole('admin');
         $bloodDrives->render('admin_blood', [
             'pageTitle'        => 'Don du sang — Back Office',
-            'pageHeading'      => 'Don du sang : collectes & inscriptions',
+            'pageHeading'      => 'Don du sang : centres, collectes & inscriptions',
             'activeTab'        => 'blood',
+            'centers'          => $bloodDrives->getCenters(),
             'drives'           => $bloodDrives->getDrives(),
             'registrations'    => $bloodDrives->getRegistrations((int) $getText('drive')),
+            'editCenter'       => $bloodDrives->findCenter((int) $getText('edit_center')),
             'editDrive'        => $bloodDrives->findDrive((int) $getText('edit')),
             'editRegistration' => $bloodDrives->findRegistration((int) $getText('edit_registration')),
             'filterDrive'      => (int) $getText('drive'),
         ] + $common, 'layout_admin');
+        break;
+
+    case 'admin_blood_center_save':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_blood');
+        $res = $bloodDrives->saveCenter($_POST);
+        $editId = empty($res['success']) ? (int) ($_POST['center_id'] ?? 0) : 0;
+        $redirectWithFlash('index.php?action=admin_blood' . ($editId > 0 ? '&edit_center=' . $editId : '') . '#centers', $res);
+        break;
+
+    case 'admin_blood_center_delete':
+        $auth->requireRole('admin');
+        $requirePost('index.php?action=admin_blood');
+        $redirectWithFlash('index.php?action=admin_blood#centers', $bloodDrives->deleteCenter((int) ($_POST['center_id'] ?? 0)));
         break;
 
     case 'admin_blood_drive_save':

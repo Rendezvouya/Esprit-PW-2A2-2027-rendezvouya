@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../models/BloodCenterModel.php';
 require_once __DIR__ . '/../models/BloodDriveModel.php';
 require_once __DIR__ . '/../models/BloodRegistrationModel.php';
 require_once __DIR__ . '/Controller.php';
@@ -38,16 +39,23 @@ class BloodDriveController extends Controller
          'url' => 'http://www.cnts.tn/index.php/le-cnts/les-centres-regionaux/crts-gafsa'],
     ];
 
-    // LEFT JOIN : une collecte sans inscrit reste affichée, avec 0
     private const SELECT_DRIVES =
-        'SELECT d.*, COUNT(r.id) AS registered_count
+        'SELECT d.*, c.name AS center_name, c.phone AS center_phone, COUNT(r.id) AS registered_count
          FROM blood_drives d
+         LEFT JOIN blood_centers c ON c.id = d.center_id
          LEFT JOIN blood_registrations r ON r.drive_id = d.id';
 
     private const SELECT_REGISTRATIONS =
-        'SELECT r.*, d.title, d.governorate, d.address, d.drive_date, d.start_time, d.end_time, d.capacity
+        'SELECT r.*, d.center_id, d.title, d.governorate, d.address, d.drive_date, d.start_time, d.end_time, d.capacity,
+                c.name AS center_name, c.phone AS center_phone
          FROM blood_registrations r
-         JOIN blood_drives d ON r.drive_id = d.id';
+         JOIN blood_drives d ON r.drive_id = d.id
+         LEFT JOIN blood_centers c ON c.id = d.center_id';
+
+    private const SELECT_CENTERS =
+        'SELECT c.*, COUNT(d.id) AS drive_count
+         FROM blood_centers c
+         LEFT JOIN blood_drives d ON d.center_id = c.id';
 
     private PDO $db;
 
@@ -96,19 +104,121 @@ class BloodDriveController extends Controller
         return $row ? BloodDriveModel::fromArray($row) : null;
     }
 
+    /** @return BloodCenterModel[] */
+    public function getCenters(): array
+    {
+        $stmt = $this->db->query(self::SELECT_CENTERS . ' GROUP BY c.id ORDER BY c.governorate ASC, c.name ASC');
+        return array_map(
+            static fn (array $row): BloodCenterModel => BloodCenterModel::fromArray($row),
+            $stmt->fetchAll(PDO::FETCH_ASSOC)
+        );
+    }
+
+    public function findCenter(int $id): ?BloodCenterModel
+    {
+        if ($id <= 0) {
+            return null;
+        }
+        $stmt = $this->db->prepare(self::SELECT_CENTERS . ' WHERE c.id = :id GROUP BY c.id');
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? BloodCenterModel::fromArray($row) : null;
+    }
+
+    public function saveCenter(array $post): array
+    {
+        $id = (int) ($post['center_id'] ?? 0);
+        $existing = $id > 0 ? $this->findCenter($id) : null;
+        if ($id > 0 && $existing === null) {
+            return ['success' => false, 'errors' => ['Centre introuvable.']];
+        }
+
+        $name = trim((string) ($post['name'] ?? ''));
+        $gov  = trim((string) ($post['governorate'] ?? ''));
+        $addr = trim((string) ($post['address'] ?? ''));
+        $phone = trim((string) ($post['phone'] ?? ''));
+        $url  = trim((string) ($post['url'] ?? ''));
+        $lat  = trim((string) ($post['latitude'] ?? ''));
+        $lng  = trim((string) ($post['longitude'] ?? ''));
+
+        $errors = [];
+        if (mb_strlen($name) < 4 || mb_strlen($name) > 150) {
+            $errors['name'] = 'Le nom du centre doit contenir entre 4 et 150 caractères.';
+        }
+        if (!in_array($gov, AuthController::ALLOWED_GOVERNORATES, true)) {
+            $errors['governorate'] = 'Choisissez un gouvernorat de la liste.';
+        }
+        if (mb_strlen($addr) < 5 || mb_strlen($addr) > 200) {
+            $errors['address'] = 'L\'adresse doit contenir entre 5 et 200 caractères.';
+        }
+        if ($phone !== '' && preg_match('/\A[0-9 ]{8,15}\z/', $phone) !== 1) {
+            $errors['phone'] = 'Téléphone invalide.';
+        }
+        if ($url !== '' && !filter_var($url, FILTER_VALIDATE_URL)) {
+            $errors['url'] = 'URL invalide.';
+        }
+        if (!empty($errors)) {
+            return ['success' => false, 'errors' => $errors];
+        }
+
+        $params = [
+            ':name'  => $name,
+            ':gov'   => $gov,
+            ':addr'  => $addr,
+            ':phone' => $phone,
+            ':lat'   => $lat !== '' && is_numeric($lat) ? (float) $lat : null,
+            ':lng'   => $lng !== '' && is_numeric($lng) ? (float) $lng : null,
+            ':url'   => $url,
+        ];
+        if ($existing === null) {
+            $this->db->prepare(
+                'INSERT INTO blood_centers (name, governorate, address, phone, latitude, longitude, url)
+                 VALUES (:name, :gov, :addr, :phone, :lat, :lng, :url)'
+            )->execute($params);
+            return ['success' => true, 'message' => "Centre « {$name} » ajouté."];
+        }
+
+        $this->db->prepare(
+            'UPDATE blood_centers
+             SET name = :name, governorate = :gov, address = :addr, phone = :phone, latitude = :lat, longitude = :lng, url = :url
+             WHERE id = :id'
+        )->execute($params + [':id' => $id]);
+        return ['success' => true, 'message' => "Centre « {$name} » modifié."];
+    }
+
+    public function deleteCenter(int $id): array
+    {
+        $center = $this->findCenter($id);
+        if ($center === null) {
+            return ['success' => false, 'errors' => ['Centre introuvable.']];
+        }
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*) FROM blood_drives WHERE center_id = :id AND TIMESTAMP(drive_date, end_time) > :now'
+        );
+        $stmt->execute([':id' => $id, ':now' => date('Y-m-d H:i:s')]);
+        $upcoming = (int) $stmt->fetchColumn();
+        if ($upcoming > 0) {
+            return ['success' => false, 'errors' => ["Impossible de supprimer ce centre : {$upcoming} collecte(s) à venir y sont rattachées."]];
+        }
+        $this->db->prepare('DELETE FROM blood_centers WHERE id = :id')->execute([':id' => $id]);
+        return ['success' => true, 'message' => "Centre « {$center->getName()} » supprimé."];
+    }
+
     /** Crée ou modifie (drive_id > 0) une collecte. */
     public function saveDrive(array $post): array
     {
         $id = (int) ($post['drive_id'] ?? 0);
+        $centerId = (int) ($post['center_id'] ?? 0);
         $values = [
-            ':title'    => trim((string) ($post['title'] ?? '')),
-            ':gov'      => trim((string) ($post['governorate'] ?? '')),
-            ':address'  => trim((string) ($post['address'] ?? '')),
-            ':date'     => trim((string) ($post['drive_date'] ?? '')),
-            ':start'    => trim((string) ($post['start_time'] ?? '')),
-            ':end'      => trim((string) ($post['end_time'] ?? '')),
-            ':capacity' => (int) ($post['capacity'] ?? 0),
-            ':desc'     => trim((string) ($post['description'] ?? '')),
+            ':center_id' => $centerId > 0 ? $centerId : null,
+            ':title'     => trim((string) ($post['title'] ?? '')),
+            ':gov'       => trim((string) ($post['governorate'] ?? '')),
+            ':address'   => trim((string) ($post['address'] ?? '')),
+            ':date'      => trim((string) ($post['drive_date'] ?? '')),
+            ':start'     => trim((string) ($post['start_time'] ?? '')),
+            ':end'       => trim((string) ($post['end_time'] ?? '')),
+            ':capacity'  => (int) ($post['capacity'] ?? 0),
+            ':desc'      => trim((string) ($post['description'] ?? '')),
         ];
 
         $existing = $id > 0 ? $this->findDrive($id) : null;
@@ -141,6 +251,9 @@ class BloodDriveController extends Controller
         } elseif ($values[':end'] <= $values[':start']) {
             $errors['end_time'] = 'L\'heure de fin doit être après l\'heure de début.';
         }
+        if ($centerId > 0 && $this->findCenter($centerId) === null) {
+            $errors['center_id'] = 'Centre CNTS invalide.';
+        }
         if ($values[':capacity'] < 1 || $values[':capacity'] > self::MAX_CAPACITY) {
             $errors['capacity'] = 'Le nombre de places doit être compris entre 1 et ' . self::MAX_CAPACITY . '.';
         }
@@ -153,8 +266,8 @@ class BloodDriveController extends Controller
 
         if ($existing === null) {
             $this->db->prepare(
-                'INSERT INTO blood_drives (title, governorate, address, drive_date, start_time, end_time, capacity, description)
-                 VALUES (:title, :gov, :address, :date, :start, :end, :capacity, :desc)'
+                'INSERT INTO blood_drives (center_id, title, governorate, address, drive_date, start_time, end_time, capacity, description)
+                 VALUES (:center_id, :title, :gov, :address, :date, :start, :end, :capacity, :desc)'
             )->execute($values);
             return ['success' => true, 'message' => "Collecte « {$values[':title']} » créée."];
         }
@@ -169,7 +282,7 @@ class BloodDriveController extends Controller
             }
             $this->db->prepare(
                 'UPDATE blood_drives
-                 SET title = :title, governorate = :gov, address = :address, drive_date = :date,
+                 SET center_id = :center_id, title = :title, governorate = :gov, address = :address, drive_date = :date,
                      start_time = :start, end_time = :end, capacity = :capacity, description = :desc
                  WHERE id = :id'
             )->execute($values + [':id' => $id]);

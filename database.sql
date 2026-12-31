@@ -797,3 +797,36 @@ UPDATE `orders` SET `paid_at` = `created_at` WHERE `payment_method` IN ('card', 
 -- Les retraits déjà en attente reçoivent aussi un code et 48 h
 UPDATE `orders` SET `pickup_code` = LPAD(FLOOR(RAND() * 1000000), 6, '0'), `expires_at` = NOW() + INTERVAL 48 HOUR
 WHERE `payment_method` = 'pickup' AND `status` = 'pending';
+
+-- ============================================================================
+-- [MODULE CENTRES SANG] blood_centers JOIN blood_drives JOIN blood_registrations
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS `blood_centers` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(150) NOT NULL,
+  `governorate` VARCHAR(60) NOT NULL,
+  `address` VARCHAR(200) NOT NULL,
+  `phone` VARCHAR(20) NOT NULL DEFAULT '',
+  `latitude` DECIMAL(10,7) NULL DEFAULT NULL,
+  `longitude` DECIMAL(10,7) NULL DEFAULT NULL,
+  `url` VARCHAR(255) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  KEY `idx_center_gov` (`governorate`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `blood_centers` (`id`, `name`, `governorate`, `address`, `phone`, `latitude`, `longitude`, `url`) VALUES
+(1, 'Centre national de transfusion sanguine', 'Tunis', 'Rue Djebel Lakhdar, 1006 Tunis', '71 573 884', 36.8052000, 10.1578000, 'http://www.cnts.tn/index.php/contactez-nous'),
+(2, 'Centre régional de Sousse', 'Sousse', 'Hôpital Farhat Hached, 4000 Sousse', '73 214 200', 35.8293000, 10.6275000, 'http://www.cnts.tn/index.php/le-cnts/les-centres-regionaux/crts-sousse'),
+(3, 'Centre régional de Sfax', 'Sfax', 'Angle Majida Boulila et route El Aïn, 3003 Sfax', '74 245 462', 34.7417000, 10.7520000, 'http://www.cnts.tn/index.php/le-cnts/les-centres-regionaux/crts-sfax'),
+(4, 'Centre régional de Jendouba', 'Jendouba', 'Hôpital régional, 8100 Jendouba', '78 604 558', 36.5139000, 8.7579000, 'http://www.cnts.tn/index.php/le-cnts/les-centres-regionaux/crts-jendouba'),
+(5, 'Centre régional de Gabès', 'Gabès', 'À côté de l''hôpital régional, Gabès', '', 33.8633000, 10.1149000, 'http://www.cnts.tn/index.php/le-cnts/les-centres-regionaux/crts-gabes'),
+(6, 'Centre régional de Gafsa', 'Gafsa', 'Eddouali, à côté de l''hôpital régional Houcine Bouzaiene, Gafsa', '', 34.4198000, 8.7960000, 'http://www.cnts.tn/index.php/le-cnts/les-centres-regionaux/crts-gafsa');
+
+ALTER TABLE `blood_drives`
+  ADD COLUMN `center_id` INT UNSIGNED NULL DEFAULT NULL AFTER `id`,
+  ADD KEY `idx_drive_center` (`center_id`),
+  ADD CONSTRAINT `fk_drive_center` FOREIGN KEY (`center_id`) REFERENCES `blood_centers` (`id`) ON DELETE SET NULL;
+
+UPDATE `blood_drives` SET `center_id` = 1 WHERE `id` IN (1, 2) AND `center_id` IS NULL;
+UPDATE `blood_drives` SET `center_id` = 2 WHERE `id` = 3 AND `center_id` IS NULL;
+UPDATE `blood_drives` SET `center_id` = 3 WHERE `id` = 4 AND `center_id` IS NULL;
