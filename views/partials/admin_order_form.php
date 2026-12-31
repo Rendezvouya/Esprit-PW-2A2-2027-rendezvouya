@@ -66,7 +66,7 @@ $ov = (($old['form'] ?? '') === 'admin_order' ? $old : []) + [
                                 <option value="<?= $prod->getId() ?>" <?= (int) ($ov["product_{$i}"] ?? 0) === $prod->getId() ? 'selected' : '' ?> <?= $prod->getStock() < 1 ? 'disabled' : '' ?>><?= $e($prod->getName()) ?> (<?= number_format($prod->getPriceTnd(), 2) ?> TND, stock <?= $prod->getStock() ?>)</option>
                             <?php endforeach; ?>
                         </select>
-                        <input type="number" name="qty_<?= $i ?>" value="<?= (int) ($ov["qty_{$i}"] ?? 1) ?>" min="1" max="99" aria-label="Quantité du produit <?= $i ?>" style="width:75px;">
+                        <input type="number" name="qty_<?= $i ?>" value="<?= (int) ($ov["qty_{$i}"] ?? 1) ?>" min="1" max="99" step="1" data-validate-type="integer" data-validate-range="1,99" aria-label="Quantité du produit <?= $i ?>" style="width:75px;">
                     </span>
                     <small class="field-error"></small>
                 </div>

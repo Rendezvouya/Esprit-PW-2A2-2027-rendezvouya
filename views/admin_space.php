@@ -101,23 +101,23 @@ $flashSuccess = $flashSuccess ?? '';
 
             <div class="form-group">
                 <label>Nom d'utilisateur *</label>
-                <input type="text" name="username" placeholder="ex: dr_sami" required data-validate-type="username">
-                <small class="field-error"></small>
+                <input type="text" name="username" placeholder="ex: dr_sami" maxlength="50" required data-validate-type="username" data-validate-maxlen="50">
+                <small class="field-error" aria-live="polite"></small>
             </div>
             <div class="form-group">
                 <label>Nom complet *</label>
-                <input type="text" name="full_name" placeholder="Dr. Sami Gharbi" required data-validate-minlen="3">
-                <small class="field-error"></small>
+                <input type="text" name="full_name" placeholder="Dr. Sami Gharbi" maxlength="120" required data-validate-minlen="3" data-validate-maxlen="120">
+                <small class="field-error" aria-live="polite"></small>
             </div>
             <div class="form-group">
                 <label>Email *</label>
-                <input type="email" name="email" placeholder="sami@rendezvouya.tn" required data-validate-type="email">
-                <small class="field-error"></small>
+                <input type="email" name="email" placeholder="sami@rendezvouya.tn" maxlength="120" required data-validate-type="email" data-validate-maxlen="120">
+                <small class="field-error" aria-live="polite"></small>
             </div>
             <div class="form-group">
                 <label>Mot de passe (8+ car.) *</label>
-                <input type="password" name="password" required data-validate-type="password">
-                <small class="field-error"></small>
+                <input type="password" name="password" maxlength="128" required data-validate-type="password" data-validate-maxlen="128">
+                <small class="field-error" aria-live="polite"></small>
             </div>
             <div class="form-group">
                 <label>Rôle *</label>
@@ -138,7 +138,8 @@ $flashSuccess = $flashSuccess ?? '';
             </div>
             <div class="form-group">
                 <label>Spécialité (si Médecin)</label>
-                <input type="text" name="specialty" placeholder="Cardiologie, Pédiatrie...">
+                <input type="text" name="specialty" maxlength="100" data-validate-maxlen="100" placeholder="Cardiologie, Pédiatrie...">
+                <small class="field-error" aria-live="polite"></small>
             </div>
             <div class="form-group">
                 <label>Gouvernorat</label>
@@ -150,7 +151,8 @@ $flashSuccess = $flashSuccess ?? '';
             </div>
             <div class="form-group">
                 <label>Tarif (TND)</label>
-                <input type="number" name="consultation_fee" step="0.5" min="0" value="70">
+                <input type="number" name="consultation_fee" step="0.5" min="0" max="5000" data-validate-range="0,5000" value="70">
+                <small class="field-error" aria-live="polite"></small>
             </div>
             <div class="form-group">
                 <label for="new_employer">Cabinet (si Secrétaire)</label>
@@ -179,18 +181,18 @@ $flashSuccess = $flashSuccess ?? '';
 
             <div class="form-group">
                 <label>Nom d'utilisateur *</label>
-                <input type="text" id="edit_username" name="username" required data-validate-type="username">
-                <small class="field-error"></small>
+                <input type="text" id="edit_username" name="username" maxlength="50" required data-validate-type="username" data-validate-maxlen="50">
+                <small class="field-error" aria-live="polite"></small>
             </div>
             <div class="form-group">
                 <label>Nom complet *</label>
-                <input type="text" id="edit_full_name" name="full_name" required data-validate-minlen="3">
-                <small class="field-error"></small>
+                <input type="text" id="edit_full_name" name="full_name" maxlength="120" required data-validate-minlen="3" data-validate-maxlen="120">
+                <small class="field-error" aria-live="polite"></small>
             </div>
             <div class="form-group">
                 <label>Email *</label>
-                <input type="email" id="edit_email" name="email" required data-validate-type="email">
-                <small class="field-error"></small>
+                <input type="email" id="edit_email" name="email" maxlength="120" required data-validate-type="email" data-validate-maxlen="120">
+                <small class="field-error" aria-live="polite"></small>
             </div>
             <div class="form-group">
                 <label>Rôle *</label>
@@ -211,7 +213,8 @@ $flashSuccess = $flashSuccess ?? '';
             </div>
             <div class="form-group">
                 <label>Téléphone</label>
-                <input type="text" id="edit_phone" name="phone" data-validate-type="phone_optional">
+                <input type="text" id="edit_phone" name="phone" inputmode="numeric" maxlength="12" data-validate-type="phone_optional">
+                <small class="field-error" aria-live="polite"></small>
             </div>
             <div class="form-group">
                 <label>Gouvernorat</label>
@@ -223,11 +226,13 @@ $flashSuccess = $flashSuccess ?? '';
             </div>
             <div class="form-group">
                 <label>Spécialité</label>
-                <input type="text" id="edit_specialty" name="specialty">
+                <input type="text" id="edit_specialty" name="specialty" maxlength="100" data-validate-maxlen="100">
+                <small class="field-error" aria-live="polite"></small>
             </div>
             <div class="form-group">
                 <label>Tarif (TND)</label>
-                <input type="number" id="edit_fee" name="consultation_fee" step="0.5" min="0">
+                <input type="number" id="edit_fee" name="consultation_fee" step="0.5" min="0" max="5000" data-validate-range="0,5000">
+                <small class="field-error" aria-live="polite"></small>
             </div>
             <div class="form-group">
                 <label for="edit_employer">Cabinet (si Secrétaire)</label>
@@ -240,7 +245,8 @@ $flashSuccess = $flashSuccess ?? '';
             </div>
             <div class="form-group">
                 <label>Nouveau mot de passe (optionnel)</label>
-                <input type="password" name="new_password" data-validate-type="password" placeholder="Laisser vide si inchangé">
+                <input type="password" name="new_password" maxlength="128" data-validate-type="password" data-validate-maxlen="128" placeholder="Laisser vide si inchangé">
+                <small class="field-error" aria-live="polite"></small>
             </div>
             <div class="form-group">
                 <button type="submit" class="btn btn-primary">Enregistrer</button>

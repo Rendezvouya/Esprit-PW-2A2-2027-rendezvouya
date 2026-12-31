@@ -41,14 +41,14 @@ usort($certDoctors, static fn (UserModel $a, UserModel $b): int => strcasecmp($a
         </div>
         <div class="form-group">
             <label for="ad_year">Année</label>
-            <input type="text" id="ad_year" name="cert_year" value="<?= $e((string) $dv['cert_year']) ?>" placeholder="2018" data-validate-range="1900,2099">
-            <small class="field-error"></small>
+            <input type="text" id="ad_year" name="cert_year" value="<?= $e((string) $dv['cert_year']) ?>" placeholder="2018" inputmode="numeric" maxlength="4" data-validate-type="integer" data-validate-range="1950,<?= date('Y') ?>">
+            <small class="field-error" aria-live="polite"></small>
         </div>
         <?php if ($editCert === null): ?>
             <div class="form-group">
                 <label for="ad_img">Image (JPG, PNG ou WEBP) *</label>
-                <input type="file" id="ad_img" name="cert_image" accept="image/jpeg,image/png,image/webp" required>
-                <small class="field-error"></small>
+                <input type="file" id="ad_img" name="cert_image" accept="image/jpeg,image/png,image/webp" required data-validate-type="image">
+                <small class="field-error" aria-live="polite"></small>
             </div>
         <?php endif; ?>
         <div class="form-group">

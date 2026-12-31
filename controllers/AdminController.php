@@ -275,6 +275,9 @@ class AdminController extends Controller
         if (mb_strlen($specialty) < 2) {
             $errors['specialty'] = 'Spécialité requise.';
         }
+        if (!in_array($governorate, AuthController::ALLOWED_GOVERNORATES, true)) {
+            $errors['governorate'] = 'Gouvernorat invalide.';
+        }
         if (mb_strlen($desc) < 10) {
             $errors['description'] = 'Description requise (min 10 caractères).';
         }
@@ -325,6 +328,9 @@ class AdminController extends Controller
         }
         $stmt = $this->db->prepare('UPDATE candidatures SET status = :st WHERE id = :id');
         $stmt->execute([':st' => $status, ':id' => $id]);
+        if ($stmt->rowCount() === 0) {
+            return ['success' => false, 'errors' => ["Candidature #{$id} introuvable."]];
+        }
         return ['success' => true, 'message' => "Candidature #{$id} mise à jour ({$status})."];
     }
 
@@ -332,12 +338,14 @@ class AdminController extends Controller
     public function updateCandidature(int $id, array $post): array
     {
         $this->auth->requireRole('admin');
+        $rawExp = trim((string) ($post['experience_years'] ?? ''));
+        $expValid = $rawExp !== '' && ctype_digit($rawExp);
         $values = [
             ':name'       => trim((string) ($post['applicant_name'] ?? '')),
             ':email'      => trim((string) ($post['applicant_email'] ?? '')),
             ':phone'      => preg_replace('/\s+/', '', (string) ($post['applicant_phone'] ?? '')),
             ':spec'       => trim((string) ($post['specialty'] ?? '')),
-            ':exp'        => (int) ($post['experience_years'] ?? -1),
+            ':exp'        => $expValid ? (int) $rawExp : -1,
             ':motivation' => trim((string) ($post['motivation'] ?? '')),
         ];
 
@@ -396,8 +404,8 @@ class AdminController extends Controller
         if ($errors = self::checkFormat(['Intitulé' => ['label', $title], 'Établissement' => ['label', $institution]])) {
             return ['success' => false, 'errors' => $errors];
         }
-        if ($year !== '' && !preg_match('/\A(19|20)[0-9]{2}\z/', $year)) {
-            return ['success' => false, 'errors' => ['Année invalide (4 chiffres).']];
+        if ($year !== '' && (!preg_match('/\A[0-9]{4}\z/', $year) || (int) $year < 1950 || (int) $year > (int) date('Y'))) {
+            return ['success' => false, 'errors' => ['Année invalide (entre 1950 et ' . date('Y') . ').']];
         }
         $find = $this->db->prepare('SELECT id FROM doctor_certificates WHERE id = :id');
         $find->execute([':id' => $id]);
